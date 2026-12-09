@@ -396,6 +396,9 @@
     "title": "Set a new practitioner password"
   },
   "staffPortal": {
+    "accountsTab": "Accounts",
+    "inboxAndRequests": "Inbox & requests",
+    "newsletterTab": "Newsletter",
     "fifteenMinuteInviteCode": "15-minute invite code",
     "active": "Active",
     "addAPractitionerAccount": "Add a practitioner account",

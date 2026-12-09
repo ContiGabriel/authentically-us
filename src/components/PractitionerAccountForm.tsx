@@ -53,13 +53,12 @@ export const PractitionerAccountForm = ({ clinikoUrl }: { clinikoUrl: string }) 
   return (
     <Paper aria-labelledby="practitioner-account-title" component="section" sx={{
       alignItems: 'start',
-      bgcolor: brand.tint,
+      bgcolor: brand.surface,
       borderColor: brand.border,
       borderRadius: 3,
       display: 'grid',
       gap: { md: 4, xs: 2.5 },
       gridTemplateColumns: { md: 'minmax(0, 1fr) minmax(0, 1.3fr)', xs: 'minmax(0, 1fr)' },
-      mt: 'clamp(1.7rem, 4vw, 3.4rem)',
       p: { md: 4, xs: 2.5 },
     }} variant="outlined">
       <Stack spacing={1.5} sx={{ alignItems: 'flex-start' }}>
@@ -75,7 +74,7 @@ export const PractitionerAccountForm = ({ clinikoUrl }: { clinikoUrl: string }) 
           </Stack>
         )}
       </Stack>
-      <Paper sx={{ bgcolor: brand.surface, borderColor: brand.border, borderRadius: 2.5, minWidth: 0, p: { sm: 2.5, xs: 2 } }} variant="outlined">
+      <Paper sx={{ bgcolor: brand.tint, borderColor: brand.border, borderRadius: 2.5, minWidth: 0, p: { sm: 2.5, xs: 2 } }} variant="outlined">
         <Stack aria-labelledby="practitioner-account-title" component="form" onSubmit={submit} spacing={2}>
           <Stack direction={{ sm: 'row', xs: 'column' }} spacing={1} sx={{ alignItems: { sm: 'end', xs: 'stretch' } }}>
             <Box sx={{ '& > .MuiFormControl-root': { width: '100%' }, flex: 1, minWidth: 0 }}>
