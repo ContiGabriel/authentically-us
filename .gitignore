@@ -1,0 +1,4 @@
+node_modules/
+dist/
+*.local
+.patient-portal.sqlite.local-*

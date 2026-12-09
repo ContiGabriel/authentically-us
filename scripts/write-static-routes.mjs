@@ -1,0 +1,36 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+const dist = new URL('../dist/', import.meta.url);
+const entry = await readFile(new URL('index.html', dist), 'utf8');
+const routes = JSON.parse(
+  await readFile(new URL('../src/routes/site-routes.json', import.meta.url), 'utf8'),
+);
+const translations = JSON.parse(
+  await readFile(new URL('../src/i18n/en-GB.json', import.meta.url), 'utf8'),
+);
+
+const escapeHtml = text =>
+  text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+
+for (const [path, titleKey] of Object.entries(routes)) {
+  const directory = new URL(`.${path}/`, dist);
+  const [section, key] = titleKey.split('.');
+  const title = translations[section][key];
+  const safeTitle = escapeHtml(title);
+  const head =
+    path === '/'
+      ? `<title>Authentically Us CIC | ${safeTitle}</title>`
+      : `<title>${safeTitle} | Authentically Us CIC</title>`;
+  const robots = path === '/logo-concepts' ? '<meta name="robots" content="noindex" />' : '';
+  await mkdir(directory, { recursive: true });
+  const html = entry
+    .replace(/<title>[^<]*<\/title>/, () => head + robots)
+    .replace(
+      /(<meta name="description" content=")[^"]*/,
+      (_, prefix) => prefix + escapeHtml(translations.siteLayout.description),
+    );
+  await writeFile(new URL('index.html', directory), html);
+}

@@ -1,0 +1,10 @@
+pmOnFail: download
+
+nodeLinker: hoisted
+
+allowBuilds:
+  esbuild: true
+
+permissions:
+  '@tanstack/react-router':
+    skills: true

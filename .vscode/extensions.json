@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "dbaeumer.vscode-eslint",
+    "orta.vscode-jest",
+    "oxc.oxc-vscode",
+    "stylelint.vscode-stylelint",
+    "TypeScriptTeam.native-preview"
+  ]
+}

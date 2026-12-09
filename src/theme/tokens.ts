@@ -1,0 +1,18 @@
+export const brand = {
+  action: '#114d4c',
+  bookingControlBorder: '#688780',
+  border: '#dbe4dc',
+  focus: '#327274',
+  ink: '#102a31',
+  leaf: '#bfd183',
+  muted: '#3c5659',
+  paper: '#faf8f5',
+  primary: '#164b4b',
+  sage: '#b4d0b8',
+  sans: "'DM Sans Variable', Arial, sans-serif",
+  secondary: '#9ab74d',
+  serif: "'Fraunces Variable', Georgia, serif",
+  surface: '#fffdfa',
+  teal: '#0b3537',
+  tint: '#edf2e9',
+} as const;

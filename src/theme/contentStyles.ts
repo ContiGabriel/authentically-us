@@ -1,0 +1,142 @@
+import { brand } from './tokens';
+import { Box } from '@mui/material';
+import { styled } from '@mui/material/styles';
+import { Link } from '@tanstack/react-router';
+
+export const PageSection = styled(Box)({
+  maxWidth: '96rem',
+  marginInline: 'auto',
+  padding: 'clamp(3.25rem, 6vw, 5.75rem) clamp(1.25rem, 5.05vw, 4.85rem)',
+  '& h1': {
+    fontSize: 'clamp(2.6rem, 6.3vw, 5.2rem)',
+    letterSpacing: '-.063em',
+    lineHeight: '1.05',
+  },
+  '& h2': { fontSize: 'clamp(1.55rem, 2.8vw, 2.45rem)' },
+  '& h3': { fontSize: 'clamp(1.45rem, 2.2vw, 2rem)', lineHeight: '1.15', letterSpacing: '-.04em' },
+  '& p': { maxWidth: '38rem', fontSize: 'clamp(1rem, 1.3vw, 1.18rem)', marginTop: '.8rem' },
+  '& .action': { marginTop: '1.25rem' },
+}) as typeof Box;
+
+export const DetailCard = styled(Box)({
+  padding: 'clamp(1.15rem, 2.8vw, 2.65rem)',
+  background: '#e9f0e7',
+  borderRadius: '1.4rem',
+  '&:nth-of-type(2)': { background: '#e5edf3' },
+  '@media (max-width: 660px)': { borderRadius: '1rem' },
+}) as typeof Box;
+
+export const DetailIntro = styled('p')({
+  '&&': { maxWidth: '42rem', fontSize: 'clamp(1.12rem, 1.9vw, 1.45rem)' },
+});
+
+export const DetailBlock = styled(Box)({ marginTop: 'clamp(1.7rem, 4vw, 3.4rem)' }) as typeof Box;
+
+export const PolicyContent = styled(Box)({
+  marginTop: 'clamp(1.7rem, 4vw, 3.4rem)',
+  maxWidth: '49rem',
+  '&& p': { maxWidth: 'none' },
+  '& h2': { marginTop: '1.55rem' },
+  '& li': { marginBottom: '.45rem' },
+  '& a': { textUnderlineOffset: '.2em' },
+}) as typeof Box;
+
+export const SupportGrid = styled('div')({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+  gap: 'clamp(1rem, 3vw, 2.65rem)',
+  marginTop: '1.6rem',
+  '@media (max-width: 660px)': { gridTemplateColumns: '1fr' },
+});
+
+export const FounderCard = styled(DetailCard)({
+  '& img': {
+    width: 'min(100%, 10rem)',
+    height: 'auto',
+    borderRadius: '1rem',
+    marginBottom: '1rem',
+  },
+}) as typeof Box;
+
+export const FeesGrid = styled(DetailBlock)({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+  gap: '1rem',
+  '@media (max-width: 660px)': { gridTemplateColumns: '1fr' },
+});
+
+export const Fee = styled('p')({
+  '& strong': { fontSize: '2.5em', fontWeight: '760', lineHeight: '.9', color: brand.teal },
+});
+
+export const TopicList = styled('ul')({
+  padding: 0,
+  listStyle: 'none',
+  maxWidth: '52rem',
+  '& li': { borderTop: '1px solid #0b35373d', padding: '.95rem 0' },
+  '& p': { marginTop: '.35rem' },
+});
+
+export const ApproachList = styled('ul')({ paddingLeft: '1.25rem', lineHeight: '1.7' });
+export const DetailActions = styled(Box)({
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  gap: '.65rem',
+});
+
+export const GuideList = styled('ul')({
+  padding: 0,
+  listStyle: 'none',
+  display: 'grid',
+  gap: '.7rem',
+  maxWidth: '51rem',
+  marginTop: 'clamp(1.7rem, 4vw, 3.4rem)',
+  '& a': {
+    display: 'grid',
+    gridTemplateColumns: 'auto 1fr auto',
+    alignItems: 'center',
+    gap: '.8rem',
+    borderRadius: '.75rem',
+    background: '#e9f0e7',
+    padding: '.85rem 1rem',
+    textDecoration: 'none',
+    fontWeight: '680',
+    '&:hover': { background: '#dceadf' },
+    '@media (max-width: 660px)': { gridTemplateColumns: 'auto 1fr' },
+  },
+  '& small': {
+    textDecoration: 'underline',
+    textUnderlineOffset: '.18em',
+    '@media (max-width: 660px)': { gridColumn: '2' },
+  },
+});
+
+export const SignupCard = styled(DetailCard)({ marginTop: '2rem' }) as typeof Box;
+
+export const ContactAddress = styled('address')({
+  display: 'grid',
+  gap: '.85rem',
+  fontStyle: 'normal',
+  alignContent: 'start',
+  '& > *': { display: 'flex', gap: '.7rem', alignItems: 'flex-start', width: 'fit-content' },
+  '& svg': { width: '1.2rem', height: '1.2rem', flex: 'none', marginTop: '.15rem' },
+});
+
+export const PortalHeading = styled('div')({
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'end',
+  gap: '1rem',
+  flexWrap: 'wrap',
+  marginBottom: '1.25rem',
+  '@media (max-width: 660px)': { paddingInline: '.5rem' },
+});
+
+export const TextLink = styled(Link)({
+  display: 'inline-block',
+  marginTop: '1rem',
+  textUnderlineOffset: '.2em',
+  fontWeight: '650',
+  '&:hover': { color: '#315f43' },
+});
