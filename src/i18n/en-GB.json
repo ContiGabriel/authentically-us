@@ -360,6 +360,7 @@
     "cancelThisAppointmentInCliniko": "Cancel this appointment in Cliniko?",
     "cancelled": "Cancelled",
     "chooseATime": "Choose a time",
+    "clearFilter": "Clear filter",
     "confirmCancellation": "Confirm cancellation",
     "confirmNewTime": "Confirm new time",
     "filterByPatientId": "Filter by patient ID",
@@ -373,6 +374,7 @@
     "noAvailableTimesForThisDate": "No available times for this date.",
     "patient": "Patient",
     "patientAppointmentHistory": "Patient appointment history",
+    "patientId": "Patient ID {{id}}",
     "pleaseTryAgain": "Please try again.",
     "practitionerDashboard": "Practitioner dashboard",
     "previousPage": "Previous page",
@@ -380,6 +382,18 @@
     "upcomingAppointments": "Upcoming appointments",
     "viewAndManageYourClinikoAppointments": "View and manage your Cliniko appointments from Authentically Us.",
     "yourSessionEndedSignInAgain": "Your session ended. Sign in again to continue."
+  },
+  "practitionerReset": {
+    "completed": "Password updated. Sign in with your new password.",
+    "confirmPassword": "Confirm new password",
+    "createLink": "Create reset link",
+    "link": "Copy this reset link",
+    "newPassword": "New password",
+    "passwordsMustMatch": "The passwords must match.",
+    "savePassword": "Save new password",
+    "staffInstructions": "Verify the practitioner's identity before sharing the link privately. The link can be used once and expires after 15 minutes.",
+    "staffTitle": "Reset a practitioner password",
+    "title": "Set a new practitioner password"
   },
   "staffPortal": {
     "fifteenMinuteInviteCode": "15-minute invite code",
@@ -407,7 +421,7 @@
     "markHandled": "Mark handled",
     "messageMarkedAsHandled": "Message marked as handled.",
     "newToThePractice": "New to the practice?",
-    "noActivePractitioners": "No active practitioners found in Cliniko.",
+    "noActivePractitioners": "No active Cliniko practitioners are available to add.",
     "noEmailIsAvailableFromCliniko": "No email is available from Cliniko. Enter it manually.",
     "noPendingRequests": "No pending requests.",
     "noRegisteredPatientsYet": "No registered patients yet.",

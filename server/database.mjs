@@ -9,12 +9,14 @@ export const database = () => {
   const host = process.env.MYSQL_HOST || '127.0.0.1';
   const port = Number(process.env.MYSQL_PORT || 3306);
   const { MYSQL_DATABASE: name, MYSQL_PASSWORD: password, MYSQL_USER: user } = process.env;
-  const tls = process.env.MYSQL_TLS ?? String(!['127.0.0.1', 'localhost', '::1'].includes(host));
+  const loopback = ['127.0.0.1', 'localhost', '::1'].includes(host);
+  const tls = process.env.MYSQL_TLS ?? String(!loopback);
   if (!name || !user || password === undefined || !Number.isInteger(port) || port < 1 || port > 65535 ||
     !['true', 'false'].includes(tls)) {
     throw Object.assign(new Error('MySQL configuration is incomplete or invalid.'), { code: 'MYSQL_CONFIG_MISSING' });
   }
   pool = mysql.createPool({
+    allowPublicKeyRetrieval: loopback && tls === 'false',
     charset: 'utf8mb4',
     connectionLimit: 5,
     connectTimeout: 5000,

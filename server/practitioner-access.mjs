@@ -18,7 +18,7 @@ export const practitionerAccess = async (req, res, next) => {
 
   try {
     if (req.method === 'GET') {
-      const id = sessionPractitioner(token);
+      const id = await sessionPractitioner(token);
       if (!id) return reply(401, { error: 'Sign in to see your appointments.' });
       const url = new URL(req.url, origin);
       const patient = url.searchParams.get('patient');
@@ -71,7 +71,7 @@ export const practitionerAccess = async (req, res, next) => {
     } catch {
       return reply(400, { error: 'Invalid request.' });
     }
-    const id = sessionPractitioner(token);
+    const id = await sessionPractitioner(token);
     if (!id) return reply(401, { error: 'Practitioner sign-in required.' });
     if (
       !['availability', 'cancel', 'reschedule'].includes(input?.action) ||

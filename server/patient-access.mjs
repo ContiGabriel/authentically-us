@@ -64,7 +64,7 @@ const upcoming = async patientId => {
 const reschedulesInProgress = new Set();
 
 const reschedule = async (input, token, reply) => {
-  const patient = sessionPatient(token);
+  const patient = await sessionPatient(token);
   if (!patient) return reply(401, { error: 'Sign in to reschedule an appointment.' });
   const { action, appointmentId, day, originalStart, start } = input;
   if (
@@ -185,7 +185,7 @@ const reschedule = async (input, token, reply) => {
         error: 'Refresh the page to check whether your appointment time changed.',
       });
     }
-    closeChangeRequest(appointmentId, appointment.starts_at);
+    await closeChangeRequest(appointmentId, appointment.starts_at);
     return reply(200, {
       appointment: { end: saved.ends_at, id: appointmentId, start: saved.starts_at },
     });
@@ -237,16 +237,16 @@ export const patientAccess = async (req, res, next) => {
     try {
       if (path.endsWith('/reschedule')) return await reschedule(input, token, reply);
       if (path.endsWith('/change-request')) {
-        const patient = sessionPatient(token);
+        const patient = await sessionPatient(token);
         if (!patient) return reply(401, { error: 'Sign in to request a change.' });
         const appointment = (await upcoming(patient)).find(row => row.id === input.appointmentId);
         if (!appointment) return reply(404, { error: 'This appointment is unavailable.' });
-        requestChange(patient, appointment);
+        await requestChange(patient, appointment);
         return reply(200, { ok: true });
       }
       if (!path.endsWith('/session')) return reply(405, { error: 'Method not allowed.' });
       if (input.action !== 'register') return reply(400, { error: 'Invalid session action.' });
-      if (isAdminSession(token) || sessionPatient(token) || sessionPractitioner(token))
+      if (isAdminSession(token) || await sessionPatient(token) || await sessionPractitioner(token))
         return reply(409, { error: 'Sign out before creating a patient account.' });
       const now = Date.now();
       if (now - authWindow >= 60_000) {
@@ -265,7 +265,9 @@ export const patientAccess = async (req, res, next) => {
           error:
             'Could not register. Check your invite and account details or contact the practice.',
         });
-      setAccountCookie(res, createSession(patient, accountLifetime), origin);
+      const nextToken = await createSession(patient, accountLifetime);
+      if (!nextToken) return reply(401, { error: 'Could not register. Check your invite and account details or contact the practice.' });
+      setAccountCookie(res, nextToken, origin);
       return reply(200, { ok: true });
     } catch {
       return reply(502, {
@@ -277,7 +279,7 @@ export const patientAccess = async (req, res, next) => {
   if (!path.endsWith('/appointments') || req.method !== 'GET')
     return reply(405, { error: 'Method not allowed.' });
   try {
-    const patientId = sessionPatient(token);
+    const patientId = await sessionPatient(token);
     if (!patientId) return reply(401, { error: 'Sign in to see your appointments.' });
     const booking = publicBookingUrl();
     const types = process.env.CLINIKO_FOLLOWUP_TYPE_IDS?.trim();
@@ -290,7 +292,7 @@ export const patientAccess = async (req, res, next) => {
     }
     const appointments = await upcoming(patientId);
     const requests = new Map(
-      patientChangeRequests(patientId).map(row => [row.appointment, row.starts]),
+      (await patientChangeRequests(patientId)).map(row => [row.appointment, row.starts]),
     );
     return reply(200, {
       appointments: appointments.map(row => ({

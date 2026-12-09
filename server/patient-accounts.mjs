@@ -1,5 +1,5 @@
 import { database, transaction } from './database.mjs';
-import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
 const derive = promisify(scrypt);
@@ -60,7 +60,7 @@ export const authenticate = async ({ email, password }, invitePatient, registeri
     ? null : account.patient;
 };
 
-export const createSession = async (owner, seconds) => {
+export const createSession = async (owner, seconds, practitionerCredentials) => {
   const created = Date.now();
   const token = randomBytes(32).toString('hex');
   await execute('DELETE FROM sessions WHERE expires <= ?', [created]);
@@ -73,6 +73,19 @@ export const createSession = async (owner, seconds) => {
     return transaction(async connection => {
       const account = await one('SELECT patient FROM accounts WHERE patient = ? FOR UPDATE', [owner], connection);
       if (!account || await one('SELECT 1 FROM disabled_accounts WHERE patient = ?', [owner], connection)) return null;
+      await insert(connection);
+      return token;
+    });
+  }
+  if (practitionerCredentials) {
+    return transaction(async connection => {
+      const account = await one(
+        'SELECT salt, password FROM practitioner_accounts WHERE practitioner = ? FOR UPDATE',
+        [practitionerCredentials.practitioner],
+        connection,
+      );
+      if (account?.salt !== practitionerCredentials.salt ||
+        account?.password !== practitionerCredentials.password) return null;
       await insert(connection);
       return token;
     });
@@ -98,6 +111,44 @@ export const sessionPatient = async token => {
 export const sessionPractitioner = async token =>
   /^practitioner:([1-9]\d{0,19})$/.exec(await sessionOwner(token) || '')?.[1] ?? null;
 
+export const registeredPractitioners = () =>
+  execute('SELECT practitioner AS id, email FROM practitioner_accounts ORDER BY email');
+
+const resetSignature = (payload, account) =>
+  createHmac('sha256', process.env.STAFF_PORTAL_PASSWORD)
+    .update(payload + '.' + account.salt + '.' + account.password)
+    .digest('hex');
+
+export const issuePractitionerReset = async id => {
+  const account = await one('SELECT salt, password FROM practitioner_accounts WHERE practitioner = ?', [id]);
+  if (!account) return null;
+  const payload = [id, Date.now() + 15 * 60_000, randomBytes(16).toString('hex')].join('.');
+  return payload + '.' + resetSignature(payload, account);
+};
+
+export const resetPractitionerPassword = async (token, password) => {
+  if (typeof token !== 'string' || typeof password !== 'string' ||
+    password.length < 16 || password.length > 128 || !process.env.STAFF_PORTAL_PASSWORD) return false;
+  const match = /^(([1-9]\d{0,19})\.(\d{13})\.[a-f0-9]{32})\.([a-f0-9]{64})$/.exec(token);
+  if (!match || Number(match[3]) <= Date.now()) return false;
+  const [, payload, id, expires, signature] = match;
+  return transaction(async connection => {
+    const account = await one(
+      'SELECT salt, password FROM practitioner_accounts WHERE practitioner = ? FOR UPDATE',
+      [id],
+      connection,
+    );
+    if (!account || Number(expires) <= Date.now() ||
+      !timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(resetSignature(payload, account), 'hex'))) return false;
+    const salt = randomBytes(16).toString('hex');
+    const derived = await derive(password, salt, 64);
+    await execute('UPDATE practitioner_accounts SET salt = ?, password = ? WHERE practitioner = ?',
+      [salt, derived.toString('hex'), id], connection);
+    await execute('DELETE FROM sessions WHERE patient = ?', [`practitioner:${id}`], connection);
+    return true;
+  });
+};
+
 export const practitionerAccount = async (email, password, practitioner) => {
   if (typeof email !== 'string' || typeof password !== 'string') return null;
   email = email.trim().toLowerCase();
@@ -118,7 +169,7 @@ export const practitionerAccount = async (email, password, practitioner) => {
   }
   const account = await one('SELECT practitioner, salt, password FROM practitioner_accounts WHERE email = ?', [email]);
   const derived = await derive(password, account?.salt || '0'.repeat(32), 64);
-  return account && timingSafeEqual(derived, Buffer.from(account.password, 'hex')) ? account.practitioner : null;
+  return account && timingSafeEqual(derived, Buffer.from(account.password, 'hex')) ? account : null;
 };
 
 export const revokeSession = async token => {

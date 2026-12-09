@@ -6,6 +6,7 @@ import {
   changeRequests,
   closeChangeRequest,
   closeWaitlistRequest,
+  issuePractitionerReset,
   markContactHandled,
   newsletterSubscriberCount,
   newsletterSubscribers,
@@ -13,6 +14,7 @@ import {
   pendingContactMessages,
   pendingWaitlistRequests,
   practitionerAccount,
+  registeredPractitioners,
   setPatientDisabled,
 } from './patient-accounts.mjs';
 
@@ -23,6 +25,7 @@ const csvCell = value => {
 };
 
 const practitionerOptions = async () => {
+  const registered = new Set((await registeredPractitioners()).map(person => person.id));
   const options = [];
   for (let page = 1; ; page++) {
     const response = await clinikoGet(
@@ -39,7 +42,7 @@ const practitionerOptions = async () => {
       const name =
         practitioner.display_name ||
         [practitioner.first_name, practitioner.last_name].filter(Boolean).join(' ');
-      if (practitioner.active !== false && /^[1-9]\d{0,19}$/.test(id) && name)
+      if (!registered.has(id) && practitioner.active !== false && /^[1-9]\d{0,19}$/.test(id) && name)
         options.push({ id, name });
     }
     if (!links?.next) return options.sort((a, b) => a.name.localeCompare(b.name));
@@ -65,7 +68,7 @@ export const staffAccess = async (req, res, next) => {
     if (req.method === 'GET') {
       const url = new URL(req.url, origin);
       if (url.searchParams.get('view') === 'newsletter') {
-        const rows = newsletterSubscribers().map(({ consent_version, consented_at, email, name }) =>
+        const rows = (await newsletterSubscribers()).map(({ consent_version, consented_at, email, name }) =>
           [name, email, consented_at, consent_version].map(csvCell).join(','),
         );
         res.setHeader('Content-Type', 'text/csv; charset=utf-8');
@@ -101,12 +104,13 @@ export const staffAccess = async (req, res, next) => {
       }
       const booking = publicBookingUrl();
       return reply(200, {
-        accounts: patientAccounts(),
+        accounts: await patientAccounts(),
         cliniko: booking ? new URL(booking).origin : '',
-        messages: pendingContactMessages(),
-        newsletterSubscribers: newsletterSubscriberCount(),
-        requests: changeRequests(),
-        waitlist: pendingWaitlistRequests(),
+        messages: await pendingContactMessages(),
+        newsletterSubscribers: await newsletterSubscriberCount(),
+        practitioners: await registeredPractitioners(),
+        requests: await changeRequests(),
+        waitlist: await pendingWaitlistRequests(),
       });
     }
     if (req.method !== 'POST') return reply(405, { error: 'Method not allowed.' });
@@ -126,7 +130,7 @@ export const staffAccess = async (req, res, next) => {
     if (input?.action === 'handle-message') {
       if (typeof input.id !== 'string' || !/^[a-f0-9-]{36}$/.test(input.id))
         return reply(400, { error: 'Invalid message ID.' });
-      markContactHandled(input.id);
+      await markContactHandled(input.id);
       return reply(200, { ok: true });
     }
     if (input?.action === 'close-waitlist') {
@@ -135,7 +139,7 @@ export const staffAccess = async (req, res, next) => {
         !pattern.test(input.id) || typeof input.revision !== 'string' || input.revision.length > 64) {
         return reply(400, { error: 'Invalid request.' });
       }
-      if (!closeWaitlistRequest(input.kind, input.id, input.revision)) {
+      if (!await closeWaitlistRequest(input.kind, input.id, input.revision)) {
         return reply(409, { error: 'This waitlist request changed. Refresh the dashboard and try again.' });
       }
       return reply(200, { ok: true });
@@ -150,6 +154,8 @@ export const staffAccess = async (req, res, next) => {
       return reply(200, { invite: issueAccessCode(input.id) });
     }
     if (input.action === 'add-practitioner') {
+      if ((await registeredPractitioners()).some(person => person.id === input.id))
+        return reply(409, { error: 'This practitioner already has a website account.' });
       const response = await clinikoGet(`practitioners/${input.id}`, '');
       if (!response.ok) {
         await response.body?.cancel();
@@ -164,9 +170,16 @@ export const staffAccess = async (req, res, next) => {
         });
       return reply(201, { ok: true });
     }
-    if (input.action === 'close') return reply(200, { ok: !!closeChangeRequest(input.id) });
+    if (input.action === 'reset-practitioner') {
+      const token = await issuePractitionerReset(input.id);
+      if (!token) return reply(404, { error: 'Practitioner account not found.' });
+      const url = new URL('/sign-in', origin);
+      url.hash = 'practitioner-reset=' + token;
+      return reply(200, { resetUrl: url.href });
+    }
+    if (input.action === 'close') return reply(200, { ok: Boolean(await closeChangeRequest(input.id)) });
     if (input.action === 'disable' || input.action === 'enable') {
-      return reply(200, { ok: setPatientDisabled(input.id, input.action === 'disable') });
+      return reply(200, { ok: await setPatientDisabled(input.id, input.action === 'disable') });
     }
     return reply(400, { error: 'Invalid staff action.' });
   } catch {

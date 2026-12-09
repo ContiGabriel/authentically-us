@@ -4,7 +4,7 @@ A responsive Vite and React remake of the Authentically Us site based on the sup
 
 ## Run locally
 
-Use Node.js 24 or newer and pnpm. The backend uses Node’s built-in SQLite module.
+Use Node.js 24 or newer and pnpm. The backend uses MySQL.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -31,6 +31,12 @@ The production build writes an HTML entry for each of the nine live sitemap path
 
 Copy `.env.cliniko.example` to `.env.cliniko.local`. In Cliniko, enable online bookings and copy the public booking URL from **Settings → Online bookings** into `CLINIKO_BOOKING_URL`. The site uses this as a fallback for hosted booking and payment checkout.
 
+### MySQL setup
+
+Create a MySQL database and user for the site, and set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER` and `MYSQL_PASSWORD` in `.env.cliniko.local` or the hosting environment. Remote connections use TLS by default. Set `MYSQL_CA_FILE` if your provider supplies a custom CA certificate.
+
+For a fresh database, run `pnpm db:setup` before using the backend. To move existing portal data, stop the old backend and keep a backup of the SQLite database, then run `pnpm db:setup /path/to/legacy.sqlite` against an empty MySQL database before starting the new backend. The import reads SQLite in read-only mode and copies the records in a single MySQL transaction. It reports a row count per table after commit.
+
 Run `pnpm dev` for local development or `pnpm build` followed by `pnpm start` for the Node server. Use HTTPS at the deployment edge. Set a replacement key as `CLINIKO_API_KEY` in the server environment for API calls. `pnpm check:cliniko` makes a read-only authenticated request and prints its status.
 
 ### Staff portal
@@ -39,13 +45,17 @@ Set `STAFF_PORTAL_EMAIL` and a unique `STAFF_PORTAL_PASSWORD` of at least 16 cha
 
 Staff can issue patient invites from the browser, suspend or restore patient portal access, and mark appointment change requests handled. Verify the patient’s identity before sharing their invite. The staff page links to Cliniko for calendar changes, reports and staff user management.
 
-In the staff portal, use **Add a practitioner account** and select an active Cliniko practitioner by name. Add new practitioners in Cliniko under **Settings → Users & practitioners**, then refresh the picker. Share the initial website password via an approved channel. The `/practitioner` dashboard uses the API to list assigned individual appointments, filter by patient ID, and cancel or reschedule future appointments. Rescheduling offers Cliniko’s online-bookable availability for the same service, location and practitioner and rechecks the selected time before saving. The backend validates appointment ownership. Account recovery, new appointments, group bookings and in-site live reports are outside this dashboard version.
+In the staff portal, use **Add a practitioner account** and select an active Cliniko practitioner by name. Add new practitioners in Cliniko under **Settings → Users & practitioners**, then refresh the picker. Share the initial website password via an approved channel. The `/practitioner` dashboard uses the API to list assigned individual appointments, filter by patient ID, and cancel or reschedule future appointments. Rescheduling offers Cliniko’s online-bookable availability for the same service, location and practitioner and rechecks the selected time before saving. The backend validates appointment ownership. New appointments, group bookings and in-site live reports are outside this dashboard version.
+
+To recover a practitioner account, verify their identity and select their account under **Reset a practitioner password** in the staff portal. Share the generated link privately. It expires after 15 minutes. A successful reset invalidates outstanding links and signs the practitioner out of existing sessions.
+
+The sign-in endpoint permits five attempts per email and connecting IP address in a 15-minute window, plus 20 attempts per connecting IP per minute. Successful sign-in clears the email-specific counter. These limits are stored in the Node process and reset on restart. Behind a reverse proxy, the app sees the proxy address. For production deployments with a proxy or multiple app instances, enforce shared rate limits at the hosting edge using its verified client address.
 
 ### My appointments pilot
 
 The separate `/my-appointments` pilot lists upcoming individual appointments. To enable it, add `PATIENT_PORTAL_ORIGIN` (the exact site origin, using HTTPS except for localhost) and `PATIENT_PORTAL_SECRET` (32 cryptographically random bytes encoded as 64 hex characters) to the server environment. Use a distinct secret per environment. Restart the server after configuration.
 
-Run `pnpm patient:access-code <cliniko-patient-id>` on the backend after verifying the patient’s identity and record. Give the 15-minute invite only to that patient through an approved channel. Registration links one account to that Cliniko profile. Later sign-ins use the chosen email and password at `/sign-in`. The server stores password hashes and hashed session tokens in SQLite and verifies appointment ownership. Password reset and recovery are outside this pilot.
+Run `pnpm patient:access-code <cliniko-patient-id>` on the backend after verifying the patient’s identity and record. Give the 15-minute invite only to that patient through an approved channel. Registration links one account to that Cliniko profile. Later sign-ins use the chosen email and password at `/sign-in`. The server stores password hashes and hashed session tokens in MySQL and verifies appointment ownership. Password reset and recovery are outside this pilot.
 
 Set `CLINIKO_FOLLOWUP_TYPE_IDS` to the comma-separated Cliniko IDs for follow-up services. The site uses the signed-in patient’s linked record for direct follow-up bookings. Cliniko’s hosted fallback URLs have their own access rules.
 
@@ -53,7 +63,7 @@ Set `CLINIKO_INITIAL_TYPE_ID` to restrict the public booking page to the initial
 
 For the custom interface, set `CLINIKO_CUSTOM_BUSINESS_IDS` and `CLINIKO_CUSTOM_PRACTITIONER_IDS` to comma-separated Cliniko IDs, configure the existing `PATIENT_PORTAL_ORIGIN`, then set `CLINIKO_CUSTOM_BOOKING=true` and restart the backend. Use individual services that are enabled for online booking and don’t require Cliniko’s checkout, custom booking-policy acceptance, or additional intake fields. The custom form uses Cliniko’s online availability and creates appointments through its practice API. Payment-enabled services and bookings needing Cliniko’s hosted workflow should use the hosted booking link.
 
-Use `pnpm patient:change-requests` on the backend to check pending requests. Once handled in Cliniko, run `pnpm patient:change-requests <appointment-id> --close`. There is no automatic notification. For deployment, configure a persistent, access-restricted path with `PATIENT_PORTAL_DB`.
+Use `pnpm patient:change-requests` on the backend to check pending requests. Once handled in Cliniko, run `pnpm patient:change-requests <appointment-id> --close`. There is no automatic notification.
 
 Patients can reschedule an upcoming individual appointment in **My appointments** using Cliniko’s online availability for the same practitioner, service and location. The site rechecks the time before updating the existing booking. Appointments with a custom duration can be referred to the practice through **Ask the practice to make a change**.
 
@@ -61,7 +71,7 @@ In Cliniko, add the appointment cancellation link placeholder to the applicable 
 
 ### Newsletter
 
-The newsletter form lives at `/resources#newsletter` and stores new sign-ups in the SQLite database configured by `PATIENT_PORTAL_DB`. Each signup records the consent timestamp and consent wording version. Version `newsletter-v1` uses the wording in `newsletter.consent` in the British English catalogue.
+The newsletter form lives at `/resources#newsletter` and stores new sign-ups in MySQL. Each signup records the consent timestamp and consent wording version. Version `newsletter-v1` uses the wording in `newsletter.consent` in the British English catalogue.
 
 Administrators can download new sign-ups from **Newsletter subscribers** in the staff portal for import into their mailing platform. Existing Wix subscriptions stay in Wix. Use the mailing platform to send campaigns and manage unsubscribes.
 
@@ -71,6 +81,6 @@ Open `/logo-concepts` on the local preview for the five concepts, their rational
 
 ## Contact form
 
-The `/contact` form saves enquiries in the site’s SQLite database (`PATIENT_PORTAL_DB`). Open **Contact inbox** in the admin dashboard to find pending enquiries, reply by email and mark them as handled. The inbox shows up to 50 pending messages at a time, oldest first. Handled enquiries stay in the database. The form does not send email notifications.
+The `/contact` form saves enquiries in MySQL. Open **Contact inbox** in the admin dashboard to find pending enquiries, reply by email and mark them as handled. The inbox shows up to 50 pending messages at a time, oldest first. Handled enquiries stay in the database. The form does not send email notifications.
 
 The form uses `PATIENT_PORTAL_ORIGIN` for its same-origin check when configured. Set `CONTACT_FORM_ORIGIN` if the contact page uses a different origin.

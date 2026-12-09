@@ -7,11 +7,14 @@ import {
 } from '../queries/practitionerQueries';
 import { PortalCard, PortalPage } from '../theme/bookingStyles';
 import { DetailActions, PortalHeading } from '../theme/contentStyles';
-import { PreviewRecords } from '../theme/previewStyles';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PractitionerAction } from '../services/practitionerService/interfaces';
@@ -41,6 +44,9 @@ export const PractitionerAccess = () => {
 
   const load = (patientId: string, pageNumber: number) => {
     setError('');
+    setPending('');
+    setMoving('');
+    setAvailability(null);
     if (patientId === patient && pageNumber === page) void appointmentsQuery.refetch();
     setPage(pageNumber);
     setPatient(patientId);
@@ -63,31 +69,34 @@ export const PractitionerAccess = () => {
   };
 
   return (
-    <PortalPage aria-labelledby="practitioner-title">
+    <PortalPage
+      aria-labelledby="practitioner-title"
+      sx={{ '&& h1': { fontSize: 'clamp(2.25rem, 4.5vw, 3.6rem)' } }}
+    >
       <PortalHeading>
         <div>
           <h1 id="practitioner-title">{t('practitionerAccess.practitionerDashboard')}</h1>
           <p>{t('practitionerAccess.viewAndManageYourClinikoAppointments')}</p>
         </div>
       </PortalHeading>
-      {visibleError && <p role="alert">{translateError(t, visibleError)}</p>}
+      {visibleError && <Alert severity="error">{translateError(t, visibleError)}</Alert>}
       {rows ? (
-        <PortalCard sx={{ mt: 'clamp(1.7rem, 4vw, 3.4rem)' }}>
-          <h2>
+        <PortalCard aria-labelledby="practitioner-appointments" sx={{ mt: { sm: 4, xs: 3 } }}>
+          <h2 id="practitioner-appointments">
             {patient
               ? t('practitionerAccess.patientAppointmentHistory')
               : t('practitionerAccess.upcomingAppointments')}
           </h2>
           <Stack
             component="form"
+            direction={{ sm: 'row', xs: 'column' }}
             onSubmit={event => {
               event.preventDefault();
               const id = String(new FormData(event.currentTarget).get('patient') || '').trim();
-              setPending('');
               load(id, 1);
             }}
-            spacing={2}
-            sx={{ mt: 2 }}
+            spacing={1}
+            sx={{ alignItems: { sm: 'center' }, my: 3 }}
           >
             <TextField
               defaultValue={patient}
@@ -95,53 +104,83 @@ export const PractitionerAccess = () => {
               key={patient}
               label={t('practitionerAccess.filterByPatientId')}
               name="patient"
+              size="small"
               slotProps={{ htmlInput: { pattern: '[0-9]+' } }}
+              sx={{ bgcolor: 'background.paper', borderRadius: 1, width: { sm: '18rem' } }}
             />
-            <div>
+            <DetailActions>
               <Button disabled={busy} type="submit" variant="outlined">
                 {t('practitionerAccess.applyFilter')}
               </Button>
-            </div>
+              {patient && (
+                <Button disabled={busy} onClick={() => load('', 1)} type="button">
+                  {t('practitionerAccess.clearFilter')}
+                </Button>
+              )}
+            </DetailActions>
           </Stack>
           {rows.length ? (
-            <PreviewRecords>
+            <Stack component="ul" spacing={1.5} sx={{ listStyle: 'none', m: 0, p: 0 }}>
               {rows.map(row => (
-                <li key={row.id}>
-                  <div>
-                    <strong>{row.patient || t('practitionerAccess.patient')}</strong>
-                    <time dateTime={row.start}>{date.format(new Date(row.start))}</time>
+                <Box
+                  component="li"
+                  key={row.id}
+                  sx={{
+                    alignItems: 'center',
+                    bgcolor: 'background.paper',
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    borderRadius: 2,
+                    display: 'grid',
+                    gap: 2,
+                    gridTemplateColumns: { md: 'minmax(0, 1fr) auto', xs: 'minmax(0, 1fr)' },
+                    p: { sm: 2.5, xs: 2 },
+                  }}
+                >
+                  <Stack spacing={0.5} sx={{ overflowWrap: 'anywhere' }}>
+                    <Typography component="h3" sx={{ fontWeight: 700 }} variant="h6">
+                      {row.patient || t('practitionerAccess.patient')}
+                    </Typography>
+                    <Typography component="time" dateTime={row.start} variant="body2">
+                      {date.format(new Date(row.start))}
+                    </Typography>
                     {row.patientId && (
-                      <span>
-                        {t('practitionerAccess.patient') + ' '} {row.patientId}
-                      </span>
+                      <Typography color="text.secondary" component="div" variant="body2">
+                        {t('practitionerAccess.patientId', { id: row.patientId })}
+                      </Typography>
                     )}
-                  </div>
+                  </Stack>
                   {row.cancelled ? (
-                    <span>{t('practitionerAccess.cancelled')}</span>
+                    <Chip label={t('practitionerAccess.cancelled')} sx={{ justifySelf: 'start' }} />
                   ) : (
                     Date.parse(row.start) > Date.now() &&
                     (pending === row.id ? (
-                      <div>
-                        <span>{t('practitionerAccess.cancelThisAppointmentInCliniko')}</span>
-                        <Button
-                          disabled={busy}
-                          onClick={() => void send({ action: 'cancel', id: row.id })}
-                          type="button"
-                          variant="contained"
-                        >
-                          {t('practitionerAccess.confirmCancellation')}
-                        </Button>
-                        <Button
-                          disabled={busy}
-                          onClick={() => setPending('')}
-                          type="button"
-                          variant="text"
-                        >
-                          {t('practitionerAccess.keepAppointment')}
-                        </Button>
-                      </div>
+                      <Stack spacing={1} sx={{ gridColumn: '1 / -1' }}>
+                        <Typography component="p">
+                          {t('practitionerAccess.cancelThisAppointmentInCliniko')}
+                        </Typography>
+                        <DetailActions>
+                          <Button
+                            color="error"
+                            disabled={busy}
+                            onClick={() => void send({ action: 'cancel', id: row.id })}
+                            type="button"
+                            variant="contained"
+                          >
+                            {t('practitionerAccess.confirmCancellation')}
+                          </Button>
+                          <Button
+                            disabled={busy}
+                            onClick={() => setPending('')}
+                            type="button"
+                            variant="text"
+                          >
+                            {t('practitionerAccess.keepAppointment')}
+                          </Button>
+                        </DetailActions>
+                      </Stack>
                     ) : moving === row.id ? (
-                      <div>
+                      <Box sx={{ gridColumn: '1 / -1', maxWidth: '24rem' }}>
                         <Stack
                           component="form"
                           onSubmit={event => {
@@ -219,9 +258,9 @@ export const PractitionerAccess = () => {
                         >
                           {t('practitionerAccess.keepAppointment')}
                         </Button>
-                      </div>
+                      </Box>
                     ) : (
-                      <div>
+                      <DetailActions>
                         <Button
                           disabled={busy}
                           onClick={() => {
@@ -230,28 +269,29 @@ export const PractitionerAccess = () => {
                             setAvailability(null);
                           }}
                           type="button"
-                          variant="outlined"
+                          variant="contained"
                         >
                           {t('practitionerAccess.reschedule')}
                         </Button>
                         <Button
+                          color="error"
                           disabled={busy}
                           onClick={() => setPending(row.id)}
                           type="button"
-                          variant="outlined"
+                          variant="text"
                         >
                           {t('practitionerAccess.cancelAppointment')}
                         </Button>
-                      </div>
+                      </DetailActions>
                     ))
                   )}
-                </li>
+                </Box>
               ))}
-            </PreviewRecords>
+            </Stack>
           ) : (
             <p>{t('practitionerAccess.noAppointmentsToDisplay')}</p>
           )}
-          <DetailActions>
+          <DetailActions sx={{ mt: page > 1 || hasNext ? 2 : 0 }}>
             {page > 1 && (
               <Button
                 disabled={busy}

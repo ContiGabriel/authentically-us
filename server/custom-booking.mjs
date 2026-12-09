@@ -119,7 +119,7 @@ export const customBooking = async (req, res, next) => {
     const mode = input?.mode;
     if (!['followup', 'initial'].includes(mode))
       return reply(400, { error: 'Choose a booking type.' });
-    const patient = sessionPatient(accountToken(req));
+    const patient = await sessionPatient(accountToken(req));
     if (mode === 'followup' && !patient)
       return reply(401, { error: 'Sign in to book a follow-up.' });
     const { businesses, practitioners, types } = optionsFor(mode);
@@ -212,7 +212,7 @@ export const customBooking = async (req, res, next) => {
           ]),
         )
         .digest('hex');
-      const claim = claimBooking(requestId, fingerprint);
+      const claim = await claimBooking(requestId, fingerprint);
       if (!claim.acquired) {
         if (claim.fingerprint === fingerprint && claim.appointment)
           return reply(200, { start: claim.starts });
@@ -244,10 +244,10 @@ export const customBooking = async (req, res, next) => {
           Date.parse(appointment.starts_at) !== Date.parse(start)
         )
           throw new Error('Missing booking confirmation');
-        finishBooking(requestId, String(appointment.id), appointment.starts_at);
+        await finishBooking(requestId, String(appointment.id), appointment.starts_at);
         return reply(201, { start: appointment.starts_at });
       } finally {
-        if (!attemptedWrite) clearUnstartedBooking(requestId);
+        if (!attemptedWrite) await clearUnstartedBooking(requestId);
       }
     } finally {
       activePractitioners.delete(practitioner);

@@ -1,4 +1,7 @@
 {
+  "enterMatchingPasswordsBetween16And128Characters": "Enter matching passwords between 16 and 128 characters.",
+  "practitionerAccountNotFound": "Practitioner account not found.",
+  "thisResetLinkIsInvalidOrHasExpired": "This reset link is invalid or has expired. Ask the practice for a new link.",
   "accountAccessIsUnavailablePleaseTryAgain": "Account access is unavailable. Please try again.",
   "anotherAppointmentIsBeingUpdatedPleaseCheckAvailableTimesAgain": "Another appointment is being updated. Please check available times again.",
   "anotherBookingIsBeingProcessedPleaseTryAgainInAMoment": "Another booking is being processed. Please try again in a moment.",
@@ -97,6 +100,8 @@
   "tooManyBookingAttemptsTryAgainInAFewMinutes": "Too many booking attempts. Try again in a few minutes.",
   "tooManyMessagesPleaseTryAgainInAFewMinutesOrContactUsByEmail": "Too many messages. Please try again in a few minutes or contact us by email.",
   "tooManyRegistrationAttemptsTryAgainInAMinute": "Too many registration attempts. Try again in a minute.",
+  "thisPractitionerAlreadyHasAWebsiteAccount": "This practitioner already has a website account.",
+  "tooManySignInAttemptsPleaseWaitAndTryAgain": "Too many sign-in attempts. Please wait and try again.",
   "tooManySignInAttemptsTryAgainInAMinute": "Too many sign-in attempts. Try again in a minute.",
   "tooManyNewsletterSignupAttempts": "Too many sign-up attempts. Please try again in a few minutes.",
   "useClinikoOnlineBookingForThisService": "Use Cliniko online booking for this service.",

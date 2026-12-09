@@ -73,7 +73,7 @@ export const contactForm = async (req, res, next) => {
   }
 
   try {
-    storeContactMessage({ email, id: input.id, message, name });
+    await storeContactMessage({ email, id: input.id, message, name });
     return reply(201, { ok: true });
   } catch {
     return reply(503, {

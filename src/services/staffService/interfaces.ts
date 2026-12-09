@@ -5,6 +5,7 @@ export type Dashboard = {
   cliniko: string;
   messages: { email: string; id: string; message: string; name: string; received: string }[];
   newsletterSubscribers: number;
+  practitioners: { email: string; id: string }[];
   requests: { appointment: string; patient: string; requested: string; starts: string }[];
   waitlist: StaffWaitlistItem[];
 };

@@ -1,8 +1,9 @@
 import { Action } from '../components/Action';
 import { useAccount } from '../contexts/AccountProvider';
 import { translateError } from '../i18n/translateError';
-import { useChangeSessionMutation } from '../queries/accountQueries';
+import { useChangeSessionMutation, useSessionQuery } from '../queries/accountQueries';
 import { routePaths } from '../routes/routePaths';
+import { request } from '../services/apiClient';
 import {
   accountAlertSx,
   accountCardSx,
@@ -35,10 +36,18 @@ export const SignIn = () => {
 
   const { role } = useAccount();
   const changeSession = useChangeSessionMutation();
+  const { refetch: refreshSession } = useSessionQuery();
   const navigate = useNavigate();
   const [registering, setRegistering] = useState(false);
   const busy = changeSession.isPending;
   const [error, setError] = useState('');
+  const [resetToken, setResetToken] = useState(() =>
+    typeof window === 'undefined'
+      ? ''
+      : new URLSearchParams(window.location.hash.slice(1)).get('practitioner-reset') ?? '',
+  );
+  const [resetting, setResetting] = useState(false);
+  const [resetComplete, setResetComplete] = useState(false);
 
   const submit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -59,6 +68,31 @@ export const SignIn = () => {
     }
   };
 
+  const submitReset = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (resetting) return;
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    setError('');
+    if (fields.password !== fields.confirmPassword) {
+      setError(t('practitionerReset.passwordsMustMatch'));
+      return;
+    }
+    setResetting(true);
+    try {
+      await request('/api/session', {
+        body: { ...fields, action: 'reset-practitioner', token: resetToken },
+      });
+      setResetToken('');
+      setResetComplete(true);
+      void refreshSession();
+      await navigate({ hash: '', replace: true, to: routePaths.signIn });
+    } catch (issue) {
+      setError(issue instanceof Error ? issue.message : t('account.pleaseTryAgain'));
+    } finally {
+      setResetting(false);
+    }
+  };
+
   return (
     <Box
       component="section"
@@ -69,13 +103,39 @@ export const SignIn = () => {
           <LockOutlined />
         </Box>
         <h1>
-          {role
+          {resetToken
+            ? t('practitionerReset.title')
+            : role
             ? t('account.youReSignedIn')
             : registering
               ? t('account.createYourAccount')
               : t('account.signIn')}
         </h1>
-        {role === undefined ? (
+        {resetComplete && <p role="status">{t('practitionerReset.completed')}</p>}
+        {resetToken ? (
+          <Stack component="form" onSubmit={submitReset} spacing={2} sx={{ mt: 2 }}>
+            <TextField
+              autoComplete="new-password"
+              label={t('practitionerReset.newPassword')}
+              name="password"
+              required
+              slotProps={{ htmlInput: { maxLength: 128, minLength: 16 } }}
+              type="password"
+            />
+            <TextField
+              autoComplete="new-password"
+              label={t('practitionerReset.confirmPassword')}
+              name="confirmPassword"
+              required
+              slotProps={{ htmlInput: { maxLength: 128, minLength: 16 } }}
+              type="password"
+            />
+            {error && <Box component="p" role="alert" sx={accountAlertSx}>{translateError(t, error)}</Box>}
+            <Button disabled={resetting} type="submit" variant="contained">
+              {t(resetting ? 'account.pleaseWait' : 'practitionerReset.savePassword')}
+            </Button>
+          </Stack>
+        ) : role === undefined ? (
           <p role="status">{t('account.checkingYourSession')}</p>
         ) : role ? (
           <Action href={accountPages[role]}>

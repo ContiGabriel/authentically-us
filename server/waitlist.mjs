@@ -76,7 +76,7 @@ export const handleWaitlist = async (req, reply, patient) => {
     ]);
     return reply(200, { practitioners: people, services });
   }
-  if (patient && req.method === 'GET') return reply(200, getWaitlistRequest(patient));
+  if (patient && req.method === 'GET') return reply(200, await getWaitlistRequest(patient));
   if (req.method !== 'POST') return reply(405, { error: 'Method not allowed.' });
   if (patient
     ? !process.env.PATIENT_PORTAL_ORIGIN || req.headers.origin !== process.env.PATIENT_PORTAL_ORIGIN
@@ -98,21 +98,20 @@ export const handleWaitlist = async (req, reply, patient) => {
     return reply(400, { error: 'Invalid request.' });
   }
   if (patient && input?.action === 'withdraw') {
-    withdrawPatientWaitlist(patient);
-    return reply(200, getWaitlistRequest(patient));
+    await withdrawPatientWaitlist(patient);
+    return reply(200, await getWaitlistRequest(patient));
   }
   if (patient && input?.action !== 'join') return reply(400, { error: 'Invalid request.' });
   const contact = patient ? null : visitorContact(input);
   if (!patient && !contact) return reply(400, { error: 'Enter your contact details and confirm you have read the privacy notice.' });
-  const revision = patient ? patientWaitlistRevision(patient) : null;
+  const revision = patient ? await patientWaitlistRevision(patient) : null;
   const details = await detailsFor(input, patient ? 'followup' : 'initial');
   if (!details) return reply(400, { error: 'Choose at least one day and check your waitlist preferences.' });
   if (patient) {
-    if (sessionPatient(accountToken(req)) !== patient) return reply(401, { error: 'Sign in to view your client space.' });
-    if (patientWaitlistRevision(patient) !== revision) return reply(409, { error: 'Your waitlist request changed. Reload the page and try again.' });
-    savePatientWaitlist(patient, details);
-    return reply(200, getWaitlistRequest(patient));
+    if (await sessionPatient(accountToken(req)) !== patient) return reply(401, { error: 'Sign in to view your client space.' });
+    if (!await savePatientWaitlist(patient, details, revision)) return reply(409, { error: 'Your waitlist request changed. Reload the page and try again.' });
+    return reply(200, await getWaitlistRequest(patient));
   }
-  saveGuestWaitlist(contact, details);
+  await saveGuestWaitlist(contact, details);
   return reply(200, { ok: true });
 };

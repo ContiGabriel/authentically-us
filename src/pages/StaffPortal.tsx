@@ -1,4 +1,5 @@
 import { PractitionerAccountForm } from '../components/PractitionerAccountForm';
+import { SelectField } from '../components/SelectField';
 import { translateError } from '../i18n/translateError';
 import {
   useStaffActionMutation,
@@ -11,6 +12,7 @@ import { brand } from '../theme/tokens';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
+import MenuItem from '@mui/material/MenuItem';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -39,6 +41,7 @@ export const StaffPortal = () => {
   const list = new Intl.ListFormat(i18n.language);
 
   const [invite, setInvite] = useState('');
+  const [resetUrl, setResetUrl] = useState('');
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const dashboardQuery = useStaffDashboardQuery();
@@ -126,6 +129,54 @@ export const StaffPortal = () => {
             </Stack>
           </PortalCard>
           <PractitionerAccountForm clinikoUrl={dashboard.cliniko} />
+          {dashboard.practitioners.length > 0 && (
+            <PortalForm
+              aria-labelledby="practitioner-reset-title"
+              onSubmit={async event => {
+                event.preventDefault();
+                const fields = Object.fromEntries(new FormData(event.currentTarget));
+                setResetUrl('');
+                setActionError('');
+                try {
+                  const result = await staffAction.mutateAsync({ action: 'reset-practitioner', fields });
+                  setResetUrl(result.resetUrl ?? '');
+                } catch (issue) {
+                  setActionError(issue instanceof Error ? issue.message : t('staffPortal.pleaseTryAgain'));
+                }
+              }}
+              sx={detailBlockSx}
+            >
+              <h2 id="practitioner-reset-title">{t('practitionerReset.staffTitle')}</h2>
+              <p>{t('practitionerReset.staffInstructions')}</p>
+              <Stack spacing={2} sx={{ alignItems: 'flex-start', mt: 2 }}>
+                <SelectField
+                  defaultValue=""
+                  disabled={busy}
+                  label={t('staffPortal.practitionerEmail')}
+                  name="id"
+                  onChange={() => setResetUrl('')}
+                  required
+                >
+                  <MenuItem disabled value="">{t('staffPortal.chooseAPractitioner')}</MenuItem>
+                  {dashboard.practitioners.map(person => (
+                    <MenuItem key={person.id} value={person.id}>{person.email}</MenuItem>
+                  ))}
+                </SelectField>
+                <Button disabled={busy} type="submit" variant="outlined">
+                  {t('practitionerReset.createLink')}
+                </Button>
+                {resetUrl && (
+                  <TextField
+                    fullWidth
+                    label={t('practitionerReset.link')}
+                    onFocus={event => event.target.select()}
+                    slotProps={{ input: { readOnly: true } }}
+                    value={resetUrl}
+                  />
+                )}
+              </Stack>
+            </PortalForm>
+          )}
           <Box sx={portalOptionsSx}>
             <PortalForm onSubmit={event => submit(event, 'invite')}>
               <h2>{t('staffPortal.inviteAPatient')}</h2>

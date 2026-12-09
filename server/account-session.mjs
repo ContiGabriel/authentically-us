@@ -10,13 +10,20 @@ import {
   authenticate,
   createSession,
   practitionerAccount,
+  resetPractitionerPassword,
   revokeSession,
   sessionPatient,
   sessionPractitioner,
 } from './patient-accounts.mjs';
 
-let windowStart = 0;
-let attempts = 0;
+const minute = 60_000;
+const signInAttempts = new Map();
+let nextCleanup = 0;
+
+const attemptWindow = (key, now, duration) => {
+  const current = signInAttempts.get(key);
+  return current?.expires > now ? current : { count: 0, expires: now + duration };
+};
 
 export const accountSession = async (req, res, next) => {
   if (req.url?.split('?')[0] !== '/api/session') return next();
@@ -30,9 +37,9 @@ export const accountSession = async (req, res, next) => {
     if (req.method === 'GET') {
       const role = isAdminSession(token)
         ? 'admin'
-        : sessionPractitioner(token)
+        : await sessionPractitioner(token)
           ? 'practitioner'
-          : patientAccountsConfigured() && sessionPatient(token)
+          : patientAccountsConfigured() && await sessionPatient(token)
             ? 'patient'
             : null;
       return reply(200, { role });
@@ -58,9 +65,17 @@ export const accountSession = async (req, res, next) => {
 
     if (input?.action === 'logout') {
       if (isAdminSession(token)) revokeAdminSession(token);
-      else revokeSession(token);
+      else await revokeSession(token);
       setAccountCookie(res, '', origin);
       return reply(200, { role: null });
+    }
+    if (input?.action === 'reset-practitioner') {
+      if (typeof input.password !== 'string' || input.password.length < 16 ||
+        input.password.length > 128 || input.password !== input.confirmPassword)
+        return reply(400, { error: 'Enter matching passwords between 16 and 128 characters.' });
+      if (!await resetPractitionerPassword(input.token, input.password))
+        return reply(400, { error: 'This reset link is invalid or has expired. Ask the practice for a new link.' });
+      return reply(200, { ok: true });
     }
     if (
       input?.action !== 'login' ||
@@ -70,12 +85,30 @@ export const accountSession = async (req, res, next) => {
       return reply(400, { error: 'Enter your email and password.' });
     }
     const now = Date.now();
-    if (now - windowStart >= 60_000) {
-      windowStart = now;
-      attempts = 0;
+    if (now >= nextCleanup) {
+      for (const [key, window] of signInAttempts) {
+        if (window.expires <= now) signInAttempts.delete(key);
+      }
+      nextCleanup = now + minute;
     }
-    if (++attempts > 10)
-      return reply(429, { error: 'Too many sign-in attempts. Try again in a minute.' });
+    // Use the direct peer address. Forwarded headers are untrusted without a configured proxy.
+    const address = req.socket.remoteAddress || 'unknown';
+    const accountKey = JSON.stringify([address, input.email.trim().toLowerCase()]);
+    const source = attemptWindow(address, now, minute);
+    const account = attemptWindow(accountKey, now, 15 * minute);
+    const limitUntil = Math.max(
+      source.count >= 20 ? source.expires : 0,
+      account.count >= 5 ? account.expires : 0,
+      signInAttempts.size >= 10_000 ? nextCleanup : 0,
+    );
+    if (limitUntil > now) {
+      res.setHeader('Retry-After', Math.ceil((limitUntil - now) / 1000));
+      return reply(429, { error: 'Too many sign-in attempts. Please wait and try again.' });
+    }
+    source.count++;
+    account.count++;
+    signInAttempts.set(address, source);
+    signInAttempts.set(accountKey, account);
 
     const admin = adminCredentialsMatch(input.email, input.password);
     const practitioner = admin ? null : await practitionerAccount(input.email, input.password);
@@ -87,10 +120,16 @@ export const accountSession = async (req, res, next) => {
       return reply(401, { error: 'Email or password was not recognised.' });
 
     if (isAdminSession(token)) revokeAdminSession(token);
-    else revokeSession(token);
+    else await revokeSession(token);
     const nextToken = admin
       ? createAdminSession()
-      : createSession(practitioner ? `practitioner:${practitioner}` : patient, accountLifetime);
+      : await createSession(
+        practitioner ? `practitioner:${practitioner.practitioner}` : patient,
+        accountLifetime,
+        practitioner,
+      );
+    if (!nextToken) return reply(401, { error: 'Email or password was not recognised.' });
+    if (signInAttempts.get(accountKey) === account) signInAttempts.delete(accountKey);
     setAccountCookie(res, nextToken, origin);
     return reply(200, { role: admin ? 'admin' : practitioner ? 'practitioner' : 'patient' });
   } catch {

@@ -98,7 +98,7 @@ const handlePatientForm = async (req, reply, patient, id) => {
     const content = formSubmission(row.content, form, input.answers);
     if (!content)
       return reply(422, { error: 'Check your answers and complete all required questions.' });
-    if (sessionPatient(accountToken(req)) !== patient)
+    if (await sessionPatient(accountToken(req)) !== patient)
       return reply(401, { error: 'Sign in to view your client space.' });
 
     const savedResponse = await clinikoRequest(path, {
@@ -138,7 +138,7 @@ export const clientSpace = async (req, res, next) => {
     });
 
   try {
-    const patient = sessionPatient(accountToken(req));
+    const patient = await sessionPatient(accountToken(req));
     if (guestWaitlist) {
       if (patient && req.method === 'POST') return reply(409, { error: 'Use the waitlist in your client space.' });
       return await handleWaitlist(req, reply, null);
