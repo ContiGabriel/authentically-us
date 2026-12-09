@@ -36,11 +36,11 @@ import { useTranslation } from 'react-i18next';
 const Footer = styled('footer')({
   '& :focus-visible': { outlineColor: brand.leaf },
   '& .MuiButton-contained': {
-    '&:hover': { background: '#d4dfa9' },
+    '&:hover, &:focus-visible': { background: '#d4dfa9', color: brand.teal },
     background: brand.leaf,
     color: brand.teal,
   },
-  '& a:hover': { color: brand.leaf },
+  '& a:not(.MuiButton-root):hover': { color: brand.leaf },
   '& address svg': { color: brand.leaf },
   '& h2': { color: 'white' },
   background: brand.teal,

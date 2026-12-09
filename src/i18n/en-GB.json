@@ -1,5 +1,8 @@
 {
   "contactForm": {
+    "cancel": "Cancel",
+    "clientPrivacyNotice": "We'll use your account email to reply. <privacy>Privacy policy</privacy>",
+    "done": "Done",
     "emailAddress": "Email address",
     "emailExample": "e.g. alex@example.com",
     "message": "Message",
@@ -483,6 +486,7 @@
     "invoiceCountOne": "{{total}} invoice",
     "invoiceCountOther": "{{total}} invoices",
     "invoiceHelp": "Ask about an invoice",
+    "invoice": "Invoice",
     "invoiceNumber": "Invoice {{number}}",
     "invoices": "Invoices",
     "joinWaitlist": "Join the waitlist",

@@ -1,3 +1,4 @@
+import { ContactForm } from '../components/ContactForm';
 import { PatientFormDialog } from '../components/PatientFormDialog';
 import { WaitlistForm } from '../components/WaitlistForm';
 import { translateError } from '../i18n/translateError';
@@ -9,7 +10,7 @@ import {
 import { usePatientAppointmentsQuery } from '../queries/patientQueries';
 import { useChangeWaitlistMutation, useWaitlistOptionsQuery, useWaitlistQuery } from '../queries/waitlistQueries';
 import { routePaths } from '../routes/routePaths';
-import { PageSection, PortalHeading, TextLink } from '../theme/contentStyles';
+import { PageSection, PortalHeading } from '../theme/contentStyles';
 import { PreviewRecords } from '../theme/previewStyles';
 import { MyAppointments } from './MyAppointments';
 import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
@@ -18,6 +19,7 @@ import CheckIcon from '@mui/icons-material/Check';
 import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
 import DashboardOutlined from '@mui/icons-material/DashboardOutlined';
 import HourglassEmptyOutlined from '@mui/icons-material/HourglassEmptyOutlined';
+import MailOutlined from '@mui/icons-material/MailOutlined';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import PersonOutline from '@mui/icons-material/PersonOutlined';
 import Alert from '@mui/material/Alert';
@@ -30,6 +32,7 @@ import Typography from '@mui/material/Typography';
 import { Link, Outlet, useMatchRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ContactTopic } from '../services/contactService/interfaces';
 import type { ClientForm } from '../services/patientService/spaceInterfaces';
 import type { ReactNode } from 'react';
 
@@ -140,6 +143,24 @@ const QueryStatus = ({ error }: { error: Error | null }) => {
     <Alert severity="error">{translateError(t, error.message)}</Alert>
   ) : (
     <p role="status">{t('clientSpace.loading')}</p>
+  );
+};
+
+const ClientHelp = ({ label, topic }: { label: string; topic: ContactTopic }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        startIcon={<MailOutlined />}
+        sx={{ alignSelf: 'flex-start', textTransform: 'none' }}
+        variant="outlined"
+      >
+        {label}
+      </Button>
+      {open && <ContactForm onClose={() => setOpen(false)} title={label} topic={topic} />}
+    </>
   );
 };
 
@@ -316,7 +337,7 @@ export const ClientForms = () => {
       ) : (
         <p>{t('clientSpace.noForms')}</p>
       )}
-      <TextLink to={routePaths.contact}>{t('clientSpace.formHelp')}</TextLink>
+      <ClientHelp label={t('clientSpace.formHelp')} topic="forms" />
       {selectedForm && (
         <PatientFormDialog
           form={selectedForm}
@@ -352,12 +373,18 @@ export const ClientInvoices = () => {
         <PreviewRecords>
           {data.invoices.map(invoice => (
             <li key={invoice.id}>
-              <div>
-                <strong>{t('clientSpace.invoiceNumber', { number: invoice.number })}</strong>
-                <span>
-                  {invoice.issuedOn && dateOnly.format(new Date(invoice.issuedOn + 'T12:00:00Z'))}
-                </span>
-              </div>
+              <Stack spacing={0.25}>
+                <Typography component="strong" sx={{ fontWeight: 700 }}>
+                  {invoice.number?.trim()
+                    ? t('clientSpace.invoiceNumber', { number: invoice.number })
+                    : t('clientSpace.invoice')}
+                </Typography>
+                {invoice.issuedOn && (
+                  <Typography color="text.secondary" component="time" dateTime={invoice.issuedOn} variant="body2">
+                    {dateOnly.format(new Date(invoice.issuedOn + 'T12:00:00Z'))}
+                  </Typography>
+                )}
+              </Stack>
               <Stack
                 direction="row"
                 spacing={1}
@@ -398,7 +425,7 @@ export const ClientInvoices = () => {
       ) : (
         <p>{t('clientSpace.noInvoices')}</p>
       )}
-      <TextLink to={routePaths.contact}>{t('clientSpace.invoiceHelp')}</TextLink>
+      <ClientHelp label={t('clientSpace.invoiceHelp')} topic="invoices" />
     </ClientSection>
   );
 };
@@ -431,7 +458,7 @@ export const ClientProfile = () => {
           </div>
         </Stack>
       )}
-      <TextLink to={routePaths.contact}>{t('clientSpace.updateProfile')}</TextLink>
+      <ClientHelp label={t('clientSpace.updateProfile')} topic="profile" />
     </ClientSection>
   );
 };

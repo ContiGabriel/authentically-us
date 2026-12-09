@@ -183,7 +183,7 @@ export const clientSpace = async (req, res, next) => {
       invoices: records.map(row => ({
         id: String(row.id),
         issuedOn: row.issue_date,
-        number: String(row.number),
+        number: String(row.number ?? ''),
         paymentUrl: row.status === 10 ? clinikoLink(row.online_payment_url) : null,
         status: row.status_description,
         total: row.total_amount,

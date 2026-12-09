@@ -196,6 +196,9 @@ export const closeChangeRequest = async (appointment, starts = null) => {
 export const patientAccounts = () =>
   execute('SELECT email, patient, patient IN (SELECT patient FROM disabled_accounts) AS disabled FROM accounts ORDER BY email');
 
+export const patientAccountEmail = async patient =>
+  (await one('SELECT email FROM accounts WHERE patient = ?', [patient]))?.email;
+
 export const setPatientDisabled = (patient, disabled) => transaction(async connection => {
   if (!await one('SELECT patient FROM accounts WHERE patient = ? FOR UPDATE', [patient], connection)) return false;
   if (disabled) {
