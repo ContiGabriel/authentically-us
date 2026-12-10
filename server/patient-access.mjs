@@ -1,6 +1,7 @@
 import { accountLifetime, accountToken, setAccountCookie } from './account-cookie.mjs';
 import { isAdminSession } from './admin-session.mjs';
 import { availableTimes, linkId, londonDay } from './appointment-availability.mjs';
+import { clearAuthLimit, limitAuthentication } from './auth-guards.mjs';
 import { clinikoGet, clinikoRequest, publicBookingUrl } from './cliniko.mjs';
 import {
   authenticate,
@@ -11,35 +12,13 @@ import {
   sessionPatient,
   sessionPractitioner,
 } from './patient-accounts.mjs';
-import { createHmac, timingSafeEqual } from 'node:crypto';
-const duration = 900;
-const patientPattern = /^[1-9]\d{0,19}$/;
-let authWindow = 0;
-let authCount = 0;
-
 const secret = () => {
   const value = process.env.PATIENT_PORTAL_SECRET || '';
   return /^[a-f0-9]{64}$/i.test(value) ? Buffer.from(value, 'hex') : null;
 };
+const patientPattern = /^[1-9]\d{0,19}$/;
 
 export const patientAccountsConfigured = () => Boolean(secret());
-
-export const issueAccessCode = patientId => {
-  const key = secret();
-  if (!key || !patientPattern.test(patientId))
-    throw new Error('A portal secret and verified Cliniko patient ID are required.');
-  const claims = `${patientId}.${Math.floor(Date.now() / 1000) + duration}`;
-  return `${claims}.${createHmac('sha256', key).update(claims).digest('hex')}`;
-};
-
-const verify = code => {
-  const key = secret();
-  const match = /^(\d{1,20})\.(\d{10})\.([a-f0-9]{64})$/.exec(code || '');
-  if (!key || !match || !patientPattern.test(match[1]) || Number(match[2]) <= Date.now() / 1000)
-    return null;
-  const expected = createHmac('sha256', key).update(`${match[1]}.${match[2]}`).digest();
-  return timingSafeEqual(expected, Buffer.from(match[3], 'hex')) ? match[1] : null;
-};
 
 const upcoming = async patientId => {
   const appointments = [];
@@ -248,16 +227,15 @@ export const patientAccess = async (req, res, next) => {
       if (input.action !== 'register') return reply(400, { error: 'Invalid session action.' });
       if (isAdminSession(token) || await sessionPatient(token) || await sessionPractitioner(token))
         return reply(409, { error: 'Sign out before creating a patient account.' });
-      const now = Date.now();
-      if (now - authWindow >= 60_000) {
-        authWindow = now;
-        authCount = 0;
+      const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
+      const { identityBucket, retryAfter } = await limitAuthentication(req, 'register', email);
+      if (retryAfter) {
+        res.setHeader('Retry-After', retryAfter);
+        return reply(429, { error: 'Too many sign-in attempts. Please wait and try again.' });
       }
-      if (++authCount > 20)
-        return reply(429, { error: 'Too many registration attempts. Try again in a minute.' });
       const patient = await authenticate(
         input,
-        typeof input.code === 'string' ? verify(input.code) : null,
+        input.code,
         true,
       );
       if (!patient)
@@ -267,6 +245,7 @@ export const patientAccess = async (req, res, next) => {
         });
       const nextToken = await createSession(patient, accountLifetime);
       if (!nextToken) return reply(401, { error: 'Could not register. Check your invite and account details or contact the practice.' });
+      await clearAuthLimit(identityBucket);
       setAccountCookie(res, nextToken, origin);
       return reply(200, { ok: true });
     } catch {

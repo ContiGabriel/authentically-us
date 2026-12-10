@@ -11,7 +11,7 @@ const staffService = {
   getPractitioners: (signal?: AbortSignal) =>
     request<{ practitioners: StaffPractitioner[] }>('/api/staff?view=practitioners', { signal }),
   send: ({ action, fields }: StaffAction) =>
-    request<{ invite?: string; resetUrl?: string }>('/api/staff', { body: { ...fields, action } }),
+    request<{ email?: string; invite?: string; resetUrl?: string }>('/api/staff', { body: { ...fields, action } }),
 };
 
 export default staffService;

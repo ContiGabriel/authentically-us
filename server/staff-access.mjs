@@ -1,12 +1,12 @@
 import { accountToken } from './account-cookie.mjs';
 import { adminConfigured, isAdminSession } from './admin-session.mjs';
 import { clinikoGet, publicBookingUrl } from './cliniko.mjs';
-import { issueAccessCode } from './patient-access.mjs';
 import {
   changeRequests,
   closeChangeRequest,
   closeWaitlistRequest,
   issuePractitionerReset,
+  issuePatientInvite,
   markContactHandled,
   newsletterSubscriberCount,
   newsletterSubscribers,
@@ -15,6 +15,7 @@ import {
   pendingWaitlistRequests,
   practitionerAccount,
   registeredPractitioners,
+  revokePatientInvite,
   setPatientDisabled,
 } from './patient-accounts.mjs';
 
@@ -148,10 +149,21 @@ export const staffAccess = async (req, res, next) => {
       return reply(400, { error: 'Enter a valid Cliniko ID.' });
     if (input.action === 'invite') {
       const response = await clinikoGet(`patients/${input.id}`, '');
-      await response.body?.cancel();
-      if (response.status === 404) return reply(404, { error: 'Cliniko patient not found.' });
-      if (!response.ok) return reply(502, { error: 'Could not verify the Cliniko patient.' });
-      return reply(200, { invite: issueAccessCode(input.id) });
+      if (!response.ok) {
+        await response.body?.cancel();
+        if (response.status === 404) return reply(404, { error: 'Cliniko patient not found.' });
+        return reply(502, { error: 'Could not verify the Cliniko patient.' });
+      }
+      const patient = await response.json();
+      if (String(patient.id) !== input.id || patient.archived_at || patient.deleted_at)
+        return reply(404, { error: 'Cliniko patient not found.' });
+      const invite = await issuePatientInvite(input.id, patient.email);
+      if (!invite) return reply(409, { error: 'The patient needs an email address in Cliniko before you can invite them.' });
+      return reply(200, invite);
+    }
+    if (input.action === 'revoke-invite') {
+      await revokePatientInvite(input.id);
+      return reply(200, { ok: true });
     }
     if (input.action === 'add-practitioner') {
       if ((await registeredPractitioners()).some(person => person.id === input.id))

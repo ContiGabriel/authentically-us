@@ -49,13 +49,17 @@ In the staff portal, use **Add a practitioner account** and select an active Cli
 
 To recover a practitioner account, verify their identity and select their account under **Reset a practitioner password** in the staff portal. Share the generated link privately. It expires after 15 minutes. A successful reset invalidates outstanding links and signs the practitioner out of existing sessions.
 
-The sign-in endpoint permits five attempts per email and connecting IP address in a 15-minute window, plus 20 attempts per connecting IP per minute. Successful sign-in clears the email-specific counter. These limits are stored in the Node process and reset on restart. Behind a reverse proxy, the app sees the proxy address. For production deployments with a proxy or multiple app instances, enforce shared rate limits at the hosting edge using its verified client address.
+### Account security setup
+
+Run `pnpm db:setup` on an existing MySQL database before starting this version. It creates the additional authentication tables. Generate a distinct key for the admin and for each practitioner with `pnpm auth:key`. Add the Base32 setup key to that person's authenticator app as a time-based six-digit account. Put the matching hex keys in the server secret store. Set `STAFF_PORTAL_TOTP_KEY` for the admin and set `PRACTITIONER_TOTP_KEYS` to a JSON object mapping each Cliniko practitioner ID to their key. Restart the app after configuration. Privileged sign-ins require a configured key and the current authenticator code. To replace a lost authenticator, verify the person's identity and provision a new key through the same process.
+
+MySQL stores rate limits for sign-in, registration and practitioner reset. The limits are five tries per identity in 15 minutes and 20 per connecting IP per minute, per action. When the app runs behind a reverse proxy, apply request limits at the edge. You can configure `AUTH_TRUSTED_PROXY_IP` with the direct proxy's exact socket address if that proxy overwrites `X-Real-IP` with the verified client address.
 
 ### My appointments pilot
 
 The separate `/my-appointments` pilot lists upcoming individual appointments. To enable it, add `PATIENT_PORTAL_ORIGIN` (the exact site origin, using HTTPS except for localhost) and `PATIENT_PORTAL_SECRET` (32 cryptographically random bytes encoded as 64 hex characters) to the server environment. Use a distinct secret per environment. Restart the server after configuration.
 
-Run `pnpm patient:access-code <cliniko-patient-id>` on the backend after verifying the patient’s identity and record. Give the 15-minute invite only to that patient through an approved channel. Registration links one account to that Cliniko profile. Later sign-ins use the chosen email and password at `/sign-in`. The server stores password hashes and hashed session tokens in MySQL and verifies appointment ownership. Password reset and recovery are outside this pilot.
+Run `pnpm patient:access-code <cliniko-patient-id>` on the backend after verifying the patient’s identity and record. Send the 15-minute invite only to the email displayed from the verified Cliniko patient record. Registration requires that same email. Issuing a new invite replaces any previous invite, and the staff portal can revoke it. Registration links one account to that Cliniko profile. Later sign-ins use the chosen email and password at `/sign-in`. The server stores password hashes and hashed session tokens in MySQL and verifies appointment ownership. Password reset and recovery are outside this pilot.
 
 Set `CLINIKO_FOLLOWUP_TYPE_IDS` to the comma-separated Cliniko IDs for follow-up services. The site uses the signed-in patient’s linked record for direct follow-up bookings. Cliniko’s hosted fallback URLs have their own access rules.
 

@@ -14,6 +14,7 @@
     "preview": "vite preview",
     "start": "node server/index.mjs",
     "db:setup": "node scripts/setup-database.mjs",
+    "auth:key": "node scripts/create-authenticator-key.mjs",
     "check:cliniko": "node scripts/check-cliniko.mjs",
     "patient:access-code": "node scripts/patient-access-code.mjs",
     "patient:change-requests": "node scripts/patient-change-requests.mjs"

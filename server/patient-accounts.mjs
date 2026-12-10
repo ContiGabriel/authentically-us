@@ -1,8 +1,14 @@
+import { verifyFactor } from './auth-guards.mjs';
 import { database, transaction } from './database.mjs';
 import { createHash, createHmac, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
 const derive = promisify(scrypt);
+const newSalt = () => 'v2:' + randomBytes(16).toString('base64url');
+const derivePassword = (password, salt) => salt.startsWith('v2:')
+  ? derive(password, Buffer.from(salt.slice(3), 'base64url'), 64, { maxmem: 64 * 1024 * 1024, N: 32768, p: 3, r: 8 })
+  : derive(password, salt, 64);
+const dummySalt = newSalt();
 const hash = value => createHash('sha256').update(value).digest('hex');
 const patientId = /^[1-9]\d{0,19}$/;
 const sessionToken = /^[a-f0-9]{64}$/;
@@ -30,37 +36,67 @@ const insertIfNew = async (sql, params, connection) => {
 // SQLite's NOCASE collation compared only ASCII letters. Keep existing uniqueness semantics.
 export const caseInsensitiveEmailKey = email => email.replace(/[A-Z]/g, letter => letter.toLowerCase());
 
-export const authenticate = async ({ email, password }, invitePatient, registering) => {
+export const issuePatientInvite = async (patient, email) => {
+  email = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  if (!patientId.test(patient) || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
+  const token = randomBytes(32).toString('hex');
+  await execute(
+    'INSERT INTO patient_invites (patient, email, token, expires) VALUES (?, ?, ?, ?) ' +
+    'ON DUPLICATE KEY UPDATE email = ?, token = ?, expires = ?',
+    [patient, email, hash(token), Date.now() + 900_000, email, hash(token), Date.now() + 900_000],
+  );
+  return { email, invite: token };
+};
+
+export const revokePatientInvite = patient =>
+  execute('DELETE FROM patient_invites WHERE patient = ?', [patient]);
+
+export const authenticate = async ({ email, password }, invite, registering) => {
   if (typeof email !== 'string' || typeof password !== 'string') return null;
   email = email.trim().toLowerCase();
   if (
     email.length > 254 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-    password.length < 12 ||
+    password.length < (registering ? 15 : 12) ||
     password.length > 128
   ) return null;
 
   if (registering) {
-    if (!invitePatient) return null;
-    const salt = randomBytes(16).toString('hex');
-    const derived = await derive(password, salt, 64);
-    const inserted = await insertIfNew(
-      'INSERT INTO accounts (email, patient, salt, password) VALUES (?, ?, ?, ?)',
-      [email, invitePatient, salt, derived.toString('hex')],
-    );
-    return inserted ? invitePatient : null;
+    if (typeof invite !== 'string' || !sessionToken.test(invite)) return null;
+    return transaction(async connection => {
+      const claims = await one(
+        'SELECT patient, email, expires FROM patient_invites WHERE token = ? FOR UPDATE',
+        [hash(invite)], connection,
+      );
+      if (!claims || claims.email !== email || claims.expires <= Date.now()) return null;
+      const salt = newSalt();
+      const derived = await derivePassword(password, salt);
+      const inserted = await insertIfNew(
+        'INSERT INTO accounts (email, patient, salt, password) VALUES (?, ?, ?, ?)',
+        [email, claims.patient, salt, derived.toString('hex')], connection,
+      );
+      if (!inserted) return null;
+      await execute('DELETE FROM patient_invites WHERE patient = ?', [claims.patient], connection);
+      return claims.patient;
+    });
   }
   const account = await one(
     'SELECT patient, salt, password FROM accounts WHERE email = ?',
     [email],
   );
-  const derived = await derive(password, account?.salt || '0'.repeat(32), 64);
+  const derived = await derivePassword(password, account?.salt || dummySalt);
   if (!account || !timingSafeEqual(derived, Buffer.from(account.password, 'hex'))) return null;
-  return await one('SELECT 1 FROM disabled_accounts WHERE patient = ?', [account.patient])
-    ? null : account.patient;
+  if (await one('SELECT 1 FROM disabled_accounts WHERE patient = ?', [account.patient])) return null;
+  if (!account.salt.startsWith('v2:')) {
+    const salt = newSalt();
+    const upgraded = await derivePassword(password, salt);
+    await execute('UPDATE accounts SET salt = ?, password = ? WHERE email = ? AND salt = ? AND password = ?',
+      [salt, upgraded.toString('hex'), email, account.salt, account.password]);
+  }
+  return account.patient;
 };
 
-export const createSession = async (owner, seconds, practitionerCredentials) => {
+export const createSession = async (owner, seconds, practitionerCredentials, factor) => {
   const created = Date.now();
   const token = randomBytes(32).toString('hex');
   await execute('DELETE FROM sessions WHERE expires <= ?', [created]);
@@ -86,12 +122,18 @@ export const createSession = async (owner, seconds, practitionerCredentials) => 
       );
       if (account?.salt !== practitionerCredentials.salt ||
         account?.password !== practitionerCredentials.password) return null;
+      if (!await verifyFactor(connection, owner, factor)) return null;
+      if (!account.salt.startsWith('v2:')) {
+        const salt = newSalt();
+        const upgraded = await derivePassword(practitionerCredentials.plaintext, salt);
+        await execute('UPDATE practitioner_accounts SET salt = ?, password = ? WHERE practitioner = ?',
+          [salt, upgraded.toString('hex'), practitionerCredentials.practitioner], connection);
+      }
       await insert(connection);
       return token;
     });
   }
-  await insert();
-  return token;
+  return null;
 };
 
 const sessionOwner = async token => {
@@ -109,17 +151,18 @@ export const sessionPatient = async token => {
 };
 
 export const sessionPractitioner = async token =>
-  /^practitioner:([1-9]\d{0,19})$/.exec(await sessionOwner(token) || '')?.[1] ?? null;
+  /^practitioner2:([1-9]\d{0,19})$/.exec(await sessionOwner(token) || '')?.[1] ?? null;
 
 export const registeredPractitioners = () =>
   execute('SELECT practitioner AS id, email FROM practitioner_accounts ORDER BY email');
 
 const resetSignature = (payload, account) =>
-  createHmac('sha256', process.env.STAFF_PORTAL_PASSWORD)
-    .update(payload + '.' + account.salt + '.' + account.password)
+  createHmac('sha256', Buffer.from(process.env.PATIENT_PORTAL_SECRET, 'hex'))
+    .update('practitioner-reset:' + payload + '.' + account.salt + '.' + account.password)
     .digest('hex');
 
 export const issuePractitionerReset = async id => {
+  if (!/^[a-f0-9]{64}$/i.test(process.env.PATIENT_PORTAL_SECRET || '')) return null;
   const account = await one('SELECT salt, password FROM practitioner_accounts WHERE practitioner = ?', [id]);
   if (!account) return null;
   const payload = [id, Date.now() + 15 * 60_000, randomBytes(16).toString('hex')].join('.');
@@ -128,7 +171,8 @@ export const issuePractitionerReset = async id => {
 
 export const resetPractitionerPassword = async (token, password) => {
   if (typeof token !== 'string' || typeof password !== 'string' ||
-    password.length < 16 || password.length > 128 || !process.env.STAFF_PORTAL_PASSWORD) return false;
+    password.length < 16 || password.length > 128 ||
+    !/^[a-f0-9]{64}$/i.test(process.env.PATIENT_PORTAL_SECRET || '')) return false;
   const match = /^(([1-9]\d{0,19})\.(\d{13})\.[a-f0-9]{32})\.([a-f0-9]{64})$/.exec(token);
   if (!match || Number(match[3]) <= Date.now()) return false;
   const [, payload, id, expires, signature] = match;
@@ -140,11 +184,11 @@ export const resetPractitionerPassword = async (token, password) => {
     );
     if (!account || Number(expires) <= Date.now() ||
       !timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(resetSignature(payload, account), 'hex'))) return false;
-    const salt = randomBytes(16).toString('hex');
-    const derived = await derive(password, salt, 64);
+    const salt = newSalt();
+    const derived = await derivePassword(password, salt);
     await execute('UPDATE practitioner_accounts SET salt = ?, password = ? WHERE practitioner = ?',
       [salt, derived.toString('hex'), id], connection);
-    await execute('DELETE FROM sessions WHERE patient = ?', [`practitioner:${id}`], connection);
+    await execute('DELETE FROM sessions WHERE patient IN (?, ?)', [`practitioner:${id}`, `practitioner2:${id}`], connection);
     return true;
   });
 };
@@ -159,8 +203,8 @@ export const practitionerAccount = async (email, password, practitioner) => {
     password.length > 128
   ) return null;
   if (practitioner) {
-    const salt = randomBytes(16).toString('hex');
-    const derived = await derive(password, salt, 64);
+    const salt = newSalt();
+    const derived = await derivePassword(password, salt);
     const inserted = await insertIfNew(
       'INSERT INTO practitioner_accounts (email, practitioner, salt, password) VALUES (?, ?, ?, ?)',
       [email, practitioner, salt, derived.toString('hex')],
@@ -168,7 +212,7 @@ export const practitionerAccount = async (email, password, practitioner) => {
     return inserted ? practitioner : null;
   }
   const account = await one('SELECT practitioner, salt, password FROM practitioner_accounts WHERE email = ?', [email]);
-  const derived = await derive(password, account?.salt || '0'.repeat(32), 64);
+  const derived = await derivePassword(password, account?.salt || dummySalt);
   return account && timingSafeEqual(derived, Buffer.from(account.password, 'hex')) ? account : null;
 };
 

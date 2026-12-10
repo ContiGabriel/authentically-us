@@ -53,6 +53,7 @@ export const StaffPortal = () => {
   const list = new Intl.ListFormat(i18n.language);
 
   const [invite, setInvite] = useState('');
+  const [inviteEmail, setInviteEmail] = useState('');
   const [resetUrl, setResetUrl] = useState('');
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
@@ -70,10 +71,15 @@ export const StaffPortal = () => {
     setActionError('');
     setNotice('');
     setInvite('');
+    setInviteEmail('');
     try {
       const result = await staffAction.mutateAsync({ action, fields });
-      if (result.invite) setInvite(result.invite);
+      if (result.invite) {
+        setInvite(result.invite);
+        setInviteEmail(result.email ?? '');
+      }
       if (action === 'handle-message') setNotice(t('staffPortal.messageMarkedAsHandled'));
+      if (action === 'revoke-invite') setNotice(t('staffPortal.inviteRevoked'));
     } catch (issue) {
       setActionError(issue instanceof Error ? issue.message : t('staffPortal.pleaseTryAgain'));
     }
@@ -465,9 +471,20 @@ export const StaffPortal = () => {
                     <Button disabled={busy} type="submit" variant="contained">
                       {t('staffPortal.createInvite')}
                     </Button>
+                    <Button
+                      disabled={busy}
+                      onClick={event => {
+                        const form = event.currentTarget.form;
+                        if (form?.reportValidity()) void send('revoke-invite', Object.fromEntries(new FormData(form)));
+                      }}
+                      type="button"
+                    >
+                      {t('staffPortal.revokeInvite')}
+                    </Button>
                   </Stack>
                   {invite && (
                     <Stack spacing={2} sx={{ mt: 2 }}>
+                      <Typography variant="body2">{t('staffPortal.sendInviteToEmail', { email: inviteEmail })}</Typography>
                       <TextField
                         label={t('staffPortal.fifteenMinuteInviteCode')}
                         onFocus={event => event.currentTarget.select()}
@@ -515,7 +532,7 @@ export const StaffPortal = () => {
                         </MenuItem>
                         {dashboard.practitioners.map(person => (
                           <MenuItem key={person.id} value={person.id}>
-                            {person.email}
+                            {person.email} · {person.id}
                           </MenuItem>
                         ))}
                       </SelectField>

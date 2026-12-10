@@ -102,6 +102,8 @@
     "workplaceWellbeing": "Workplace wellbeing"
   },
   "account": {
+    "authenticatorCode": "Authenticator code",
+    "authenticatorHelp": "Required for staff and practitioners.",
     "adminDashboard": "Admin dashboard",
     "backToSignIn": "Back to sign in",
     "bookAnInitialConsultation": "Book an initial consultation",
@@ -399,6 +401,9 @@
     "title": "Set a new practitioner password"
   },
   "staffPortal": {
+    "inviteRevoked": "Any outstanding invite for this patient has been revoked.",
+    "revokeInvite": "Revoke invite",
+    "sendInviteToEmail": "Send this code privately to {{email}}.",
     "accountsTab": "Accounts",
     "inboxAndRequests": "Inbox & requests",
     "newsletterTab": "Newsletter",

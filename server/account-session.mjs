@@ -5,6 +5,8 @@ import {
   isAdminSession,
   revokeAdminSession,
 } from './admin-session.mjs';
+import { clearAuthLimit, limitAuthentication, verifyFactor } from './auth-guards.mjs';
+import { transaction } from './database.mjs';
 import { patientAccountsConfigured } from './patient-access.mjs';
 import {
   authenticate,
@@ -15,15 +17,6 @@ import {
   sessionPatient,
   sessionPractitioner,
 } from './patient-accounts.mjs';
-
-const minute = 60_000;
-const signInAttempts = new Map();
-let nextCleanup = 0;
-
-const attemptWindow = (key, now, duration) => {
-  const current = signInAttempts.get(key);
-  return current?.expires > now ? current : { count: 0, expires: now + duration };
-};
 
 export const accountSession = async (req, res, next) => {
   if (req.url?.split('?')[0] !== '/api/session') return next();
@@ -70,6 +63,11 @@ export const accountSession = async (req, res, next) => {
       return reply(200, { role: null });
     }
     if (input?.action === 'reset-practitioner') {
+      const { retryAfter } = await limitAuthentication(req, 'reset', String(input.token ?? ''));
+      if (retryAfter) {
+        res.setHeader('Retry-After', retryAfter);
+        return reply(429, { error: 'Too many sign-in attempts. Please wait and try again.' });
+      }
       if (typeof input.password !== 'string' || input.password.length < 16 ||
         input.password.length > 128 || input.password !== input.confirmPassword)
         return reply(400, { error: 'Enter matching passwords between 16 and 128 characters.' });
@@ -84,32 +82,11 @@ export const accountSession = async (req, res, next) => {
     ) {
       return reply(400, { error: 'Enter your email and password.' });
     }
-    const now = Date.now();
-    if (now >= nextCleanup) {
-      for (const [key, window] of signInAttempts) {
-        if (window.expires <= now) signInAttempts.delete(key);
-      }
-      nextCleanup = now + minute;
-    }
-    // Use the direct peer address. Forwarded headers are untrusted without a configured proxy.
-    const address = req.socket.remoteAddress || 'unknown';
-    const accountKey = JSON.stringify([address, input.email.trim().toLowerCase()]);
-    const source = attemptWindow(address, now, minute);
-    const account = attemptWindow(accountKey, now, 15 * minute);
-    const limitUntil = Math.max(
-      source.count >= 20 ? source.expires : 0,
-      account.count >= 5 ? account.expires : 0,
-      signInAttempts.size >= 10_000 ? nextCleanup : 0,
-    );
-    if (limitUntil > now) {
-      res.setHeader('Retry-After', Math.ceil((limitUntil - now) / 1000));
+    const { identityBucket, retryAfter } = await limitAuthentication(req, 'login', input.email.trim().toLowerCase());
+    if (retryAfter) {
+      res.setHeader('Retry-After', retryAfter);
       return reply(429, { error: 'Too many sign-in attempts. Please wait and try again.' });
     }
-    source.count++;
-    account.count++;
-    signInAttempts.set(address, source);
-    signInAttempts.set(accountKey, account);
-
     const admin = adminCredentialsMatch(input.email, input.password);
     const practitioner = admin ? null : await practitionerAccount(input.email, input.password);
     const patient =
@@ -119,17 +96,18 @@ export const accountSession = async (req, res, next) => {
     if (!admin && !practitioner && !patient)
       return reply(401, { error: 'Email or password was not recognised.' });
 
+    const nextToken = admin
+      ? await transaction(connection => verifyFactor(connection, 'admin', input.factor)) && createAdminSession()
+      : await createSession(
+        practitioner ? `practitioner2:${practitioner.practitioner}` : patient,
+        accountLifetime,
+        practitioner && { ...practitioner, plaintext: input.password },
+        input.factor,
+      );
+    if (!nextToken) return reply(401, { error: 'Sign-in failed. Check your details and authenticator code.' });
     if (isAdminSession(token)) revokeAdminSession(token);
     else await revokeSession(token);
-    const nextToken = admin
-      ? createAdminSession()
-      : await createSession(
-        practitioner ? `practitioner:${practitioner.practitioner}` : patient,
-        accountLifetime,
-        practitioner,
-      );
-    if (!nextToken) return reply(401, { error: 'Email or password was not recognised.' });
-    if (signInAttempts.get(accountKey) === account) signInAttempts.delete(accountKey);
+    await clearAuthLimit(identityBucket);
     setAccountCookie(res, nextToken, origin);
     return reply(200, { role: admin ? 'admin' : practitioner ? 'practitioner' : 'patient' });
   } catch {

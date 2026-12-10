@@ -172,9 +172,19 @@ export const SignIn = () => {
                 label={t('account.password')}
                 name="password"
                 required
-                slotProps={{ htmlInput: { minLength: registering ? 12 : undefined } }}
+                slotProps={{ htmlInput: { minLength: registering ? 15 : undefined } }}
                 type="password"
               />
+              {!registering && (
+                <TextField
+                  autoComplete="one-time-code"
+                  fullWidth
+                  helperText={t('account.authenticatorHelp')}
+                  label={t('account.authenticatorCode')}
+                  name="factor"
+                  slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 6, pattern: '[0-9]{6}' } }}
+                />
+              )}
               {error && (
                 <Box component="p" role="alert" sx={accountAlertSx}>
                   {translateError(t, error)}
