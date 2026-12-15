@@ -41,7 +41,7 @@ const serve = async (req, res) => {
 };
 
 const port = Number(process.env.PORT || 4173);
-const host = process.env.HOST || '127.0.0.1';
+const host = process.env.HOST || (process.env.RAILWAY_ENVIRONMENT_ID ? '0.0.0.0' : '127.0.0.1');
 const handlers = [
   contactForm,
   newsletterSignup,

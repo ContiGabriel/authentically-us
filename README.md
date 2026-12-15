@@ -39,6 +39,8 @@ For a fresh database, run `pnpm db:setup` before using the backend. To move exis
 
 On Railway, set `MYSQL_HOST` to the MySQL service's private `*.railway.internal` hostname using the service's `RAILWAY_PRIVATE_DOMAIN` reference. The app defaults to Railway's encrypted private network on this hostname when running on Railway. Set `MYSQL_TLS=true` or provide `MYSQL_CA_FILE` if the database has a trusted TLS certificate. Use `pnpm db:setup` as the pre-deploy command.
 
+The web server binds to `0.0.0.0` on Railway and uses the service's `PORT`. If you set a target port under Public Networking, match it to `PORT`. Remove any `HOST` override pointing at localhost.
+
 Run `pnpm dev` for local development or `pnpm build` followed by `pnpm start` for the Node server. Use HTTPS at the deployment edge. Set a replacement key as `CLINIKO_API_KEY` in the server environment for API calls. `pnpm check:cliniko` makes a read-only authenticated request and prints its status.
 
 ### Admin portal
