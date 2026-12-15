@@ -1,3 +1,6 @@
+packages:
+  - '.'
+
 pmOnFail: download
 
 nodeLinker: hoisted
