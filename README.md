@@ -37,6 +37,8 @@ Create a MySQL database and user for the site, and set `MYSQL_HOST`, `MYSQL_PORT
 
 For a fresh database, run `pnpm db:setup` before using the backend. To move existing portal data, stop the old backend and keep a backup of the SQLite database, then run `pnpm db:setup /path/to/legacy.sqlite` against an empty MySQL database before starting the new backend. The import reads SQLite in read-only mode and copies the records in a single MySQL transaction. It reports a row count per table after commit.
 
+On Railway, use the MySQL service's private `*.railway.internal` hostname. If the MySQL service does not provide a verifiable TLS certificate, set `MYSQL_TLS=false` on the web service to use Railway's encrypted private network. The app allows MySQL authentication key retrieval in this mode only on verified Railway deployments using the private hostname, or on loopback. Use `pnpm db:setup` as the pre-deploy command.
+
 Run `pnpm dev` for local development or `pnpm build` followed by `pnpm start` for the Node server. Use HTTPS at the deployment edge. Set a replacement key as `CLINIKO_API_KEY` in the server environment for API calls. `pnpm check:cliniko` makes a read-only authenticated request and prints its status.
 
 ### Admin portal
