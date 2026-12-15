@@ -12,7 +12,8 @@ export const database = () => {
   const loopback = ['127.0.0.1', 'localhost', '::1'].includes(host);
   const railwayPrivate = Boolean(process.env.RAILWAY_ENVIRONMENT_ID) &&
     /^[a-z0-9-]+\.railway\.internal$/i.test(host);
-  const tls = process.env.MYSQL_TLS ?? String(!loopback);
+  const tls = process.env.MYSQL_TLS ??
+    String(Boolean(process.env.MYSQL_CA_FILE) || (!loopback && !railwayPrivate));
   if (!name || !user || password === undefined || !Number.isInteger(port) || port < 1 || port > 65535 ||
     !['true', 'false'].includes(tls)) {
     throw Object.assign(new Error('MySQL configuration is incomplete or invalid.'), { code: 'MYSQL_CONFIG_MISSING' });
