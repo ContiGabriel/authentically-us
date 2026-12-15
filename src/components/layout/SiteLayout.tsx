@@ -22,7 +22,7 @@ import Menu from '@mui/icons-material/Menu';
 import Box from '@mui/material/Box';
 import { styled } from '@mui/material/styles';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const Footer = styled('footer')({
@@ -69,6 +69,7 @@ const SkipLink = styled('a')({
 
 const Header = ({ path }: { path: string }) => {
   const { t } = useTranslation();
+  const headerRef = useRef<HTMLElement>(null);
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdown, setDropdown] = useState<null | string>(null);
@@ -84,6 +85,19 @@ const Header = ({ path }: { path: string }) => {
     setDropdown(null);
     setMobileOpen(false);
   };
+
+  useEffect(() => {
+    if (!mobileOpen && !dropdown) return;
+
+    const closeOnOutsidePress = (event: PointerEvent) => {
+      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) {
+        setDropdown(null);
+        setMobileOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', closeOnOutsidePress);
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePress);
+  }, [dropdown, mobileOpen]);
 
   const bookingLink = (mobile = false) => (
     <BookingNavLink
@@ -130,8 +144,10 @@ const Header = ({ path }: { path: string }) => {
       <HeaderFrame
         id="home"
         onBlur={event => {
-          if (!event.currentTarget.contains(event.relatedTarget)) closeNav();
+          // Touch browsers can blur the trigger without a new focus target before a link click.
+          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closeNav();
         }}
+        ref={headerRef}
         onKeyDown={event => {
           if (event.key === 'Escape') {
             const trigger = dropdown
