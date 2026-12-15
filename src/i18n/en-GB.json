@@ -246,9 +246,6 @@
     "exploreTheResourceHub": "Explore the Resource Hub",
     "exploreWhatADiagnosisOrSelf": "Explore what a diagnosis or self-discovery means for you, practise communicating your needs, and find ways to manage daily demands.",
     "forNeurodivergentAdults": "For neurodivergent adults,",
-    "iAmNotAfraidOfStorms": "“I am not afraid of storms, for I am learning how to sail my ship.”",
-    "littleWomen": "Little Women",
-    "louisaMayAlcott": "Louisa May Alcott,",
     "meetCarolynAndSarah": "Meet Carolyn and Sarah",
     "neuroAffirmingCounsellingAndPracticalSupport": "Neuro-affirming counselling and practical support for men, women and people of all genders. A space to be heard and understood.",
     "neuroAffirmingPersonCentredSupportFor": "Neuro-affirming, person-centred support for your mental wellbeing.",
@@ -272,6 +269,25 @@
     "workWithAQualifiedCounsellorTo": "Work with a qualified counsellor to explore your experiences, needs and identity at your own pace. Ongoing and reduced-cost sessions are available.",
     "workplaceWellbeing": "Workplace Wellbeing",
     "your": "your"
+  },
+  "quotes": {
+    "label": "Quotes and reflections",
+    "entries": [
+      { "author": "Louisa May Alcott", "source": "Little Women", "text": "I’m not afraid of storms, for I’m learning how to sail my ship." },
+      { "author": "Emily Dickinson", "source": "Poems, Second Series", "text": "‘Hope’ is the thing with feathers that perches in the soul." },
+      { "author": "Jane Austen", "source": "Emma", "text": "There is no charm equal to tenderness of heart." },
+      { "author": "Authentically Us", "text": "Moving at your own pace is still moving forward." },
+      { "author": "L. M. Montgomery", "source": "Anne of Green Gables", "text": "Isn’t it nice to think that tomorrow is a new day with no mistakes in it yet?" },
+      { "author": "George Eliot", "source": "Middlemarch", "text": "What do we live for, if it is not to make life less difficult to each other?" },
+      { "author": "John Keats", "source": "Endymion", "text": "A thing of beauty is a joy for ever." },
+      { "author": "Oscar Wilde", "source": "An Ideal Husband", "text": "To love oneself is the beginning of a lifelong romance." },
+      { "author": "William Wordsworth", "source": "My Heart Leaps Up", "text": "My heart leaps up when I behold a rainbow in the sky." },
+      { "author": "E. M. Forster", "source": "Howards End", "text": "Only connect!" },
+      { "author": "Authentically Us", "text": "There is room to be yourself, even on the days words are hard to find." },
+      { "author": "Rabindranath Tagore", "source": "The Gardener", "text": "Let your life lightly dance on the edges of Time like dew on the tip of a leaf." },
+      { "author": "Alfred, Lord Tennyson", "source": "Ulysses", "text": "I am a part of all that I have met." },
+      { "author": "Henry David Thoreau", "source": "Walden", "text": "If a man does not keep pace with his companions, perhaps it is because he hears a different drummer." }
+    ]
   },
   "logoConcepts": {
     "markAt24Px": "24 px",

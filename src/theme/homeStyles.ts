@@ -140,6 +140,7 @@ export const PillarsGrid = styled('div')({
   position: 'relative',
   display: 'grid',
   gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+  gap: 'clamp(.6rem, 1.5vw, 1.25rem)',
   padding: '.55rem clamp(1.25rem, 3.2vw, 3rem) clamp(1.5rem, 2.2vw, 2.1rem)',
   '@media (max-width: 660px)': {
     gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
@@ -154,17 +155,20 @@ export const PillarLink = styled(Link)({
   justifyItems: 'start',
   alignItems: 'start',
   position: 'relative',
-  padding: '0 clamp(.8rem, 1.35vw, 1.3rem) .1rem clamp(1rem, 2.75vw, 2.65rem)',
+  padding: 'clamp(.8rem, 2vw, 1.6rem)',
+  background: brand.surface,
+  border: `1px solid ${brand.border}`,
+  borderRadius: '1.1rem',
   textDecoration: 'none',
-  '& + &::before': {
-    content: "''",
-    position: 'absolute',
-    top: '.25rem',
-    bottom: '1%',
-    left: 0,
-    borderLeft: '1px solid #1e39384d',
+  transition: 'background-color .2s ease, border-color .2s ease, transform .2s ease',
+  '&:hover, &:focus-visible': {
+    background: brand.tint,
+    borderColor: brand.bookingControlBorder,
   },
-  '&:hover svg': { transform: 'scale(1.09)' },
+  '@media (prefers-reduced-motion: no-preference)': {
+    '&:hover': { transform: 'translateY(-3px)' },
+    '&:hover svg': { transform: 'scale(1.09)' },
+  },
   '& h2': {
     marginTop: '.55rem',
     fontFamily: 'inherit',
@@ -178,9 +182,8 @@ export const PillarLink = styled(Link)({
     lineHeight: 1.28,
   },
   '@media (max-width: 660px)': {
-    paddingInline: '.5rem',
+    paddingInline: '.75rem',
     '& h2': { fontSize: 'clamp(1.12rem, 4.1vw, 1.5rem)' },
-    '&:nth-of-type(3)::before': { content: 'none' },
   },
 });
 
@@ -208,7 +211,7 @@ export const PillarIcon = styled('span', {
 
 export const WelcomeSection = styled('section')({
   marginTop: 'clamp(1.25rem, 3.15vw, 3rem)',
-  background: '#e9efdf',
+  background: 'linear-gradient(120deg, #edf2e9, #e4ecd5)',
   borderTop: '1px solid #d5dfca',
 });
 
@@ -221,12 +224,33 @@ export const WelcomeSplit = styled(ContentSplit)({ alignItems: 'center' });
 
 export const WelcomeHeading = styled('h2')({ maxWidth: '12em' });
 
-export const WelcomeQuote = styled('figure')({
-  padding: 'clamp(1.3rem, 3.6vw, 3.45rem)',
-  background: '#e1edf4',
+export const WelcomeQuote = styled('div')({
+  padding: 'clamp(1.3rem, 3.6vw, 3rem)',
+  background: 'linear-gradient(145deg, #edf6fa, #dcebf2)',
+  border: '1px solid #c9dce6',
   borderRadius: '1.4rem 1.4rem 3.5rem 1.4rem',
   color: brand.teal,
+  '& .quote-controls': { display: 'flex', gap: '.35rem', marginTop: '1rem' },
+  '& .MuiIconButton-root': {
+    border: '1px solid #aac2cf',
+    color: brand.teal,
+    '&:hover': { backgroundColor: '#cde1eb' },
+  },
+});
+
+export const WelcomeQuoteSlides = styled('div')({
+  display: 'grid',
+  '& figure': {
+    gridArea: '1 / 1',
+    margin: 0,
+    alignSelf: 'center',
+    opacity: 1,
+    transition: 'opacity .65s ease, visibility .65s',
+    '&[aria-hidden="true"]': { opacity: 0, visibility: 'hidden' },
+  },
   '& blockquote': {
+    fontFamily: brand.serif,
+    margin: 0,
     maxWidth: '20em',
     fontSize: 'clamp(1.25rem, 2.4vw, 2.2rem)',
     fontWeight: 620,
@@ -234,6 +258,9 @@ export const WelcomeQuote = styled('figure')({
     letterSpacing: '-.035em',
   },
   '& figcaption': { marginTop: '1rem', fontSize: '.98rem' },
+  '@media (prefers-reduced-motion: reduce)': {
+    '& figure': { transition: 'none' },
+  },
 });
 
 export const ContentSection = styled('section')({ ...shell, ...contentSection });

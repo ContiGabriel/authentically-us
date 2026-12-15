@@ -21,12 +21,14 @@ import {
   TextLink,
   WelcomeHeading,
   WelcomeQuote,
+  WelcomeQuoteSlides,
   WelcomeSection,
   WelcomeSplit,
 } from '../theme/homeStyles';
 import Groups from '@mui/icons-material/Groups';
 import Psychology from '@mui/icons-material/Psychology';
 import WorkOutlined from '@mui/icons-material/WorkOutlined';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const pillars: {
@@ -170,6 +172,50 @@ const Pillars = () => {
   );
 };
 
+type Quote = { author: string; source?: string; text: string };
+
+const RotatingQuote = () => {
+  const { t } = useTranslation();
+  const quotes = t('quotes.entries', { returnObjects: true }) as Quote[];
+  const [index, setIndex] = useState(0);
+  const [hovered, setHovered] = useState(false);
+
+  useEffect(() => {
+    if (hovered) return;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      setIndex(current => (current + 1) % quotes.length);
+    }, 5_000);
+    return () => window.clearInterval(timer);
+  }, [hovered, quotes.length]);
+
+  return (
+    <WelcomeQuote
+      aria-label={t('quotes.label')}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      role="region"
+    >
+      <WelcomeQuoteSlides aria-live="off">
+        {quotes.map((quote, position) => (
+          <figure aria-hidden={position !== index % quotes.length} key={quote.text}>
+            <blockquote>“{quote.text}”</blockquote>
+            <figcaption>
+              {quote.author}
+              {quote.source && (
+                <>
+                  {', '}
+                  <cite>{quote.source}</cite>
+                </>
+              )}
+            </figcaption>
+          </figure>
+        ))}
+      </WelcomeQuoteSlides>
+    </WelcomeQuote>
+  );
+};
+
 const Welcome = () => {
   const { t } = useTranslation();
   return (
@@ -180,12 +226,7 @@ const Welcome = () => {
           <p>{t('home.whetherYouReSeekingSupportAfter')}</p>
           <Action href="#about">{t('home.aboutAuthenticallyUs')}</Action>
         </div>
-        <WelcomeQuote>
-          <blockquote>{t('home.iAmNotAfraidOfStorms')}</blockquote>
-          <figcaption>
-            {t('home.louisaMayAlcott') + ' '} <cite>{t('home.littleWomen')}</cite>
-          </figcaption>
-        </WelcomeQuote>
+        <RotatingQuote />
       </WelcomeSplit>
     </WelcomeSection>
   );
@@ -249,7 +290,9 @@ const Resources = () => {
         <Groups aria-hidden="true" />
         <h3>{t('home.stayConnected')}</h3>
         <p>{t('home.signUpForTheAuthenticallyUs')}</p>
-        <TextLink hash="newsletter" to={routePaths.resources}>{t('newsletter.homeLink')}</TextLink>
+        <TextLink hash="newsletter" to={routePaths.resources}>
+          {t('newsletter.homeLink')}
+        </TextLink>
       </DetailCard>
     </SplitSection>
   );
