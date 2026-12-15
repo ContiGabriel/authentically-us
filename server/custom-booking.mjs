@@ -1,11 +1,9 @@
-import { accountToken } from './account-cookie.mjs';
 import { bookingTimes, londonDay } from './appointment-availability.mjs';
 import { clinikoRequest } from './cliniko.mjs';
 import {
   claimBooking,
   clearUnstartedBooking,
   finishBooking,
-  sessionPatient,
 } from './patient-accounts.mjs';
 import { createHash } from 'node:crypto';
 
@@ -76,14 +74,10 @@ const allowSubmission = req => {
   return true;
 };
 
-export const optionsFor = mode => ({
+export const optionsFor = () => ({
   businesses: ids(process.env.CLINIKO_CUSTOM_BUSINESS_IDS),
   practitioners: ids(process.env.CLINIKO_CUSTOM_PRACTITIONER_IDS),
-  types: ids(
-    mode === 'followup'
-      ? process.env.CLINIKO_FOLLOWUP_TYPE_IDS
-      : process.env.CLINIKO_INITIAL_TYPE_ID,
-  ),
+  types: ids(process.env.CLINIKO_INITIAL_TYPE_ID),
 });
 
 export const customBooking = async (req, res, next) => {
@@ -117,12 +111,8 @@ export const customBooking = async (req, res, next) => {
     }
 
     const mode = input?.mode;
-    if (!['followup', 'initial'].includes(mode))
-      return reply(400, { error: 'Choose a booking type.' });
-    const patient = await sessionPatient(accountToken(req));
-    if (mode === 'followup' && !patient)
-      return reply(401, { error: 'Sign in to book a follow-up.' });
-    const { businesses, practitioners, types } = optionsFor(mode);
+    if (mode !== 'initial') return reply(400, { error: 'Choose a booking type.' });
+    const { businesses, practitioners, types } = optionsFor();
     if (
       process.env.CLINIKO_CUSTOM_BOOKING !== 'true' ||
       !origin ||
@@ -179,9 +169,9 @@ export const customBooking = async (req, res, next) => {
     const getTimes = () => bookingTimes(location, practitioner, service, day);
     if (!confirming) return reply(200, { slots: await getTimes() });
 
-    const details = patient ? null : patientDetails(input);
+    const details = patientDetails(input);
     if (
-      (!patient && !details) ||
+      !details ||
       typeof start !== 'string' ||
       !Number.isFinite(Date.parse(start)) ||
       typeof requestId !== 'string' ||
@@ -207,7 +197,7 @@ export const customBooking = async (req, res, next) => {
             practitioner,
             day,
             start,
-            patient,
+            null,
             details,
           ]),
         )
@@ -226,8 +216,7 @@ export const customBooking = async (req, res, next) => {
         if (!slots.includes(start))
           return reply(409, { error: 'That time is no longer available. Check for another time.' });
         attemptedWrite = true;
-        const patientId =
-          patient || String((await cliniko('patients', { body: details, method: 'POST' })).id);
+        const patientId = String((await cliniko('patients', { body: details, method: 'POST' })).id);
         if (!idPattern.test(patientId)) throw new Error('Missing patient ID');
         const appointment = await cliniko('individual_appointments', {
           body: {

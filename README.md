@@ -39,39 +39,16 @@ For a fresh database, run `pnpm db:setup` before using the backend. To move exis
 
 Run `pnpm dev` for local development or `pnpm build` followed by `pnpm start` for the Node server. Use HTTPS at the deployment edge. Set a replacement key as `CLINIKO_API_KEY` in the server environment for API calls. `pnpm check:cliniko` makes a read-only authenticated request and prints its status.
 
-### Staff portal
+### Admin portal
 
-Set `STAFF_PORTAL_EMAIL` and a unique `STAFF_PORTAL_PASSWORD` of at least 16 characters in `.env.cliniko.local` or your hosting secret store. Restart the server and open `/sign-in`. Admins go to `/staff`, practitioners go to `/practitioner`, and patients return to the homepage with **My appointments** in the account menu. This setup supports one site staff account. Staff accounts and detailed practice reports are managed separately in Cliniko.
+Open `/admin` directly to sign in. Set `STAFF_PORTAL_EMAIL`, a unique `STAFF_PORTAL_PASSWORD` of at least 16 characters, and `STAFF_PORTAL_TOTP_KEY` in the server environment.
+Generate an authenticator key with `pnpm auth:key`. Add the Base32 key to your authenticator app and configure the matching hex key on the server. Restart the app after changing the settings. Run `pnpm db:setup` to create the authentication tables if needed. MySQL stores sign-in rate limits.
 
-Staff can issue patient invites from the browser, suspend or restore patient portal access, and mark appointment change requests handled. Verify the patient’s identity before sharing their invite. The staff page links to Cliniko for calendar changes, reports and staff user management.
+The portal manages the contact inbox, public consultation waitlist and newsletter export. Patient and practitioner access is managed through Cliniko.
 
-In the staff portal, use **Add a practitioner account** and select an active Cliniko practitioner by name. Add new practitioners in Cliniko under **Settings → Users & practitioners**, then refresh the picker. Share the initial website password via an approved channel. The `/practitioner` dashboard uses the API to list assigned individual appointments, filter by patient ID, and cancel or reschedule future appointments. Rescheduling offers Cliniko’s online-bookable availability for the same service, location and practitioner and rechecks the selected time before saving. The backend validates appointment ownership. New appointments, group bookings and in-site live reports are outside this dashboard version.
+### Public booking
 
-To recover a practitioner account, verify their identity and select their account under **Reset a practitioner password** in the staff portal. Share the generated link privately. It expires after 15 minutes. A successful reset invalidates outstanding links and signs the practitioner out of existing sessions.
-
-### Account security setup
-
-Run `pnpm db:setup` on an existing MySQL database before starting this version. It creates the additional authentication tables. Generate a distinct key for the admin and for each practitioner with `pnpm auth:key`. Add the Base32 setup key to that person's authenticator app as a time-based six-digit account. Put the matching hex keys in the server secret store. Set `STAFF_PORTAL_TOTP_KEY` for the admin and set `PRACTITIONER_TOTP_KEYS` to a JSON object mapping each Cliniko practitioner ID to their key. Restart the app after configuration. Privileged sign-ins require a configured key and the current authenticator code. To replace a lost authenticator, verify the person's identity and provision a new key through the same process.
-
-MySQL stores rate limits for sign-in, registration and practitioner reset. The limits are five tries per identity in 15 minutes and 20 per connecting IP per minute, per action. When the app runs behind a reverse proxy, apply request limits at the edge. You can configure `AUTH_TRUSTED_PROXY_IP` with the direct proxy's exact socket address if that proxy overwrites `X-Real-IP` with the verified client address.
-
-### My appointments pilot
-
-The separate `/my-appointments` pilot lists upcoming individual appointments. To enable it, add `PATIENT_PORTAL_ORIGIN` (the exact site origin, using HTTPS except for localhost) and `PATIENT_PORTAL_SECRET` (32 cryptographically random bytes encoded as 64 hex characters) to the server environment. Use a distinct secret per environment. Restart the server after configuration.
-
-Run `pnpm patient:access-code <cliniko-patient-id>` on the backend after verifying the patient’s identity and record. Send the 15-minute invite only to the email displayed from the verified Cliniko patient record. Registration requires that same email. Issuing a new invite replaces any previous invite, and the staff portal can revoke it. Registration links one account to that Cliniko profile. Later sign-ins use the chosen email and password at `/sign-in`. The server stores password hashes and hashed session tokens in MySQL and verifies appointment ownership. Password reset and recovery are outside this pilot.
-
-Set `CLINIKO_FOLLOWUP_TYPE_IDS` to the comma-separated Cliniko IDs for follow-up services. The site uses the signed-in patient’s linked record for direct follow-up bookings. Cliniko’s hosted fallback URLs have their own access rules.
-
-Set `CLINIKO_INITIAL_TYPE_ID` to restrict the public booking page to the initial consultation type.
-
-For the custom interface, set `CLINIKO_CUSTOM_BUSINESS_IDS` and `CLINIKO_CUSTOM_PRACTITIONER_IDS` to comma-separated Cliniko IDs, configure the existing `PATIENT_PORTAL_ORIGIN`, then set `CLINIKO_CUSTOM_BOOKING=true` and restart the backend. Use individual services that are enabled for online booking and don’t require Cliniko’s checkout, custom booking-policy acceptance, or additional intake fields. The custom form uses Cliniko’s online availability and creates appointments through its practice API. Payment-enabled services and bookings needing Cliniko’s hosted workflow should use the hosted booking link.
-
-Use `pnpm patient:change-requests` on the backend to check pending requests. Once handled in Cliniko, run `pnpm patient:change-requests <appointment-id> --close`. There is no automatic notification.
-
-Patients can reschedule an upcoming individual appointment in **My appointments** using Cliniko’s online availability for the same practitioner, service and location. The site rechecks the time before updating the existing booking. Appointments with a custom duration can be referred to the practice through **Ask the practice to make a change**.
-
-In Cliniko, add the appointment cancellation link placeholder to the applicable confirmation and reminder templates. Review the online cancellation notice and paid-booking rules in Cliniko. [Cliniko cancellation setup](https://help.cliniko.com/en/articles/1023945-let-patients-cancel-their-appointments)
+Configure the initial consultation type with `CLINIKO_INITIAL_TYPE_ID`. To use the custom booking form, also set `CLINIKO_CUSTOM_BUSINESS_IDS`, `CLINIKO_CUSTOM_PRACTITIONER_IDS`, `PATIENT_PORTAL_ORIGIN`, and `CLINIKO_CUSTOM_BOOKING=true`. The Cliniko booking URL remains available as a fallback.
 
 ### Newsletter
 

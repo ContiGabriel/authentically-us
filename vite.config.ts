@@ -1,12 +1,10 @@
 import { accountSession } from './server/account-session.mjs';
 import { bookingConfig } from './server/booking-config.mjs';
-import { clientSpace } from './server/client-space.mjs';
 import { contactForm } from './server/contact-form.mjs';
 import { customBooking } from './server/custom-booking.mjs';
 import { newsletterSignup } from './server/newsletter-signup.mjs';
-import { patientAccess } from './server/patient-access.mjs';
-import { practitionerAccess } from './server/practitioner-access.mjs';
 import { staffAccess } from './server/staff-access.mjs';
+import { guestWaitlist } from './server/waitlist.mjs';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
@@ -27,10 +25,8 @@ export default defineConfig({
         server.middlewares.use(contactForm);
         server.middlewares.use(newsletterSignup);
         server.middlewares.use(customBooking);
-        server.middlewares.use(patientAccess);
-        server.middlewares.use(clientSpace);
+        server.middlewares.use(guestWaitlist);
         server.middlewares.use(staffAccess);
-        server.middlewares.use(practitionerAccess);
       },
       configureServer: server => {
         server.middlewares.use(accountSession);
@@ -38,10 +34,8 @@ export default defineConfig({
         server.middlewares.use(contactForm);
         server.middlewares.use(newsletterSignup);
         server.middlewares.use(customBooking);
-        server.middlewares.use(patientAccess);
-        server.middlewares.use(clientSpace);
+        server.middlewares.use(guestWaitlist);
         server.middlewares.use(staffAccess);
-        server.middlewares.use(practitionerAccess);
       },
       name: 'cliniko-booking-config',
     },

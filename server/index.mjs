@@ -1,12 +1,10 @@
 import { accountSession } from './account-session.mjs';
 import { bookingConfig } from './booking-config.mjs';
-import { clientSpace } from './client-space.mjs';
 import { contactForm } from './contact-form.mjs';
 import { customBooking } from './custom-booking.mjs';
 import { newsletterSignup } from './newsletter-signup.mjs';
-import { patientAccess } from './patient-access.mjs';
-import { practitionerAccess } from './practitioner-access.mjs';
 import { staffAccess } from './staff-access.mjs';
+import { guestWaitlist } from './waitlist.mjs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname } from 'node:path';
@@ -50,10 +48,8 @@ const handlers = [
   accountSession,
   bookingConfig,
   customBooking,
-  patientAccess,
-  clientSpace,
+  guestWaitlist,
   staffAccess,
-  practitionerAccess,
 ];
 createServer((req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');

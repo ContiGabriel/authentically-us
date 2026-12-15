@@ -1,5 +1,3 @@
-import { PractitionerAccountForm } from '../components/PractitionerAccountForm';
-import { SelectField } from '../components/SelectField';
 import { translateError } from '../i18n/translateError';
 import { useStaffActionMutation, useStaffDashboardQuery } from '../queries/staffQueries';
 import { PortalPage } from '../theme/bookingStyles';
@@ -10,15 +8,13 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
-import MenuItem from '@mui/material/MenuItem';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import { styled } from '@mui/material/styles';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { type SubmitEvent, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const panelStyle = {
@@ -31,7 +27,6 @@ const panelStyle = {
   padding: 'clamp(1rem, 2.5vw, 1.75rem)',
 };
 const PortalCard = styled('section')(panelStyle);
-const PortalForm = styled('form')(panelStyle);
 const Records = styled(PreviewRecords)({
   '& li': {
     borderBottom: `1px solid ${brand.border}`,
@@ -52,9 +47,6 @@ export const StaffPortal = () => {
   });
   const list = new Intl.ListFormat(i18n.language);
 
-  const [invite, setInvite] = useState('');
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [resetUrl, setResetUrl] = useState('');
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const [section, setSection] = useState(0);
@@ -64,30 +56,19 @@ export const StaffPortal = () => {
   const busy = staffAction.isPending;
   const error = actionError || dashboardQuery.error?.message;
   const pendingTotal = dashboard
-    ? dashboard.messages.length + dashboard.requests.length + (dashboard.waitlist?.length ?? 0)
+    ? dashboard.messages.length + (dashboard.waitlist?.length ?? 0)
     : 0;
 
   const send = async (action: string, fields?: Record<string, FormDataEntryValue>) => {
     setActionError('');
     setNotice('');
-    setInvite('');
-    setInviteEmail('');
+
     try {
-      const result = await staffAction.mutateAsync({ action, fields });
-      if (result.invite) {
-        setInvite(result.invite);
-        setInviteEmail(result.email ?? '');
-      }
+      await staffAction.mutateAsync({ action, fields });
       if (action === 'handle-message') setNotice(t('staffPortal.messageMarkedAsHandled'));
-      if (action === 'revoke-invite') setNotice(t('staffPortal.inviteRevoked'));
     } catch (issue) {
       setActionError(issue instanceof Error ? issue.message : t('staffPortal.pleaseTryAgain'));
     }
-  };
-
-  const submit = (event: SubmitEvent<HTMLFormElement>, action: string) => {
-    event.preventDefault();
-    void send(action, Object.fromEntries(new FormData(event.currentTarget)));
   };
 
   return (
@@ -140,8 +121,7 @@ export const StaffPortal = () => {
             aria-label={t('staffPortal.staffPortal')}
             onChange={(_, value: number) => {
               setSection(value);
-              setInvite('');
-              setResetUrl('');
+
               setActionError('');
               setNotice('');
             }}
@@ -159,11 +139,6 @@ export const StaffPortal = () => {
                   {pendingTotal > 0 && <Chip label={pendingTotal} size="small" />}
                 </Stack>
               }
-            />
-            <Tab
-              aria-controls="staff-panel-accounts"
-              id="staff-tab-accounts"
-              label={t('staffPortal.accountsTab')}
             />
             <Tab
               aria-controls="staff-panel-newsletter"
@@ -218,35 +193,6 @@ export const StaffPortal = () => {
               )}
             </PortalCard>
 
-            <PortalCard>
-              <h2>{t('staffPortal.changeRequests')}</h2>
-              {dashboard.requests.length ? (
-                <Records>
-                  {dashboard.requests.map(request => (
-                    <li key={request.appointment}>
-                      <div>
-                        <strong>{date.format(new Date(request.starts))}</strong>
-                        <span>
-                          {t('staffPortal.patient') + ' '} {request.patient}{' '}
-                          {' ' + t('staffPortal.appointment') + ' '} {request.appointment}
-                        </span>
-                      </div>
-                      <Button
-                        disabled={busy}
-                        onClick={() => void send('close', { id: request.appointment })}
-                        type="button"
-                        variant="outlined"
-                      >
-                        {t('staffPortal.markHandled')}
-                      </Button>
-                    </li>
-                  ))}
-                </Records>
-              ) : (
-                <p>{t('staffPortal.noPendingRequests')}</p>
-              )}
-            </PortalCard>
-
             <PortalCard aria-labelledby="staff-waitlist-title">
               <h2 id="staff-waitlist-title">{t('clientSpace.waitlistRequests')}</h2>
               {dashboard.waitlist?.length ? (
@@ -279,30 +225,22 @@ export const StaffPortal = () => {
                               component="h3"
                               sx={{ fontSize: '1.1rem', fontWeight: 750, overflowWrap: 'anywhere' }}
                             >
-                              {item.kind === 'guest'
-                                ? `${item.details.firstName} ${item.details.lastName}`
-                                : t('clientSpace.patientReference', { id: item.id })}
+                              {`${item.details.firstName} ${item.details.lastName}`}
                             </Typography>
                             <Chip
-                              label={t(
-                                item.kind === 'guest'
-                                  ? 'waitlist.firstAppointmentRequest'
-                                  : 'waitlist.existingPatientRequest',
-                              )}
+                              label={t('waitlist.firstAppointmentRequest')}
                               size="small"
                               sx={{ bgcolor: brand.tint, color: brand.teal }}
                             />
                           </Stack>
-                          {item.kind === 'guest' && (
-                            <Typography
-                              component="a"
-                              href={`mailto:${encodeURIComponent(item.details.email).replace('%40', '@')}`}
-                              sx={{ overflowWrap: 'anywhere', width: 'fit-content' }}
-                              variant="body2"
-                            >
-                              {item.details.email}
-                            </Typography>
-                          )}
+                          <Typography
+                            component="a"
+                            href={`mailto:${encodeURIComponent(item.details.email).replace('%40', '@')}`}
+                            sx={{ overflowWrap: 'anywhere', width: 'fit-content' }}
+                            variant="body2"
+                          >
+                            {item.details.email}
+                          </Typography>
                           <Typography
                             color="text.secondary"
                             component="time"
@@ -329,9 +267,7 @@ export const StaffPortal = () => {
                           {[
                             {
                               label: t('waitlist.appointment'),
-                              value:
-                                item.details?.service?.name ??
-                                t(item.kind === 'guest' ? 'waitlist.initial' : 'waitlist.followup'),
+                              value: item.details?.service?.name ?? t('waitlist.initial'),
                             },
                             ...(item.details
                               ? [
@@ -386,10 +322,7 @@ export const StaffPortal = () => {
                           void send('close-waitlist', {
                             id: item.id,
                             kind: item.kind,
-                            revision:
-                              item.kind === 'patient'
-                                ? (item.details?.revision ?? item.requested)
-                                : item.requested,
+                            revision: item.requested,
                           })
                         }
                         sx={{
@@ -411,156 +344,12 @@ export const StaffPortal = () => {
             </PortalCard>
           </Stack>
           <Stack
-            aria-labelledby="staff-tab-accounts"
-            id="staff-panel-accounts"
-            role="tabpanel"
-            spacing={2.5}
-            sx={{ display: section === 1 ? undefined : 'none' }}
-            hidden={section !== 1}
-          >
-            {section === 1 && (
-              <>
-                <PortalCard>
-                  <h2>{t('staffPortal.patientAccounts')}</h2>
-                  {dashboard.accounts.length ? (
-                    <Records>
-                      {dashboard.accounts.map(account => (
-                        <li key={account.patient}>
-                          <div>
-                            <strong>{account.email}</strong>
-                            <span>
-                              {t('staffPortal.patient') + ' '} {account.patient} ·{' '}
-                              {account.disabled
-                                ? t('staffPortal.suspended')
-                                : t('staffPortal.active')}
-                            </span>
-                          </div>
-                          <Button
-                            disabled={busy}
-                            onClick={() =>
-                              void send(account.disabled ? 'enable' : 'disable', {
-                                id: account.patient,
-                              })
-                            }
-                            type="button"
-                            variant="outlined"
-                          >
-                            {account.disabled
-                              ? t('staffPortal.restoreAccess')
-                              : t('staffPortal.suspendAccess')}
-                          </Button>
-                        </li>
-                      ))}
-                    </Records>
-                  ) : (
-                    <p>{t('staffPortal.noRegisteredPatientsYet')}</p>
-                  )}
-                </PortalCard>
-
-                <PortalForm onSubmit={event => submit(event, 'invite')}>
-                  <h2>{t('staffPortal.inviteAPatient')}</h2>
-                  <p>{t('staffPortal.verifyThePatientSIdentityAnd')}</p>
-                  <Stack spacing={2} sx={{ alignItems: 'flex-start', mt: 2 }}>
-                    <TextField
-                      inputMode="numeric"
-                      label={t('staffPortal.clinikoPatientId')}
-                      name="id"
-                      required
-                      slotProps={{ htmlInput: { pattern: '[0-9]+' } }}
-                    />
-                    <Button disabled={busy} type="submit" variant="contained">
-                      {t('staffPortal.createInvite')}
-                    </Button>
-                    <Button
-                      disabled={busy}
-                      onClick={event => {
-                        const form = event.currentTarget.form;
-                        if (form?.reportValidity()) void send('revoke-invite', Object.fromEntries(new FormData(form)));
-                      }}
-                      type="button"
-                    >
-                      {t('staffPortal.revokeInvite')}
-                    </Button>
-                  </Stack>
-                  {invite && (
-                    <Stack spacing={2} sx={{ mt: 2 }}>
-                      <Typography variant="body2">{t('staffPortal.sendInviteToEmail', { email: inviteEmail })}</Typography>
-                      <TextField
-                        label={t('staffPortal.fifteenMinuteInviteCode')}
-                        onFocus={event => event.currentTarget.select()}
-                        slotProps={{ htmlInput: { readOnly: true } }}
-                        value={invite}
-                      />
-                    </Stack>
-                  )}
-                </PortalForm>
-                <PractitionerAccountForm clinikoUrl={dashboard.cliniko} />
-                {dashboard.practitioners.length > 0 && (
-                  <PortalForm
-                    aria-labelledby="practitioner-reset-title"
-                    onSubmit={async event => {
-                      event.preventDefault();
-                      const fields = Object.fromEntries(new FormData(event.currentTarget));
-                      setResetUrl('');
-                      setActionError('');
-                      try {
-                        const result = await staffAction.mutateAsync({
-                          action: 'reset-practitioner',
-                          fields,
-                        });
-                        setResetUrl(result.resetUrl ?? '');
-                      } catch (issue) {
-                        setActionError(
-                          issue instanceof Error ? issue.message : t('staffPortal.pleaseTryAgain'),
-                        );
-                      }
-                    }}
-                  >
-                    <h2 id="practitioner-reset-title">{t('practitionerReset.staffTitle')}</h2>
-                    <p>{t('practitionerReset.staffInstructions')}</p>
-                    <Stack spacing={2} sx={{ alignItems: 'flex-start', mt: 2 }}>
-                      <SelectField
-                        defaultValue=""
-                        disabled={busy}
-                        label={t('staffPortal.practitionerEmail')}
-                        name="id"
-                        onChange={() => setResetUrl('')}
-                        required
-                      >
-                        <MenuItem disabled value="">
-                          {t('staffPortal.chooseAPractitioner')}
-                        </MenuItem>
-                        {dashboard.practitioners.map(person => (
-                          <MenuItem key={person.id} value={person.id}>
-                            {person.email} · {person.id}
-                          </MenuItem>
-                        ))}
-                      </SelectField>
-                      <Button disabled={busy} type="submit" variant="outlined">
-                        {t('practitionerReset.createLink')}
-                      </Button>
-                      {resetUrl && (
-                        <TextField
-                          fullWidth
-                          label={t('practitionerReset.link')}
-                          onFocus={event => event.target.select()}
-                          slotProps={{ input: { readOnly: true } }}
-                          value={resetUrl}
-                        />
-                      )}
-                    </Stack>
-                  </PortalForm>
-                )}
-              </>
-            )}
-          </Stack>
-          <Stack
             aria-labelledby="staff-tab-newsletter"
             id="staff-panel-newsletter"
             role="tabpanel"
             spacing={2.5}
-            sx={{ display: section === 2 ? undefined : 'none' }}
-            hidden={section !== 2}
+            sx={{ display: section === 1 ? undefined : 'none' }}
+            hidden={section !== 1}
           >
             <PortalCard aria-labelledby="newsletter-subscribers-title">
               <Stack spacing={1.5} sx={{ alignItems: 'flex-start' }}>

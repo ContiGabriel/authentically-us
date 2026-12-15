@@ -1,10 +1,8 @@
 import bookingService from '../services/bookingService';
-import { patientAppointmentsKey } from './patientQueries';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BookingMode, BookingSelection } from '../services/bookingService/interfaces';
 
-const bookingKey = (mode: BookingMode) =>
-  mode === 'followup' ? (['private', 'booking', mode] as const) : (['booking', mode] as const);
+const bookingKey = (mode: BookingMode) => ['booking', mode] as const;
 
 export const useBookingConfigQuery = () =>
   useQuery({
@@ -32,11 +30,8 @@ export const useFindBookingTimes = () => {
   return (selection: BookingSelection) => client.fetchQuery(bookingTimesOptions(selection));
 };
 
-export const useConfirmBookingMutation = () => {
-  const client = useQueryClient();
-  return useMutation({
+export const useConfirmBookingMutation = () =>
+  useMutation({
     gcTime: 0,
     mutationFn: bookingService.confirm,
-    onSuccess: () => void client.invalidateQueries({ queryKey: patientAppointmentsKey }),
   });
-};

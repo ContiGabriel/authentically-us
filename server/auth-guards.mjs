@@ -46,15 +46,9 @@ export const limitAuthentication = async (req, action, identity) => {
   });
 };
 
-const factorKey = owner => {
-  if (owner === 'admin') return process.env.STAFF_PORTAL_TOTP_KEY;
-  const configured = JSON.parse(process.env.PRACTITIONER_TOTP_KEYS || '{}');
-  const id = owner.slice('practitioner2:'.length);
-  return Object.hasOwn(configured, id) ? configured[id] : null;
-};
-
-export const verifyFactor = async (connection, owner, code) => {
-  const secret = factorKey(owner);
+export const verifyFactor = async (connection, code) => {
+  const owner = 'admin';
+  const secret = process.env.STAFF_PORTAL_TOTP_KEY;
   if (typeof secret !== 'string' || !/^[a-f0-9]{40}$/i.test(secret) ||
       typeof code !== 'string' || !/^\d{6}$/.test(code)) return false;
   const step = Math.floor(Date.now() / 30_000);

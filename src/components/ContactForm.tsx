@@ -5,28 +5,16 @@ import { brand } from '../theme/tokens';
 import East from '@mui/icons-material/East';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { Link } from '@tanstack/react-router';
-import { type SubmitEvent, useId, useRef, useState } from 'react';
+import { type SubmitEvent, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import type { ContactTopic } from '../services/contactService/interfaces';
 
-type ContactFormProps =
-  | { topic?: undefined }
-  | { onClose: () => void; title: string; topic: ContactTopic };
-
-export const ContactForm = (props: ContactFormProps) => {
+export const ContactForm = () => {
   const { t } = useTranslation();
-  const { topic } = props;
-  const formId = useId();
-
   const submissionRef = useRef<{ content: string; id: string } | null>(null);
   const sendContact = useSendContactMutation();
   const busy = sendContact.isPending;
@@ -46,7 +34,6 @@ export const ContactForm = (props: ContactFormProps) => {
         submissionRef.current = { content, id: crypto.randomUUID() };
       await sendContact.mutateAsync({
         ...fields,
-        ...(topic ? { topic } : {}),
         id: submissionRef.current.id,
       });
       form.reset();
@@ -66,7 +53,6 @@ export const ContactForm = (props: ContactFormProps) => {
     <Button
       disabled={busy}
       endIcon={<East />}
-      form={formId}
       sx={{ alignSelf: { sm: 'flex-start', xs: 'stretch' }, textTransform: 'none' }}
       type="submit"
       variant="contained"
@@ -75,30 +61,26 @@ export const ContactForm = (props: ContactFormProps) => {
     </Button>
   );
   const form = (
-    <Stack component="form" id={formId} onSubmit={submit} spacing={2.25} sx={{ mt: topic ? 2 : 3 }}>
-      {!topic && (
-        <>
-          <TextField
-            autoComplete="name"
-            disabled={busy}
-            label={t('contactForm.name')}
-            name="name"
-            placeholder={t('contactForm.nameExample')}
-            required
-            slotProps={{ htmlInput: { maxLength: 100 }, inputLabel: { shrink: true } }}
-          />
-          <TextField
-            autoComplete="email"
-            disabled={busy}
-            label={t('contactForm.emailAddress')}
-            name="email"
-            placeholder={t('contactForm.emailExample')}
-            required
-            slotProps={{ htmlInput: { maxLength: 254 }, inputLabel: { shrink: true } }}
-            type="email"
-          />
-        </>
-      )}
+    <Stack component="form" onSubmit={submit} spacing={2.25} sx={{ mt: 3 }}>
+      <TextField
+        autoComplete="name"
+        disabled={busy}
+        label={t('contactForm.name')}
+        name="name"
+        placeholder={t('contactForm.nameExample')}
+        required
+        slotProps={{ htmlInput: { maxLength: 100 }, inputLabel: { shrink: true } }}
+      />
+      <TextField
+        autoComplete="email"
+        disabled={busy}
+        label={t('contactForm.emailAddress')}
+        name="email"
+        placeholder={t('contactForm.emailExample')}
+        required
+        slotProps={{ htmlInput: { maxLength: 254 }, inputLabel: { shrink: true } }}
+        type="email"
+      />
       <TextField
         disabled={busy}
         label={t('contactForm.message')}
@@ -116,47 +98,14 @@ export const ContactForm = (props: ContactFormProps) => {
       <Typography sx={{ color: brand.muted }} variant="body2">
         <Trans
           components={{ privacy: <Link to={routePaths.privacy} /> }}
-          i18nKey={topic ? 'contactForm.clientPrivacyNotice' : 'contactForm.privacyNotice'}
+          i18nKey="contactForm.privacyNotice"
         />
       </Typography>
-      {!topic && sendButton}
-      {!topic && sent && confirmation}
+      {sendButton}
+      {sent && confirmation}
       {error && <Alert severity="error">{translateError(t, error)}</Alert>}
     </Stack>
   );
-
-  if (props.topic)
-    return (
-      <Dialog
-        aria-labelledby={formId + '-title'}
-        fullWidth
-        maxWidth="sm"
-        onClose={() => {
-          if (!busy) props.onClose();
-        }}
-        open
-      >
-        <DialogTitle id={formId + '-title'}>{props.title}</DialogTitle>
-        <DialogContent>
-          {sent ? (
-            confirmation
-          ) : (
-            <>
-              <Typography color="text.secondary" variant="body2">
-                {t('contactForm.tellUsHowWeCanHelp')}
-              </Typography>
-              {form}
-            </>
-          )}
-        </DialogContent>
-        <DialogActions>
-          <Button disabled={busy} onClick={props.onClose} sx={{ textTransform: 'none' }}>
-            {t(sent ? 'contactForm.done' : 'contactForm.cancel')}
-          </Button>
-          {!sent && sendButton}
-        </DialogActions>
-      </Dialog>
-    );
 
   return (
     <Paper

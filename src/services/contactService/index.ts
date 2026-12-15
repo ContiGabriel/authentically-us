@@ -3,7 +3,7 @@ import type { ContactSubmission } from './interfaces';
 
 const contactService = {
   send: (body: ContactSubmission) =>
-    request(body.topic ? '/api/patient/contact' : '/api/contact', {
+    request('/api/contact', {
       body,
       fallback: 'contactForm.weCouldnTSendYourMessage',
     }),

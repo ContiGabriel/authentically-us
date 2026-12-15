@@ -6,7 +6,7 @@ export type BookingConfirmation = {
   requestId: string;
   start: string;
 } & BookingSelection;
-export type BookingMode = 'followup' | 'initial';
+export type BookingMode = 'initial';
 export type BookingOptions = {
   locations: Choice[];
   practitioners: Choice[];

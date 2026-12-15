@@ -102,16 +102,14 @@ export const HeroEyebrow = styled('p')({
 export const HeroActions = styled('div')({
   marginTop: 'clamp(1.2rem, 1.85vw, 1.8rem)',
   display: 'flex',
-  gap: 'clamp(.6rem, 1.7vw, 1.65rem)',
+  gap: '.65rem',
   flexWrap: 'wrap',
   '& > a': {
-    paddingInline: '1.35em',
+    paddingInline: '1em',
     minHeight: 'clamp(2.95rem, 3.78vw, 3.625rem)',
-    fontSize: 'clamp(.95rem, 1.37vw, 1.3rem)',
-    letterSpacing: '-.03em',
+    fontSize: 'clamp(.9rem, 1.1vw, 1.1rem)',
+    textTransform: 'none',
   },
-  '& > a.MuiButton-outlined': { paddingInline: '1.53em' },
-  '@media (max-width: 1280px)': { maxWidth: '26rem' },
   '@media (max-width: 660px)': {
     marginTop: '1.15rem',
     gap: '.6rem',
@@ -124,8 +122,13 @@ export const HeroArt = styled('div')({
   top: 0,
   right: 0,
   width: '56.4%',
-  pointerEvents: 'none',
   '& svg': { width: '100%', aspectRatio: '866 / 700' },
+  '& > svg image': {
+    opacity: 0,
+    transition: 'opacity .85s ease',
+    '&[data-visible="true"]': { opacity: 1 },
+    '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+  },
   '@media (max-width: 1280px)': { top: 'auto', bottom: 0, width: '53%' },
   '@media (max-width: 660px)': {
     position: 'relative',
