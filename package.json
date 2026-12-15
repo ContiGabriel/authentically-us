@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node scripts/write-static-routes.mjs",
-    "typecheck": "tsc --noEmit",
+    "build": "tsc6 --noEmit && vite build && node scripts/write-static-routes.mjs",
+    "typecheck": "tsc6 --noEmit",
     "lint": "eslint . --fix",
     "lint:check": "eslint .",
     "format": "oxfmt \"**/*.{ts,tsx,mts,mjs,js,css,json,md}\"",
