@@ -1,1 +1,5 @@
-pnpm-*
+# pnpm
+/migrate-from-react-router
+/react-router
+/router-query
+# pnpm end

@@ -6,7 +6,6 @@ const maxBytes = 16_384;
 let windowStarted = 0;
 let submissions = 0;
 const submissionsByAddress = new Map();
-
 export const contactForm = async (req, res, next) => {
   if (req.url?.split('?')[0] !== '/api/contact') return next();
   res.setHeader('Cache-Control', 'no-store');
@@ -17,7 +16,8 @@ export const contactForm = async (req, res, next) => {
     res.setHeader('Allow', 'POST');
     return reply(405, { error: 'Method not allowed.' });
   }
-  if (!isPublicFormOrigin(req)) return reply(403, { error: 'Send your message from the contact page.' });
+  if (!isPublicFormOrigin(req))
+    return reply(403, { error: 'Send your message from the contact page.' });
   if (req.headers['content-type']?.split(';')[0] !== 'application/json')
     return reply(415, { error: 'Invalid message format.' });
 
@@ -56,12 +56,14 @@ export const contactForm = async (req, res, next) => {
   const name = typeof input?.name === 'string' ? input.name.trim() : '';
   const email = typeof input?.email === 'string' ? input.email.trim() : '';
   const message = typeof input?.message === 'string' ? input.message.trim() : '';
+  const validContact =
+    name &&
+    name.length <= 100 &&
+    email.length <= 254 &&
+    /^[\x21-\x7e]+$/.test(email) &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   if (
-    !name ||
-    name.length > 100 ||
-    email.length > 254 ||
-    !/^[\x21-\x7e]+$/.test(email) ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    !validContact ||
     !message ||
     message.length > 3000 ||
     typeof input?.id !== 'string' ||
@@ -73,7 +75,7 @@ export const contactForm = async (req, res, next) => {
   }
 
   try {
-    storeContactMessage({ email, id: input.id, message, name });
+    await storeContactMessage({ email, id: input.id, message, name });
     return reply(201, { ok: true });
   } catch {
     return reply(503, {

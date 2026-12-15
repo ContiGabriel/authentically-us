@@ -117,7 +117,7 @@ export default function AdminReportsPreview() {
           <h1 id="reports-heading">{t('adminReportsPreview.practiceReports')}</h1>
           <p>{t('adminReportsPreview.adminPreviewWithSampleDataReport')}</p>
         </div>
-        <TextLink sx={{ marginTop: 0 }} to={routePaths.clientSpace}>
+        <TextLink sx={{ marginTop: 0 }} to={routePaths.admin}>
           {t('clientSpace.title')}
         </TextLink>
       </PortalHeading>

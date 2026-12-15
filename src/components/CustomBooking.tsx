@@ -1,11 +1,9 @@
-import { useAccount } from '../contexts/AccountProvider';
 import { translateError } from '../i18n/translateError';
 import {
   useBookingOptionsQuery,
   useConfirmBookingMutation,
   useFindBookingTimes,
 } from '../queries/bookingQueries';
-import { routePaths } from '../routes/routePaths';
 import { accountAlertSx, accountCardSx, accountIconSx } from '../theme/accountStyles';
 import {
   bookingBodySx,
@@ -52,9 +50,8 @@ export const CustomBooking = ({ fallbackUrl, mode }: CustomBookingProps) => {
   const date = new Intl.DateTimeFormat(i18n.language, { ...london, dateStyle: 'full' });
   const time = new Intl.DateTimeFormat(i18n.language, { ...london, timeStyle: 'short' });
 
-  const { role } = useAccount();
   const fieldId = useId();
-  const needsDetails = mode === 'initial' && role !== 'patient';
+  const needsDetails = mode === 'initial';
   const { data: options, error: optionsError, isPending: loading } = useBookingOptionsQuery(mode);
   const findBookingTimes = useFindBookingTimes();
   const confirmBooking = useConfirmBookingMutation();
@@ -168,20 +165,6 @@ export const CustomBooking = ({ fallbackUrl, mode }: CustomBookingProps) => {
             time: time.format(new Date(confirmed)),
           })}
         </p>
-        {mode === 'followup' && (
-          <Box
-            component="a"
-            href={routePaths.clientAppointments}
-            sx={{
-              '&:hover': { color: brand.action },
-              color: brand.teal,
-              fontWeight: 700,
-              textDecoration: 'underline',
-            }}
-          >
-            {t('customBooking.refreshMyAppointments')}
-          </Box>
-        )}
       </Box>
     );
 
@@ -414,3 +397,4 @@ export const CustomBooking = ({ fallbackUrl, mode }: CustomBookingProps) => {
     </Box>
   );
 };
+import { routePaths } from '../routes/routePaths';

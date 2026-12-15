@@ -1,18 +1,12 @@
-import { AccountProvider, useAccount } from '../../contexts/AccountProvider';
 import { ContactDetails } from '../../pages/DetailPages';
-import { useChangeSessionMutation } from '../../queries/accountQueries';
 import { routePaths } from '../../routes/routePaths';
 import routes from '../../routes/site-routes.json';
 import { consultationLink, review } from '../../site';
 import { brand } from '../../theme/tokens';
 import { Action } from '../Action';
-import { accountLabels, accountPages } from '../SignIn';
 import { Brand } from './Brand';
 import {
-  AccountDot,
-  AccountDropdown,
-  AccountStatus,
-  AccountTrigger,
+  BookingNavLink,
   Dropdown,
   HeaderFrame,
   HeaderSurface,
@@ -22,25 +16,23 @@ import {
   NavTrigger,
   PrimaryNav,
 } from './Navigation';
-import AccountCircleOutlined from '@mui/icons-material/AccountCircleOutlined';
 import Close from '@mui/icons-material/Close';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import Menu from '@mui/icons-material/Menu';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import { styled } from '@mui/material/styles';
-import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
+import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const Footer = styled('footer')({
   '& :focus-visible': { outlineColor: brand.leaf },
   '& .MuiButton-contained': {
-    '&:hover': { background: '#d4dfa9' },
+    '&:hover, &:focus-visible': { background: '#d4dfa9', color: brand.teal },
     background: brand.leaf,
     color: brand.teal,
   },
-  '& a:hover': { color: brand.leaf },
+  '& a:not(.MuiButton-root):hover': { color: brand.leaf },
   '& address svg': { color: brand.leaf },
   '& h2': { color: 'white' },
   background: brand.teal,
@@ -88,27 +80,20 @@ const Header = ({ path }: { path: string }) => {
     return () => window.removeEventListener('scroll', updateScroll);
   }, []);
 
-  const { role } = useAccount();
-  const changeSession = useChangeSessionMutation();
-  const navigate = useNavigate();
-  const signingOut = changeSession.isPending;
-  const [accountError, setAccountError] = useState('');
-
-  const signOut = async () => {
-    setAccountError('');
-    try {
-      await changeSession.mutateAsync({ action: 'logout' });
-      closeNav();
-      await navigate({ replace: true, to: routePaths.home });
-    } catch {
-      setAccountError(t('siteLayout.couldNotSignOutPleaseTry'));
-    }
-  };
-
   const closeNav = () => {
     setDropdown(null);
     setMobileOpen(false);
   };
+
+  const bookingLink = (mobile = false) => (
+    <BookingNavLink
+      mobile={mobile}
+      onClick={closeNav}
+      to={routePaths.clientPortal}
+    >
+      {t('siteLayout.bookAFreeConsultation')}
+    </BookingNavLink>
+  );
 
   const navGroup = (name: string, links: [string, string][]) => (
     <NavGroup>
@@ -170,6 +155,7 @@ const Header = ({ path }: { path: string }) => {
           {t('siteLayout.menu')}
         </MobileToggle>
         <PrimaryNav aria-label={t('siteLayout.mainNavigation')} id="primary-nav" open={mobileOpen}>
+          {bookingLink(true)}
           <NavLink
             aria-current={path === routePaths.home ? 'page' : undefined}
             onClick={closeNav}
@@ -202,51 +188,7 @@ const Header = ({ path }: { path: string }) => {
           >
             {t('siteLayout.contact')}
           </NavLink>
-          {role ? (
-            <NavGroup>
-              <AccountTrigger
-                aria-controls="account-links"
-                aria-expanded={dropdown === 'account'}
-                aria-label={t('siteLayout.myAccountSignedIn')}
-                onClick={() => {
-                  setAccountError('');
-                  setDropdown(dropdown === 'account' ? null : 'account');
-                }}
-                type="button"
-              >
-                <AccountCircleOutlined aria-hidden="true" fontSize="small" />{' '}
-                {' ' + t('siteLayout.myAccount') + ' '} <AccountDot aria-hidden="true" />{' '}
-                <ExpandMore aria-hidden="true" sx={{ fontSize: 15 }} />
-              </AccountTrigger>
-              <AccountDropdown hidden={dropdown !== 'account'} id="account-links">
-                <AccountStatus>
-                  <AccountDot aria-hidden="true" />
-                  {t('siteLayout.signedIn')}
-                </AccountStatus>
-                <Link
-                  aria-current={path === accountPages[role] ? 'page' : undefined}
-                  onClick={closeNav}
-                  to={accountPages[role]}
-                >
-                  {t(accountLabels[role])}
-                </Link>
-                <Button disabled={signingOut} onClick={() => void signOut()} type="button">
-                  {signingOut ? t('siteLayout.signingOut') : t('siteLayout.signOut')}
-                </Button>
-                {accountError && <p role="alert">{accountError}</p>}
-              </AccountDropdown>
-            </NavGroup>
-          ) : (
-            role === null && (
-              <NavLink
-                aria-current={path === routePaths.signIn ? 'page' : undefined}
-                onClick={closeNav}
-                to={routePaths.signIn}
-              >
-                {t('siteLayout.signIn')}
-              </NavLink>
-            )
-          )}
+          {bookingLink()}
         </PrimaryNav>
       </HeaderFrame>
     </HeaderSurface>
@@ -296,7 +238,6 @@ const LayoutFooter = () => {
             {t('siteLayout.newsletter')}
           </Link>
           <Link to={routePaths.clientPortal}>{t('siteLayout.clientPortal')}</Link>
-          <Link to={routePaths.signIn}>{t('siteLayout.accountAccess')}</Link>
           <a href={review}>{t('siteLayout.leaveAGoogleReview')}</a>
         </FooterLinks>
       </Box>
@@ -331,12 +272,10 @@ export const SiteLayout = () => {
   return (
     <>
       <SkipLink href="#main-content">{t('siteLayout.skipToContent')}</SkipLink>
-      <AccountProvider>
-        <Header path={path} />
-        <main id="main-content" tabIndex={-1}>
-          <Outlet />
-        </main>
-      </AccountProvider>
+      <Header path={path} />
+      <main id="main-content" tabIndex={-1}>
+        <Outlet />
+      </main>
       <LayoutFooter />
     </>
   );

@@ -1,5 +1,4 @@
 import { Action } from '../components/Action';
-import { useAccount } from '../contexts/AccountProvider';
 import { routePaths } from '../routes/routePaths';
 import { consultationLink } from '../site';
 import {
@@ -21,12 +20,15 @@ import {
   TextLink,
   WelcomeHeading,
   WelcomeQuote,
+  WelcomeQuoteSlides,
   WelcomeSection,
   WelcomeSplit,
 } from '../theme/homeStyles';
 import Groups from '@mui/icons-material/Groups';
 import Psychology from '@mui/icons-material/Psychology';
 import WorkOutlined from '@mui/icons-material/WorkOutlined';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const pillars: {
@@ -77,11 +79,25 @@ const supportIcons = {
     'M32 53c0-15 3-25 14-32M34 34C32 21 38 10 57 9c-1 15-9 23-23 25zM31 40C27 25 19 19 6 17m24 21C17 39 9 29 6 17',
 };
 
+const heroPhotos = [
+  { alt: 'home.heroCounsellingAlt', path: '/images/hero-counselling.jpg' },
+  { alt: 'home.heroPracticalSupportAlt', path: '/images/hero-practical-support.jpg' },
+  { alt: 'home.heroCommunityAlt', path: '/images/hero-community.jpg' },
+] as const;
+
 const Hero = () => {
   const { t } = useTranslation();
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const [photo, setPhoto] = useState(0);
+  const [hovered, setHovered] = useState(false);
 
-  const { role } = useAccount();
-  const isPatient = role === 'patient';
+  useEffect(() => {
+    if (reducedMotion || hovered) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setPhoto(current => (current + 1) % heroPhotos.length);
+    }, 12_000);
+    return () => window.clearInterval(timer);
+  }, [hovered, reducedMotion]);
 
   return (
     <HeroSection aria-labelledby="hero-title">
@@ -102,16 +118,16 @@ const Hero = () => {
         </h1>
         <p>{t('home.neuroAffirmingCounsellingAndPracticalSupport')}</p>
         <HeroActions>
-          <Action calendar href={isPatient ? routePaths.clientAppointments : consultationLink}>
-            {isPatient ? t('myAppointments.myAppointments') : t('home.bookAConsultation')}
+          <Action calendar href={consultationLink}>
+            {t('siteLayout.bookAFreeConsultation')}
           </Action>
           <Action href="#support" outline>
             {t('home.exploreOurSupport')}
           </Action>
         </HeroActions>
       </HeroCopy>
-      <HeroArt>
-        <svg aria-label={t('home.aWomanInASageGreen')} role="img" viewBox="0 0 866 700">
+      <HeroArt onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+        <svg aria-label={t(heroPhotos[photo].alt)} role="img" viewBox="0 0 866 700">
           <defs>
             <clipPath id="hero-crop">
               <path d="M530 0H866V510C702 573 570 620 375 620H276C108 620 23 556 10 422C27 267 169 117 334 111C417 109 473 64 530 0Z" />
@@ -125,13 +141,17 @@ const Hero = () => {
             d="M250 0H548L426 244L10 422C-9 360 4 312 24 234C52 91 135 0 250 0Z"
             fill="url(#hero-leaf)"
           />
-          <image
-            clipPath="url(#hero-crop)"
-            height="620"
-            href="/images/hero-sage.jpg"
-            preserveAspectRatio="xMidYMin slice"
-            width="866"
-          />
+          {heroPhotos.map(({ path }, index) => (
+            <image
+              clipPath="url(#hero-crop)"
+              data-visible={index === photo}
+              height="620"
+              href={path}
+              key={path}
+              preserveAspectRatio="xMidYMid slice"
+              width="866"
+            />
+          ))}
           <path d="M866 442V700C743 634 588 613 444 617C635 598 742 491 866 442Z" fill="#9bbdd7" />
         </svg>
       </HeroArt>
@@ -170,6 +190,50 @@ const Pillars = () => {
   );
 };
 
+type Quote = { author: string; source?: string; text: string };
+
+const RotatingQuote = () => {
+  const { t } = useTranslation();
+  const quotes = t('quotes.entries', { returnObjects: true }) as Quote[];
+  const [index, setIndex] = useState(0);
+  const [hovered, setHovered] = useState(false);
+
+  useEffect(() => {
+    if (hovered) return;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      setIndex(current => (current + 1) % quotes.length);
+    }, 5_000);
+    return () => window.clearInterval(timer);
+  }, [hovered, quotes.length]);
+
+  return (
+    <WelcomeQuote
+      aria-label={t('quotes.label')}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      role="region"
+    >
+      <WelcomeQuoteSlides aria-live="off">
+        {quotes.map((quote, position) => (
+          <figure aria-hidden={position !== index % quotes.length} key={quote.text}>
+            <blockquote>“{quote.text}”</blockquote>
+            <figcaption>
+              {quote.author}
+              {quote.source && (
+                <>
+                  {', '}
+                  <cite>{quote.source}</cite>
+                </>
+              )}
+            </figcaption>
+          </figure>
+        ))}
+      </WelcomeQuoteSlides>
+    </WelcomeQuote>
+  );
+};
+
 const Welcome = () => {
   const { t } = useTranslation();
   return (
@@ -180,12 +244,7 @@ const Welcome = () => {
           <p>{t('home.whetherYouReSeekingSupportAfter')}</p>
           <Action href="#about">{t('home.aboutAuthenticallyUs')}</Action>
         </div>
-        <WelcomeQuote>
-          <blockquote>{t('home.iAmNotAfraidOfStorms')}</blockquote>
-          <figcaption>
-            {t('home.louisaMayAlcott') + ' '} <cite>{t('home.littleWomen')}</cite>
-          </figcaption>
-        </WelcomeQuote>
+        <RotatingQuote />
       </WelcomeSplit>
     </WelcomeSection>
   );
@@ -249,7 +308,9 @@ const Resources = () => {
         <Groups aria-hidden="true" />
         <h3>{t('home.stayConnected')}</h3>
         <p>{t('home.signUpForTheAuthenticallyUs')}</p>
-        <TextLink hash="newsletter" to={routePaths.resources}>{t('newsletter.homeLink')}</TextLink>
+        <TextLink hash="newsletter" to={routePaths.resources}>
+          {t('newsletter.homeLink')}
+        </TextLink>
       </DetailCard>
     </SplitSection>
   );

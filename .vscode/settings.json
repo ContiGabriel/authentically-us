@@ -24,5 +24,24 @@
     "js/ts.experimental.useTsgo": true,
     "js/ts.tsdk.path": "./node_modules/@typescript/native",
     "jest.runMode": "on-demand",
-    "sqlite.databaseExtensions": ["local"]
+    "sqlite.databaseExtensions": [
+        "local"
+    ],
+    "sqltools.connections": [
+        {
+            "mysqlOptions": {
+                "authProtocol": "default",
+                "enableSsl": "Disabled"
+            },
+            "ssh": "Disabled",
+            "previewLimit": 50,
+            "server": "localhost",
+            "port": 3306,
+            "driver": "MySQL",
+            "database": "authentically_us",
+            "username": "au_app",
+            "password": "R!0nQJZV><npyxXX&yb7",
+            "name": "AU"
+        }
+    ]
 }

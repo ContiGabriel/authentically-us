@@ -168,6 +168,29 @@ const navLinkStyle = {
 } as const;
 
 export const NavLink = styled(Link)(navLinkStyle);
+
+export const BookingNavLink = styled(Link, {
+  shouldForwardProp: prop => prop !== 'mobile',
+})<{ mobile?: boolean }>(({ mobile }) => ({
+  '@media (max-width: 1280px)': {
+    display: mobile ? 'inline-flex' : 'none',
+    marginBlockEnd: '.4rem',
+  },
+  '&:hover': { backgroundColor: brand.teal, color: '#fff' },
+  alignItems: 'center',
+  backgroundColor: brand.action,
+  borderRadius: '.75rem',
+  color: '#fff',
+  display: mobile ? 'none' : 'inline-flex',
+  flexShrink: 0,
+  fontSize: '.9rem',
+  fontWeight: 700,
+  justifyContent: 'center',
+  minHeight: '2.75rem',
+  paddingInline: '.95rem',
+  textDecoration: 'none',
+  whiteSpace: 'nowrap',
+}));
 export const NavTrigger = styled(ButtonBase)(navLinkStyle);
 
 export const Dropdown = styled('div')({

@@ -15,7 +15,6 @@ import { Trans, useTranslation } from 'react-i18next';
 
 export const ContactForm = () => {
   const { t } = useTranslation();
-
   const submissionRef = useRef<{ content: string; id: string } | null>(null);
   const sendContact = useSendContactMutation();
   const busy = sendContact.isPending;
@@ -33,7 +32,10 @@ export const ContactForm = () => {
       const content = JSON.stringify(fields);
       if (submissionRef.current?.content !== content)
         submissionRef.current = { content, id: crypto.randomUUID() };
-      await sendContact.mutateAsync({ ...fields, id: submissionRef.current.id });
+      await sendContact.mutateAsync({
+        ...fields,
+        id: submissionRef.current.id,
+      });
       form.reset();
       submissionRef.current = null;
       setSent(true);
@@ -41,6 +43,69 @@ export const ContactForm = () => {
       setError(issue instanceof Error ? issue.message : t('contactForm.weCouldnTSendYourMessage'));
     }
   };
+
+  const confirmation = (
+    <Alert role="status" severity="success">
+      {t('contactForm.thankYouYourMessageHasBeen')}
+    </Alert>
+  );
+  const sendButton = (
+    <Button
+      disabled={busy}
+      endIcon={<East />}
+      sx={{ alignSelf: { sm: 'flex-start', xs: 'stretch' }, textTransform: 'none' }}
+      type="submit"
+      variant="contained"
+    >
+      {busy ? t('contactForm.sending') : t('contactForm.sendMessage')}
+    </Button>
+  );
+  const form = (
+    <Stack component="form" onSubmit={submit} spacing={2.25} sx={{ mt: 3 }}>
+      <TextField
+        autoComplete="name"
+        disabled={busy}
+        label={t('contactForm.name')}
+        name="name"
+        placeholder={t('contactForm.nameExample')}
+        required
+        slotProps={{ htmlInput: { maxLength: 100 }, inputLabel: { shrink: true } }}
+      />
+      <TextField
+        autoComplete="email"
+        disabled={busy}
+        label={t('contactForm.emailAddress')}
+        name="email"
+        placeholder={t('contactForm.emailExample')}
+        required
+        slotProps={{ htmlInput: { maxLength: 254 }, inputLabel: { shrink: true } }}
+        type="email"
+      />
+      <TextField
+        disabled={busy}
+        label={t('contactForm.message')}
+        multiline
+        name="message"
+        placeholder={t('contactForm.messageExample')}
+        required
+        rows={5}
+        slotProps={{ htmlInput: { maxLength: 3000 }, inputLabel: { shrink: true } }}
+      />
+      <label hidden>
+        {t('contactForm.website')}
+        <input autoComplete="off" name="website" tabIndex={-1} />
+      </label>
+      <Typography sx={{ color: brand.muted }} variant="body2">
+        <Trans
+          components={{ privacy: <Link to={routePaths.privacy} /> }}
+          i18nKey="contactForm.privacyNotice"
+        />
+      </Typography>
+      {sendButton}
+      {sent && confirmation}
+      {error && <Alert severity="error">{translateError(t, error)}</Alert>}
+    </Stack>
+  );
 
   return (
     <Paper
@@ -63,62 +128,7 @@ export const ContactForm = () => {
         {t('contactForm.sendAMessage')}
       </Typography>
       <Typography sx={{ color: brand.muted }}>{t('contactForm.tellUsHowWeCanHelp')}</Typography>
-      <Stack component="form" onSubmit={submit} spacing={2.25} sx={{ mt: 3 }}>
-        <TextField
-          autoComplete="name"
-          disabled={busy}
-          label={t('contactForm.name')}
-          name="name"
-          placeholder={t('contactForm.nameExample')}
-          required
-          slotProps={{ htmlInput: { maxLength: 100 }, inputLabel: { shrink: true } }}
-        />
-        <TextField
-          autoComplete="email"
-          disabled={busy}
-          label={t('contactForm.emailAddress')}
-          name="email"
-          placeholder={t('contactForm.emailExample')}
-          required
-          slotProps={{ htmlInput: { maxLength: 254 }, inputLabel: { shrink: true } }}
-          type="email"
-        />
-        <TextField
-          disabled={busy}
-          label={t('contactForm.message')}
-          multiline
-          name="message"
-          placeholder={t('contactForm.messageExample')}
-          required
-          rows={5}
-          slotProps={{ htmlInput: { maxLength: 3000 }, inputLabel: { shrink: true } }}
-        />
-        <label hidden>
-          {t('contactForm.website')}
-          <input autoComplete="off" name="website" tabIndex={-1} />
-        </label>
-        <Typography sx={{ color: brand.muted }} variant="body2">
-          <Trans
-            components={{ privacy: <Link to={routePaths.privacy} /> }}
-            i18nKey="contactForm.privacyNotice"
-          />
-        </Typography>
-        <Button
-          disabled={busy}
-          endIcon={<East />}
-          sx={{ alignSelf: { sm: 'flex-start', xs: 'stretch' }, textTransform: 'none' }}
-          type="submit"
-          variant="contained"
-        >
-          {busy ? t('contactForm.sending') : t('contactForm.sendMessage')}
-        </Button>
-        {sent && (
-          <Alert role="status" severity="success">
-            {t('contactForm.thankYouYourMessageHasBeen')}
-          </Alert>
-        )}
-        {error && <Alert severity="error">{translateError(t, error)}</Alert>}
-      </Stack>
+      {form}
     </Paper>
   );
 };

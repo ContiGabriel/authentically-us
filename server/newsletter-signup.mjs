@@ -57,7 +57,7 @@ export const newsletterSignup = async (req, res, next) => {
   }
 
   try {
-    storeNewsletterSignup({ email, name });
+    await storeNewsletterSignup({ email, name });
     return reply(200, { ok: true });
   } catch {
     return reply(503, { error: 'We couldn’t save your sign-up. Please try again.' });

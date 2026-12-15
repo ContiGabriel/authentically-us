@@ -1,23 +1,12 @@
-import { accountLifetime, accountToken, setAccountCookie } from './account-cookie.mjs';
+import { accountToken, setAccountCookie } from './account-cookie.mjs';
 import {
   adminCredentialsMatch,
   createAdminSession,
   isAdminSession,
   revokeAdminSession,
 } from './admin-session.mjs';
-import { patientAccountsConfigured } from './patient-access.mjs';
-import {
-  authenticate,
-  createSession,
-  practitionerAccount,
-  revokeSession,
-  sessionPatient,
-  sessionPractitioner,
-} from './patient-accounts.mjs';
-
-let windowStart = 0;
-let attempts = 0;
-
+import { clearAuthLimit, limitAuthentication, verifyFactor } from './auth-guards.mjs';
+import { transaction } from './database.mjs';
 export const accountSession = async (req, res, next) => {
   if (req.url?.split('?')[0] !== '/api/session') return next();
   res.setHeader('Cache-Control', 'no-store');
@@ -28,14 +17,7 @@ export const accountSession = async (req, res, next) => {
 
   try {
     if (req.method === 'GET') {
-      const role = isAdminSession(token)
-        ? 'admin'
-        : sessionPractitioner(token)
-          ? 'practitioner'
-          : patientAccountsConfigured() && sessionPatient(token)
-            ? 'patient'
-            : null;
-      return reply(200, { role });
+      return reply(200, { role: isAdminSession(token) ? 'admin' : null });
     }
     if (req.method !== 'POST') return reply(405, { error: 'Method not allowed.' });
     if (!/^https:\/\//.test(origin) && !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) {
@@ -58,7 +40,6 @@ export const accountSession = async (req, res, next) => {
 
     if (input?.action === 'logout') {
       if (isAdminSession(token)) revokeAdminSession(token);
-      else revokeSession(token);
       setAccountCookie(res, '', origin);
       return reply(200, { role: null });
     }
@@ -69,30 +50,25 @@ export const accountSession = async (req, res, next) => {
     ) {
       return reply(400, { error: 'Enter your email and password.' });
     }
-    const now = Date.now();
-    if (now - windowStart >= 60_000) {
-      windowStart = now;
-      attempts = 0;
+    const { identityBucket, retryAfter } = await limitAuthentication(
+      req,
+      'login',
+      input.email.trim().toLowerCase(),
+    );
+    if (retryAfter) {
+      res.setHeader('Retry-After', retryAfter);
+      return reply(429, { error: 'Too many sign-in attempts. Please wait and try again.' });
     }
-    if (++attempts > 10)
-      return reply(429, { error: 'Too many sign-in attempts. Try again in a minute.' });
-
-    const admin = adminCredentialsMatch(input.email, input.password);
-    const practitioner = admin ? null : await practitionerAccount(input.email, input.password);
-    const patient =
-      admin || practitioner || !patientAccountsConfigured()
-        ? null
-        : await authenticate(input, null, false);
-    if (!admin && !practitioner && !patient)
-      return reply(401, { error: 'Email or password was not recognised.' });
-
+    const valid =
+      adminCredentialsMatch(input.email, input.password) &&
+      (await transaction(connection => verifyFactor(connection, input.factor)));
+    if (!valid)
+      return reply(401, { error: 'Sign-in failed. Check your details and authenticator code.' });
     if (isAdminSession(token)) revokeAdminSession(token);
-    else revokeSession(token);
-    const nextToken = admin
-      ? createAdminSession()
-      : createSession(practitioner ? `practitioner:${practitioner}` : patient, accountLifetime);
+    const nextToken = createAdminSession();
+    await clearAuthLimit(identityBucket);
     setAccountCookie(res, nextToken, origin);
-    return reply(200, { role: admin ? 'admin' : practitioner ? 'practitioner' : 'patient' });
+    return reply(200, { role: 'admin' });
   } catch {
     return reply(503, { error: 'Account access is unavailable. Please try again.' });
   }
