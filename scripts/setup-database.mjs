@@ -51,6 +51,11 @@ try {
 } catch (error) {
   const detail = error.code || error.message;
   console.error(`Database setup failed (${detail}).`);
+  if (error.code === 'HANDSHAKE_SSL_ERROR') {
+    console.error(
+      'On Railway, use the MySQL private hostname for MYSQL_HOST. Remove MYSQL_TLS and MYSQL_CA_FILE to use the private-network defaults, or configure a trusted MySQL certificate.',
+    );
+  }
   process.exitCode = 1;
 } finally {
   await closeDatabase();
