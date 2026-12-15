@@ -10,13 +10,16 @@ export const database = () => {
   const port = Number(process.env.MYSQL_PORT || 3306);
   const { MYSQL_DATABASE: name, MYSQL_PASSWORD: password, MYSQL_USER: user } = process.env;
   const loopback = ['127.0.0.1', 'localhost', '::1'].includes(host);
+  const railwayPrivate = Boolean(process.env.RAILWAY_ENVIRONMENT_ID) &&
+    /^[a-z0-9-]+\.railway\.internal$/i.test(host);
   const tls = process.env.MYSQL_TLS ?? String(!loopback);
   if (!name || !user || password === undefined || !Number.isInteger(port) || port < 1 || port > 65535 ||
     !['true', 'false'].includes(tls)) {
     throw Object.assign(new Error('MySQL configuration is incomplete or invalid.'), { code: 'MYSQL_CONFIG_MISSING' });
   }
   pool = mysql.createPool({
-    allowPublicKeyRetrieval: loopback && tls === 'false',
+    // Railway encrypts transport between services on its isolated private network.
+    allowPublicKeyRetrieval: tls === 'false' && (loopback || railwayPrivate),
     charset: 'utf8mb4',
     connectionLimit: 5,
     connectTimeout: 5000,
