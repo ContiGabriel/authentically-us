@@ -1,4 +1,5 @@
 import { ContactDetails } from '../../pages/DetailPages';
+import { useChangeSessionMutation, useSessionQuery } from '../../queries/accountQueries';
 import { routePaths } from '../../routes/routePaths';
 import routes from '../../routes/site-routes.json';
 import { consultationLink, review } from '../../site';
@@ -6,6 +7,8 @@ import { brand } from '../../theme/tokens';
 import { Action } from '../Action';
 import { Brand } from './Brand';
 import {
+  AccountDropdown,
+  AccountTrigger,
   BookingNavLink,
   Dropdown,
   HeaderFrame,
@@ -18,6 +21,8 @@ import {
 } from './Navigation';
 import Close from '@mui/icons-material/Close';
 import ExpandMore from '@mui/icons-material/ExpandMore';
+import HomeWorkOutlined from '@mui/icons-material/HomeWorkOutlined';
+import LogoutOutlined from '@mui/icons-material/LogoutOutlined';
 import Menu from '@mui/icons-material/Menu';
 import Box from '@mui/material/Box';
 import { styled } from '@mui/material/styles';
@@ -69,6 +74,8 @@ const SkipLink = styled('a')({
 
 const Header = ({ path }: { path: string }) => {
   const { t } = useTranslation();
+  const { data: session } = useSessionQuery();
+  const signOut = useChangeSessionMutation();
   const headerRef = useRef<HTMLElement>(null);
 
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -100,16 +107,12 @@ const Header = ({ path }: { path: string }) => {
   }, [dropdown, mobileOpen]);
 
   const bookingLink = (mobile = false) => (
-    <BookingNavLink
-      mobile={mobile}
-      onClick={closeNav}
-      to={routePaths.clientPortal}
-    >
+    <BookingNavLink mobile={mobile} onClick={closeNav} to={routePaths.clientPortal}>
       {t('siteLayout.bookAFreeConsultation')}
     </BookingNavLink>
   );
 
-  const navGroup = (name: string, links: [string, string][]) => (
+  const navGroup = (name: string, label: string, links: [string, string][]) => (
     <NavGroup>
       <NavTrigger
         aria-controls={`${name}-links`}
@@ -117,8 +120,7 @@ const Header = ({ path }: { path: string }) => {
         onClick={() => setDropdown(dropdown === name ? null : name)}
         type="button"
       >
-        {name === 'about' ? t('siteLayout.about') : t('siteLayout.ourSupport')}{' '}
-        <ExpandMore aria-hidden="true" sx={{ fontSize: 15 }} />
+        {label} <ExpandMore aria-hidden="true" sx={{ fontSize: 15 }} />
       </NavTrigger>
       <Dropdown hidden={dropdown !== name} id={`${name}-links`}>
         {links.map(([label, href]) => {
@@ -179,11 +181,11 @@ const Header = ({ path }: { path: string }) => {
           >
             {t('siteLayout.home')}
           </NavLink>
-          {navGroup('about', [
+          {navGroup('about', t('siteLayout.about'), [
             [t('siteLayout.whoWeAre'), routePaths.whoWeAre],
             [t('siteLayout.meetTheFounders'), `${routePaths.whoWeAre}#founders`],
           ])}
-          {navGroup('support', [
+          {navGroup('support', t('siteLayout.ourSupport'), [
             [t('siteLayout.exploreOurSupport'), routePaths.whatWeDo],
             [t('siteLayout.therapy'), routePaths.therapy],
             [t('siteLayout.practicalSupport'), `${routePaths.whatWeDo}#practical`],
@@ -204,7 +206,43 @@ const Header = ({ path }: { path: string }) => {
           >
             {t('siteLayout.contact')}
           </NavLink>
-          {bookingLink()}
+          {session?.role && bookingLink()}
+          {session?.role ? (
+            <NavGroup>
+              <AccountTrigger
+                aria-controls="account-links"
+                aria-expanded={dropdown === 'account'}
+                aria-label={t('siteLayout.myAccount')}
+                onClick={() => setDropdown(dropdown === 'account' ? null : 'account')}
+                type="button"
+              >
+                {session.initials || (session.role === 'admin' ? 'A' : 'P')}
+              </AccountTrigger>
+              <AccountDropdown hidden={dropdown !== 'account'} id="account-links">
+                <Link
+                  onClick={closeNav}
+                  to={session.role === 'admin' ? routePaths.admin : routePaths.practitioner}
+                >
+                  <HomeWorkOutlined aria-hidden fontSize="small" />
+                  {t(session.role === 'admin' ? 'routes.staffPortal' : 'practitionerPortal.title')}
+                </Link>
+                <button
+                  disabled={signOut.isPending}
+                  onClick={() => signOut.mutate({ action: 'logout' }, { onSuccess: closeNav })}
+                  type="button"
+                >
+                  <LogoutOutlined aria-hidden fontSize="small" />
+                  {t('siteLayout.signOut')}
+                </button>
+                {signOut.error && <div role="alert">{signOut.error.message}</div>}
+              </AccountDropdown>
+            </NavGroup>
+          ) : (
+            <NavLink onClick={closeNav} to={routePaths.signIn}>
+              {t('account.signIn')}
+            </NavLink>
+          )}
+          {!session?.role && bookingLink()}
         </PrimaryNav>
       </HeaderFrame>
     </HeaderSurface>
@@ -266,6 +304,11 @@ export const SiteLayout = () => {
 
   const location = useRouterState({ select: state => state.location });
   const path = location.pathname.replace(/\/$/, '') || routePaths.home;
+  const portal =
+    path === routePaths.admin ||
+    path === routePaths.adminPlacementHours ||
+    path === routePaths.practitioner ||
+    path.startsWith(routePaths.practitioner + '/');
 
   useEffect(() => {
     const title =
@@ -286,13 +329,21 @@ export const SiteLayout = () => {
   }, [path, location.hash, t]);
 
   return (
-    <>
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
       <SkipLink href="#main-content">{t('siteLayout.skipToContent')}</SkipLink>
       <Header path={path} />
-      <main id="main-content" tabIndex={-1}>
+      <Box
+        component="main"
+        id="main-content"
+        sx={{
+          flex: '1 0 auto',
+          ...(path === routePaths.signIn && { display: 'grid', placeItems: 'center' }),
+        }}
+        tabIndex={-1}
+      >
         <Outlet />
-      </main>
-      <LayoutFooter />
-    </>
+      </Box>
+      {!portal && <LayoutFooter />}
+    </Box>
   );
 };

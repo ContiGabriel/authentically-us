@@ -71,6 +71,7 @@
     "home": "Home",
     "leaveAGoogleReview": "Leave a Google review",
     "mainNavigation": "Main navigation",
+    "myAccount": "My account",
     "meetTheFounders": "Meet the founders",
     "mentalHealthNeurodiversitySupport": "Mental health & neurodiversity support",
     "menu": "Menu",
@@ -91,7 +92,6 @@
     "workplaceWellbeing": "Workplace wellbeing"
   },
   "account": {
-    "adminSignIn": "Admin sign-in",
     "authenticatorCode": "Authenticator code",
     "checkingYourSession": "Checking your session…",
     "email": "Email",
@@ -301,6 +301,14 @@
     "youCanRequestAccessCorrectionsOr": "You can request access, corrections or deletion, and can withdraw consent. Legal and professional obligations may require the team to retain some information. The published policy states that making an appointment indicates agreement with that policy.",
     "yourChoices": "Your choices",
     "yourGpHasClinicalResponsibilityFor": "Your GP has clinical responsibility for your health. Your therapist may contact them if concerned about the risk of harm to you or someone else, and will tell you first where possible. Professional supervision may involve discussion of anonymised material. A therapist may also have to share information by law, including in some cases involving safeguarding, trafficking, money laundering or terrorism."
+  },
+  "practitionerPortal": {
+    "approvePlacementHours": "Approve placement hours",
+    "placementHours": "Placement hours",
+    "practitioners": "Practitioners",
+    "supervision": "Supervision",
+    "title": "Practitioner portal",
+    "workHours": "Work hours"
   },
   "staffPortal": {
     "inboxAndRequests": "Inbox & requests",

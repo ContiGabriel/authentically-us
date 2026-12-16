@@ -1,11 +1,13 @@
 import { translateError } from '../i18n/translateError';
 import { StaffPortal } from '../pages/StaffPortal';
 import { useChangeSessionMutation, useSessionQuery } from '../queries/accountQueries';
+import { routePaths } from '../routes/routePaths';
 import { accountAlertSx, accountCardSx, accountPageSx } from '../theme/accountStyles';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
+import { Navigate } from '@tanstack/react-router';
 import { type SubmitEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -16,21 +18,15 @@ export const SignIn = () => {
   const [error, setError] = useState('');
   const busy = changeSession.isPending;
 
-  const handleSession = async (
-    action: 'login' | 'logout',
-    fields?: Record<string, FormDataEntryValue>,
-  ) => {
+  const submit = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
     setError('');
     try {
-      await changeSession.mutateAsync({ action, fields });
+      await changeSession.mutateAsync({ action: 'login', fields });
     } catch (issue) {
       setError(issue instanceof Error ? issue.message : t('account.pleaseTryAgain'));
     }
-  };
-
-  const submit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    void handleSession('login', Object.fromEntries(new FormData(event.currentTarget)));
   };
 
   const alert = error && (
@@ -39,32 +35,23 @@ export const SignIn = () => {
     </Box>
   );
 
-  if (session.data?.role === 'admin')
+  if (session.data?.role)
     return (
-      <>
-        <Box
-          sx={{
-            display: 'flex',
-            justifyContent: 'flex-end',
-            maxWidth: '77rem',
-            mx: 'auto',
-            pt: 2,
-            px: 3,
-          }}
-        >
-          <Button disabled={busy} onClick={() => void handleSession('logout')}>
-            {t(busy ? 'siteLayout.signingOut' : 'siteLayout.signOut')}
-          </Button>
-          {alert}
-        </Box>
-        <StaffPortal />
-      </>
+      <Navigate
+        replace
+        to={session.data.role === 'admin' ? routePaths.admin : routePaths.practitioner}
+      />
     );
 
   return (
-    <Box component="section" sx={{ ...accountPageSx, display: 'grid', justifyItems: 'center' }}>
+    <Box
+      component="section"
+      sx={{ ...accountPageSx, display: 'grid', justifyItems: 'center', width: '100%' }}
+    >
       <Box sx={{ ...accountCardSx, width: 'min(100%, 29rem)' }}>
-        <h1>{t('account.adminSignIn')}</h1>
+        <Box component="h1" sx={{ textAlign: 'center' }}>
+          {t('account.signIn')}
+        </Box>
         {session.isPending ? (
           <p role="status">{t('account.checkingYourSession')}</p>
         ) : (
@@ -98,5 +85,21 @@ export const SignIn = () => {
         )}
       </Box>
     </Box>
+  );
+};
+
+export const AdminPortal = ({ placement = false }: { placement?: boolean }) => {
+  const { t } = useTranslation();
+  const session = useSessionQuery();
+  const changeSession = useChangeSessionMutation();
+  if (session.isPending) return <p role="status">{t('account.checkingYourSession')}</p>;
+  if (session.data?.role !== 'admin') return <Navigate replace to={routePaths.signIn} />;
+  return (
+    <StaffPortal
+      placement={placement}
+      onSignOut={() => changeSession.mutate({ action: 'logout' })}
+      signOutError={changeSession.error?.message ?? ''}
+      signingOut={changeSession.isPending}
+    />
   );
 };

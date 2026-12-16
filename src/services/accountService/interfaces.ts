@@ -2,5 +2,5 @@ export type AccountChange = {
   action: 'login' | 'logout';
   fields?: Record<string, FormDataEntryValue>;
 };
-export type Role = 'admin';
-export type Session = { role: null | Role };
+export type Role = 'admin' | 'practitioner' | 'student';
+export type Session = { initials?: string; role: null | Role };

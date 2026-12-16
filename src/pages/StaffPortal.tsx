@@ -1,3 +1,4 @@
+import { PlacementReview, usePlacementOverview } from '../components/PlacementReview';
 import { translateError } from '../i18n/translateError';
 import { useStaffActionMutation, useStaffDashboardQuery } from '../queries/staffQueries';
 import { PortalPage } from '../theme/bookingStyles';
@@ -38,7 +39,17 @@ const Records = styled(PreviewRecords)({
   '& li > div > span, & li time': { color: brand.muted, fontSize: '.875rem' },
 });
 
-export const StaffPortal = () => {
+export const StaffPortal = ({
+  onSignOut,
+  placement = false,
+  signingOut,
+  signOutError,
+}: {
+  onSignOut: () => void;
+  placement?: boolean;
+  signingOut: boolean;
+  signOutError: string;
+}) => {
   const { i18n, t } = useTranslation();
   const date = new Intl.DateTimeFormat(i18n.language, {
     dateStyle: 'medium',
@@ -49,8 +60,11 @@ export const StaffPortal = () => {
 
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
-  const [section, setSection] = useState(0);
+  const [selectedSection, setSelectedSection] = useState(placement ? 3 : 0);
   const dashboardQuery = useStaffDashboardQuery();
+  const placements = usePlacementOverview();
+  const hasStudents = Boolean(placements.data?.students.length);
+  const section = selectedSection === 3 && !hasStudents ? 0 : selectedSection;
   const dashboard = dashboardQuery.isError ? undefined : dashboardQuery.data;
   const staffAction = useStaffActionMutation();
   const busy = staffAction.isPending;
@@ -90,19 +104,29 @@ export const StaffPortal = () => {
         }}
       >
         <h1 id="staff-title">{t('staffPortal.staffPortal')}</h1>
-        {dashboard?.cliniko && (
-          <Button
-            component="a"
-            endIcon={<OpenInNewOutlined />}
-            href={dashboard.cliniko}
-            rel="noopener noreferrer"
-            target="_blank"
-            variant="outlined"
-          >
-            {t('staffPortal.openCliniko')}
+        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
+          {dashboard?.cliniko && (
+            <Button
+              component="a"
+              endIcon={<OpenInNewOutlined />}
+              href={dashboard.cliniko}
+              rel="noopener noreferrer"
+              target="_blank"
+              variant="outlined"
+            >
+              {t('staffPortal.openCliniko')}
+            </Button>
+          )}
+          <Button disabled={signingOut} onClick={onSignOut}>
+            {t(signingOut ? 'siteLayout.signingOut' : 'siteLayout.signOut')}
           </Button>
-        )}
+        </Stack>
       </Stack>
+      {signOutError && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {translateError(t, signOutError)}
+        </Alert>
+      )}
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {translateError(t, error)}
@@ -120,7 +144,7 @@ export const StaffPortal = () => {
           <Tabs
             aria-label={t('staffPortal.staffPortal')}
             onChange={(_, value: number) => {
-              setSection(value);
+              setSelectedSection(value);
 
               setActionError('');
               setNotice('');
@@ -145,6 +169,18 @@ export const StaffPortal = () => {
               id="staff-tab-newsletter"
               label={t('staffPortal.newsletterTab')}
             />
+            <Tab
+              aria-controls="staff-panel-practitioners"
+              id="staff-tab-practitioners"
+              label={t('practitionerPortal.practitioners')}
+            />
+            {hasStudents && (
+              <Tab
+                aria-controls="staff-panel-placements"
+                id="staff-tab-placements"
+                label={t('practitionerPortal.approvePlacementHours')}
+              />
+            )}
           </Tabs>
           <Stack
             aria-labelledby="staff-tab-work"
@@ -368,8 +404,23 @@ export const StaffPortal = () => {
               </Stack>
             </PortalCard>
           </Stack>
+          {section === 2 && (
+            <Box
+              aria-labelledby="staff-tab-practitioners"
+              id="staff-panel-practitioners"
+              role="tabpanel"
+            >
+              <PractitionerManagement />
+            </Box>
+          )}
+          {section === 3 && (
+            <Box aria-labelledby="staff-tab-placements" id="staff-panel-placements" role="tabpanel">
+              <PlacementReview canRemoveApproval />
+            </Box>
+          )}
         </>
       )}
     </PortalPage>
   );
 };
+import { PractitionerManagement } from '../components/PractitionerManagement';

@@ -3,6 +3,7 @@ import { bookingConfig } from './booking-config.mjs';
 import { contactForm } from './contact-form.mjs';
 import { customBooking } from './custom-booking.mjs';
 import { newsletterSignup } from './newsletter-signup.mjs';
+import { practitionerAccess } from './practitioner-access.mjs';
 import { staffAccess } from './staff-access.mjs';
 import { guestWaitlist } from './waitlist.mjs';
 import { readFile } from 'node:fs/promises';
@@ -49,6 +50,7 @@ const handlers = [
   bookingConfig,
   customBooking,
   guestWaitlist,
+  practitionerAccess,
   staffAccess,
 ];
 createServer((req, res) => {

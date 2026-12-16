@@ -1,5 +1,12 @@
 import './environment.mjs';
 
+export const practitionerFullName = row =>
+  [row.first_name, row.last_name]
+    .filter(name => typeof name === 'string' && name.trim())
+    .map(name => name.trim())
+    .join(' ')
+    .slice(0, 220);
+
 export const clinikoRequest = async (path, { body, method = 'GET', query = '' } = {}) => {
   const key = process.env.CLINIKO_API_KEY?.trim();
   if (!key) throw Object.assign(new Error('Missing Cliniko key'), { code: 'CLINIKO_KEY_MISSING' });

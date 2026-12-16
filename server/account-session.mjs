@@ -5,19 +5,58 @@ import {
   isAdminSession,
   revokeAdminSession,
 } from './admin-session.mjs';
-import { clearAuthLimit, limitAuthentication, verifyFactor } from './auth-guards.mjs';
+import {
+  clearAuthLimit,
+  isDirectLocalRequest,
+  limitAuthentication,
+  verifyFactor,
+} from './auth-guards.mjs';
 import { transaction } from './database.mjs';
+import {
+  practitionerSession,
+  resolvePractitionerName,
+  revokePractitionerSession,
+  signInPractitioner,
+} from './practitioner-store.mjs';
+
+const initials = value => {
+  const names = value?.trim().split(/\s+/).filter(Boolean) ?? [];
+  const first = Array.from(names[0] ?? '')[0] ?? '';
+  const last = names.length > 1 ? Array.from(names.at(-1))[0] : '';
+  return (first + last).toUpperCase();
+};
+
+const adminInitials = () =>
+  initials(process.env.STAFF_PORTAL_NAME) ||
+  initials(process.env.STAFF_PORTAL_EMAIL?.split('@')[0].replace(/[._-]+/g, ' ')) ||
+  'A';
 export const accountSession = async (req, res, next) => {
   if (req.url?.split('?')[0] !== '/api/session') return next();
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Content-Type', 'application/json');
   const reply = (status, body) => res.writeHead(status).end(JSON.stringify(body));
   const token = accountToken(req);
+  const practitionerToken = accountToken(req, true);
   const origin = process.env.PATIENT_PORTAL_ORIGIN || '';
+  const local = isDirectLocalRequest(req);
+  const clearSessions = async () => {
+    await revokePractitionerSession(practitionerToken);
+    if (token) revokeAdminSession(token);
+  };
 
   try {
     if (req.method === 'GET') {
-      return reply(200, { role: isAdminSession(token) ? 'admin' : null });
+      if (isAdminSession(token)) return reply(200, { initials: adminInitials(), role: 'admin' });
+      const account = await practitionerSession(practitionerToken, local);
+      return reply(
+        200,
+        account
+          ? {
+              initials: initials(await resolvePractitionerName(account)) || 'P',
+              role: account.role,
+            }
+          : { role: null },
+      );
     }
     if (req.method !== 'POST') return reply(405, { error: 'Method not allowed.' });
     if (!/^https:\/\//.test(origin) && !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) {
@@ -39,14 +78,16 @@ export const accountSession = async (req, res, next) => {
     }
 
     if (input?.action === 'logout') {
-      if (isAdminSession(token)) revokeAdminSession(token);
+      await clearSessions();
       setAccountCookie(res, '', origin);
+      setAccountCookie(res, '', origin, true);
       return reply(200, { role: null });
     }
     if (
       input?.action !== 'login' ||
       typeof input.email !== 'string' ||
-      typeof input.password !== 'string'
+      typeof input.password !== 'string' ||
+      input.email.length > 254
     ) {
       return reply(400, { error: 'Enter your email and password.' });
     }
@@ -59,16 +100,30 @@ export const accountSession = async (req, res, next) => {
       res.setHeader('Retry-After', retryAfter);
       return reply(429, { error: 'Too many sign-in attempts. Please wait and try again.' });
     }
-    const valid =
-      adminCredentialsMatch(input.email, input.password) &&
-      (await transaction(connection => verifyFactor(connection, input.factor)));
-    if (!valid)
+    const admin = adminCredentialsMatch(input.email, input.password);
+    const validAdmin =
+      admin && (await transaction(connection => verifyFactor(connection, input.factor)));
+    const practitioner =
+      admin || input.password.length > 128
+        ? null
+        : await signInPractitioner({
+            email: input.email.trim().toLowerCase(),
+            factor: input.factor,
+            local,
+            password: input.password,
+          });
+    if (!validAdmin && !practitioner)
       return reply(401, { error: 'Sign-in failed. Check your details and authenticator code.' });
-    if (isAdminSession(token)) revokeAdminSession(token);
-    const nextToken = createAdminSession();
     await clearAuthLimit(identityBucket);
-    setAccountCookie(res, nextToken, origin);
-    return reply(200, { role: 'admin' });
+    await clearSessions();
+    setAccountCookie(res, validAdmin ? createAdminSession() : '', origin);
+    setAccountCookie(res, practitioner?.token ?? '', origin, true, local);
+    return reply(200, {
+      initials: practitioner
+        ? initials(await resolvePractitionerName(practitioner)) || 'P'
+        : adminInitials(),
+      role: practitioner?.role ?? 'admin',
+    });
   } catch {
     return reply(503, { error: 'Account access is unavailable. Please try again.' });
   }
