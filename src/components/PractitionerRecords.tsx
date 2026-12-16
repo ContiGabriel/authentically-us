@@ -351,13 +351,15 @@ export const useSupervisionRecords = (accountId?: string) => {
   return { needsAttention, now, queryKey, schedule };
 };
 
+type SupervisionTab = 'upcoming' | 'confirmed' | 'attention';
+
 export const PractitionerSupervision = ({
   records,
 }: {
   records: ReturnType<typeof useSupervisionRecords>;
 }) => {
   const [repeat, setRepeat] = useState('once');
-  const [recordTab, setRecordTab] = useState<'upcoming' | 'past'>('upcoming');
+  const [selectedTab, setSelectedTab] = useState<SupervisionTab>('upcoming');
   const [scheduling, setScheduling] = useState(false);
   const [start, setStart] = useState<Dayjs | null>(null);
   const [end, setEnd] = useState<Dayjs | null>(null);
@@ -379,15 +381,17 @@ export const PractitionerSupervision = ({
   );
   const rows = schedule.data?.rows ?? [];
   const attentionCount = rows.filter(needsAttention).length;
+  const recordTab = selectedTab === 'attention' && !attentionCount ? 'confirmed' : selectedTab;
   const visibleRows = rows
-    .filter(row =>
-      recordTab === 'past' ? row.starts < now : row.starts >= now && row.id !== next?.id,
-    )
+    .filter(row => {
+      if (recordTab === 'confirmed') return Boolean(row.attendedAt);
+      if (recordTab === 'attention') return needsAttention(row);
+      return !row.attendedAt && row.starts >= now && row.id !== next?.id;
+    })
     .sort((first, second) =>
-      recordTab === 'past'
-        ? Number(needsAttention(second)) - Number(needsAttention(first)) ||
-          second.starts.localeCompare(first.starts)
-        : first.starts.localeCompare(second.starts),
+      recordTab === 'upcoming'
+        ? first.starts.localeCompare(second.starts)
+        : second.starts.localeCompare(first.starts),
     );
   return (
     <Stack spacing={3}>
@@ -599,12 +603,14 @@ export const PractitionerSupervision = ({
       </Typography>
       <Tabs
         aria-label="Supervision record"
-        onChange={(_, value: 'upcoming' | 'past') => setRecordTab(value)}
+        onChange={(_, value: SupervisionTab) => setSelectedTab(value)}
+        scrollButtons="auto"
         sx={{
           '& .MuiTab-root': { textTransform: 'none' },
           borderBottom: `1px solid ${brand.border}`,
         }}
         value={recordTab}
+        variant="scrollable"
       >
         <Tab
           aria-controls="supervision-panel-upcoming"
@@ -613,23 +619,29 @@ export const PractitionerSupervision = ({
           value="upcoming"
         />
         <Tab
-          aria-controls="supervision-panel-past"
-          id="supervision-tab-past"
-          label={
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <span>Past</span>
-              {attentionCount > 0 && (
+          aria-controls="supervision-panel-confirmed"
+          id="supervision-tab-confirmed"
+          label="Confirmed"
+          value="confirmed"
+        />
+        {attentionCount > 0 && (
+          <Tab
+            aria-controls="supervision-panel-attention"
+            id="supervision-tab-attention"
+            label={
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                <span>Needs confirmation</span>
                 <Chip
                   aria-label={attentionCount + ' awaiting confirmation'}
                   color="warning"
                   label={attentionCount}
                   size="small"
                 />
-              )}
-            </Stack>
-          }
-          value="past"
-        />
+              </Stack>
+            }
+            value="attention"
+          />
+        )}
       </Tabs>
       <Box
         aria-labelledby={`supervision-tab-${recordTab}`}
@@ -638,8 +650,8 @@ export const PractitionerSupervision = ({
       >
         {schedule.data && visibleRows.length === 0 && (
           <Typography color="text.secondary">
-            {recordTab === 'past'
-              ? 'No past appointments.'
+            {recordTab === 'confirmed'
+              ? 'No confirmed appointments.'
               : next
                 ? 'No other upcoming appointments.'
                 : 'No upcoming appointments.'}
