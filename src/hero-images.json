@@ -1,0 +1,20 @@
+{
+  "sizes": "(max-width: 660px) min(100vw, 560px), (max-width: 1280px) 53vw, min(56.4vw, 866px)",
+  "photos": [
+    {
+      "alt": "home.heroCounsellingAlt",
+      "src": "/images/hero-counselling-800.jpg",
+      "srcSet": "/images/hero-counselling-480.jpg 480w, /images/hero-counselling-800.jpg 800w, /images/hero-counselling-1040.jpg 1040w, /images/hero-counselling.jpg 1320w"
+    },
+    {
+      "alt": "home.heroPracticalSupportAlt",
+      "src": "/images/hero-practical-support-800.jpg",
+      "srcSet": "/images/hero-practical-support-480.jpg 480w, /images/hero-practical-support-800.jpg 800w, /images/hero-practical-support-1040.jpg 1040w, /images/hero-practical-support.jpg 1320w"
+    },
+    {
+      "alt": "home.heroCommunityAlt",
+      "src": "/images/hero-community-800.jpg",
+      "srcSet": "/images/hero-community-480.jpg 480w, /images/hero-community-800.jpg 800w, /images/hero-community-1040.jpg 1040w, /images/hero-community.jpg 1320w"
+    }
+  ]
+}

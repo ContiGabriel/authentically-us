@@ -7,6 +7,10 @@ const routes = JSON.parse(
 const translations = JSON.parse(
   await readFile(new URL('../src/i18n/en-GB.json', import.meta.url), 'utf8'),
 );
+const { photos, sizes } = JSON.parse(
+  await readFile(new URL('../src/hero-images.json', import.meta.url), 'utf8'),
+);
+const hero = photos[0];
 
 const escapeHtml = text =>
   text
@@ -32,7 +36,7 @@ for (const [path, titleKey] of Object.entries(routes)) {
       : '';
   const heroPreload =
     path === '/'
-      ? '\n    <link rel="preload" as="image" href="/images/hero-counselling.jpg" fetchpriority="high">'
+      ? `\n    <link rel="preload" as="image" href="${escapeHtml(hero.src)}" imagesrcset="${escapeHtml(hero.srcSet)}" imagesizes="${escapeHtml(sizes)}" fetchpriority="high">`
       : '';
   await mkdir(directory, { recursive: true });
   const html = entry
