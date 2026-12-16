@@ -30,9 +30,13 @@ for (const [path, titleKey] of Object.entries(routes)) {
     path.startsWith('/practitioner/')
       ? '<meta name="robots" content="noindex" />'
       : '';
+  const heroPreload =
+    path === '/'
+      ? '\n    <link rel="preload" as="image" href="/images/hero-counselling.jpg" fetchpriority="high">'
+      : '';
   await mkdir(directory, { recursive: true });
   const html = entry
-    .replace(/<title>[^<]*<\/title>/, () => head + robots)
+    .replace(/<title>[^<]*<\/title>/, () => head + robots + heroPreload)
     .replace(
       /(<meta name="description" content=")[^"]*/,
       (_, prefix) => prefix + escapeHtml(translations.siteLayout.description),
