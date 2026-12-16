@@ -123,9 +123,13 @@ export const HeroArt = styled('div')({
   right: 0,
   width: '56.4%',
   '& svg': { width: '100%', aspectRatio: '866 / 700' },
-  '& > svg image': {
+  '& > svg img': {
+    display: 'block',
+    height: '100%',
+    objectFit: 'cover',
     opacity: 0,
     transition: 'opacity .85s ease',
+    width: '100%',
     '&[data-visible="true"]': { opacity: 1 },
     '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
   },

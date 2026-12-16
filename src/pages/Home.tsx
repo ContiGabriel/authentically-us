@@ -90,14 +90,15 @@ const Hero = () => {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [photo, setPhoto] = useState(0);
   const [hovered, setHovered] = useState(false);
+  const [firstPhotoReady, setFirstPhotoReady] = useState(false);
 
   useEffect(() => {
-    if (reducedMotion || hovered) return;
+    if (reducedMotion || hovered || !firstPhotoReady) return;
     const timer = window.setInterval(() => {
       if (!document.hidden) setPhoto(current => (current + 1) % heroPhotos.length);
     }, 12_000);
     return () => window.clearInterval(timer);
-  }, [hovered, reducedMotion]);
+  }, [firstPhotoReady, hovered, reducedMotion]);
 
   return (
     <HeroSection aria-labelledby="hero-title">
@@ -127,7 +128,11 @@ const Hero = () => {
         </HeroActions>
       </HeroCopy>
       <HeroArt onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
-        <svg aria-label={t(heroPhotos[photo].alt)} role="img" viewBox="0 0 866 700">
+        <svg
+          aria-label={t(heroPhotos[reducedMotion ? 0 : photo].alt)}
+          role="img"
+          viewBox="0 0 866 700"
+        >
           <defs>
             <clipPath id="hero-crop">
               <path d="M530 0H866V510C702 573 570 620 375 620H276C108 620 23 556 10 422C27 267 169 117 334 111C417 109 473 64 530 0Z" />
@@ -141,17 +146,24 @@ const Hero = () => {
             d="M250 0H548L426 244L10 422C-9 360 4 312 24 234C52 91 135 0 250 0Z"
             fill="url(#hero-leaf)"
           />
-          {heroPhotos.map(({ path }, index) => (
-            <image
-              clipPath="url(#hero-crop)"
-              data-visible={index === photo}
-              height="620"
-              href={path}
-              key={path}
-              preserveAspectRatio="xMidYMid slice"
-              width="866"
-            />
-          ))}
+          {heroPhotos.map(({ path }, index) => {
+            const first = index === 0;
+            if (!first && (!firstPhotoReady || reducedMotion)) return null;
+            return (
+              <foreignObject clipPath="url(#hero-crop)" height="620" key={path} width="866">
+                <img
+                  alt=""
+                  data-visible={index === photo || (first && reducedMotion)}
+                  fetchPriority={first ? 'high' : 'low'}
+                  height="620"
+                  onError={first ? () => setFirstPhotoReady(true) : undefined}
+                  onLoad={first ? () => setFirstPhotoReady(true) : undefined}
+                  src={path}
+                  width="866"
+                />
+              </foreignObject>
+            );
+          })}
           <path d="M866 442V700C743 634 588 613 444 617C635 598 742 491 866 442Z" fill="#9bbdd7" />
         </svg>
       </HeroArt>

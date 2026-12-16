@@ -33,7 +33,16 @@ const serve = async (req, res) => {
   if (!type) return res.writeHead(404).end();
   try {
     const body = await readFile(new URL('.' + file, dist));
-    res.writeHead(200, { 'Content-Length': body.length, 'Content-Type': type });
+    const cacheControl = file.endsWith('.html')
+      ? 'no-cache'
+      : /^\/assets\/[^/]+-[\w-]{8}\.[\w]+$/.test(file)
+        ? 'public, max-age=31536000, immutable'
+        : 'public, max-age=604800';
+    res.writeHead(200, {
+      'Cache-Control': cacheControl,
+      'Content-Length': body.length,
+      'Content-Type': type,
+    });
     res.end(req.method === 'GET' ? body : undefined);
   } catch (error) {
     res.writeHead(error.code === 'ENOENT' ? 404 : 500).end();
