@@ -1,5 +1,4 @@
 import { DetailIntro, GuideList } from '../../theme/contentStyles';
-import { Newsletter } from './Newsletter';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import { useTranslation } from 'react-i18next';
 
@@ -42,7 +41,6 @@ export const ResourceHub = () => {
           </li>
         ))}
       </GuideList>
-      <Newsletter />
     </>
   );
 };

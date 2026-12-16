@@ -1,6 +1,5 @@
 import { PlacementReview, usePlacementOverview } from '../components/placement/PlacementReview';
 import { StaffContactInbox } from '../components/staff/StaffContactInbox';
-import { StaffNewsletter } from '../components/staff/StaffNewsletter';
 import { translateError } from '../i18n/translateError';
 import { useStaffActionMutation, useStaffDashboardQuery } from '../queries/staffQueries';
 import { PortalPage } from '../theme/bookingStyles';
@@ -30,11 +29,11 @@ export const StaffPortal = ({
   const { t } = useTranslation();
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
-  const [selectedSection, setSelectedSection] = useState(placement ? 3 : 0);
+  const [selectedSection, setSelectedSection] = useState(placement ? 2 : 0);
   const dashboardQuery = useStaffDashboardQuery();
   const placements = usePlacementOverview();
   const hasStudents = Boolean(placements.data?.students.length);
-  const section = selectedSection === 3 && !hasStudents ? 0 : selectedSection;
+  const section = selectedSection === 2 && !hasStudents ? 0 : selectedSection;
   const dashboard = dashboardQuery.isError ? undefined : dashboardQuery.data;
   const staffAction = useStaffActionMutation();
   const busy = staffAction.isPending;
@@ -133,11 +132,6 @@ export const StaffPortal = ({
               }
             />
             <Tab
-              aria-controls="staff-panel-newsletter"
-              id="staff-tab-newsletter"
-              label={t('staffPortal.newsletterTab')}
-            />
-            <Tab
               aria-controls="staff-panel-practitioners"
               id="staff-tab-practitioners"
               label={t('practitionerPortal.practitioners')}
@@ -164,17 +158,7 @@ export const StaffPortal = ({
               messages={dashboard.messages}
             />
           </Stack>
-          <Stack
-            aria-labelledby="staff-tab-newsletter"
-            id="staff-panel-newsletter"
-            role="tabpanel"
-            spacing={2.5}
-            sx={{ display: section === 1 ? undefined : 'none' }}
-            hidden={section !== 1}
-          >
-            <StaffNewsletter subscriberCount={dashboard.newsletterSubscribers} />
-          </Stack>
-          {section === 2 && (
+          {section === 1 && (
             <Box
               aria-labelledby="staff-tab-practitioners"
               id="staff-panel-practitioners"
@@ -183,7 +167,7 @@ export const StaffPortal = ({
               <PractitionerManagement />
             </Box>
           )}
-          {section === 3 && (
+          {section === 2 && (
             <Box aria-labelledby="staff-tab-placements" id="staff-panel-placements" role="tabpanel">
               <PlacementReview canRemoveApproval />
             </Box>

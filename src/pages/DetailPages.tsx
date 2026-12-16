@@ -2,10 +2,12 @@ import { routePaths } from '../routes/routePaths';
 import routes from '../routes/site-routes.json';
 import { PageSection } from '../theme/contentStyles';
 import { ContactPage } from './ContactPage';
+import { PracticalSupport } from './details/PracticalSupport';
 import { ResourceHub } from './details/ResourceHub';
 import { Services } from './details/Services';
 import { Therapy } from './details/Therapy';
 import { Who } from './details/Who';
+import { WorkplaceWellbeing } from './details/WorkplaceWellbeing';
 import { Accessibility, Privacy, Terms } from './Policies';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -14,12 +16,14 @@ import type { ComponentType } from 'react';
 const pages: Record<string, ComponentType> = {
   '/blank': Privacy,
   [routePaths.accessibility]: Accessibility,
+  [routePaths.practicalSupport]: PracticalSupport,
   [routePaths.privacy]: Privacy,
   [routePaths.resources]: ResourceHub,
   [routePaths.terms]: Terms,
   [routePaths.therapy]: Therapy,
   [routePaths.whatWeDo]: Services,
   [routePaths.whoWeAre]: Who,
+  [routePaths.workplaceWellbeing]: WorkplaceWellbeing,
 };
 
 export const DetailPage = ({ path }: { path: string }) => {

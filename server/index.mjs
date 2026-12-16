@@ -2,7 +2,6 @@ import { accountSession } from './account-session.mjs';
 import { bookingConfig } from './booking-config.mjs';
 import { contactForm } from './contact-form.mjs';
 import { customBooking } from './custom-booking.mjs';
-import { newsletterSignup } from './newsletter-signup.mjs';
 import { practitionerAccess } from './practitioner-access.mjs';
 import { staffAccess } from './staff-access.mjs';
 import { readFile } from 'node:fs/promises';
@@ -53,7 +52,6 @@ const port = Number(process.env.PORT || 4173);
 const host = process.env.HOST || (process.env.RAILWAY_ENVIRONMENT_ID ? '0.0.0.0' : '127.0.0.1');
 const handlers = [
   contactForm,
-  newsletterSignup,
   accountSession,
   bookingConfig,
   customBooking,

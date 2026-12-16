@@ -21,7 +21,7 @@ export const Support = () => {
           <WorkOutlined aria-hidden="true" />
           <h3>{t('home.practicalSupport')}</h3>
           <p>{t('home.exploreWhatADiagnosisOrSelf')}</p>
-          <TextLink to={routePaths.whatWeDo}>{t('home.seeSessionOptionsAndFees')}</TextLink>
+          <TextLink to={routePaths.practicalSupport}>{t('siteLayout.practicalSupport')}</TextLink>
         </DetailCard>
       </SupportGrid>
     </ContentSection>

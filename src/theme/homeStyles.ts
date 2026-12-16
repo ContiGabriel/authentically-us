@@ -146,11 +146,11 @@ export const PillarsGrid = styled('div')({
   ...shell,
   position: 'relative',
   display: 'grid',
-  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
   gap: 'clamp(.6rem, 1.5vw, 1.25rem)',
   padding: '.55rem clamp(1.25rem, 3.2vw, 3rem) clamp(1.5rem, 2.2vw, 2.1rem)',
   '@media (max-width: 660px)': {
-    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     rowGap: '1.4rem',
     padding: '.4rem .6rem 2rem',
   },
@@ -271,7 +271,6 @@ export const WelcomeQuoteSlides = styled('div')({
 });
 
 export const ContentSection = styled('section')({ ...shell, ...contentSection });
-export const SplitSection = styled('section')({ ...shell, ...contentSection, ...split });
 
 export const SupportGrid = styled('div')({
   ...split,

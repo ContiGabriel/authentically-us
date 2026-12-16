@@ -78,9 +78,6 @@ export const SiteFooter = () => {
           <Link to={routePaths.terms}>{t('siteLayout.termsConditions')}</Link>
           <Link to={routePaths.privacy}>{t('siteLayout.privacyPolicy')}</Link>
           <Link to={routePaths.accessibility}>{t('siteLayout.accessibilityStatement')}</Link>
-          <Link hash="newsletter" to={routePaths.resources}>
-            {t('siteLayout.newsletter')}
-          </Link>
           <a href={review}>{t('siteLayout.leaveAGoogleReview')}</a>
         </FooterLinks>
       </Box>

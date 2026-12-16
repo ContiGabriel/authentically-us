@@ -112,7 +112,6 @@ export const GuideList = styled('ul')({
   },
 });
 
-export const SignupCard = styled(DetailCard)({ marginTop: '2rem' }) as typeof Box;
 
 export const ContactAddress = styled('address')({
   display: 'grid',

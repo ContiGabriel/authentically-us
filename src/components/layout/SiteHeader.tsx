@@ -129,9 +129,8 @@ export const SiteHeader = ({ path }: { path: string }) => {
           {navGroup('support', t('siteLayout.ourSupport'), [
             [t('siteLayout.exploreOurSupport'), routePaths.whatWeDo],
             [t('siteLayout.therapy'), routePaths.therapy],
-            [t('siteLayout.practicalSupport'), `${routePaths.whatWeDo}#practical`],
-            [t('siteLayout.community'), `${routePaths.home}#community`],
-            [t('siteLayout.workplaceWellbeing'), `${routePaths.whatWeDo}#organisations`],
+            [t('siteLayout.practicalSupport'), routePaths.practicalSupport],
+            [t('siteLayout.workplaceWellbeing'), routePaths.workplaceWellbeing],
           ])}
           <NavLink
             aria-current={path === routePaths.resources ? 'page' : undefined}
