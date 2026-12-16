@@ -1,4 +1,5 @@
 import { Action } from '../components/Action';
+import heroImages from '../hero-images.json';
 import { routePaths } from '../routes/routePaths';
 import { consultationLink } from '../site';
 import {
@@ -79,26 +80,38 @@ const supportIcons = {
     'M32 53c0-15 3-25 14-32M34 34C32 21 38 10 57 9c-1 15-9 23-23 25zM31 40C27 25 19 19 6 17m24 21C17 39 9 29 6 17',
 };
 
-const heroPhotos = [
-  { alt: 'home.heroCounsellingAlt', path: '/images/hero-counselling.jpg' },
-  { alt: 'home.heroPracticalSupportAlt', path: '/images/hero-practical-support.jpg' },
-  { alt: 'home.heroCommunityAlt', path: '/images/hero-community.jpg' },
-] as const;
+const { photos: heroPhotos, sizes: heroSizes } = heroImages;
 
 const Hero = () => {
   const { t } = useTranslation();
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const [photo, setPhoto] = useState(0);
+  const [slide, setSlide] = useState({ current: 0, previous: 0 });
   const [hovered, setHovered] = useState(false);
   const [firstPhotoReady, setFirstPhotoReady] = useState(false);
 
   useEffect(() => {
     if (reducedMotion || hovered || !firstPhotoReady) return;
-    const timer = window.setInterval(() => {
-      if (!document.hidden) setPhoto(current => (current + 1) % heroPhotos.length);
+    let cancelled = false;
+    const timer = window.setInterval(async () => {
+      if (document.hidden) return;
+      const next = (slide.current + 1) % heroPhotos.length;
+      const image = new Image();
+      image.fetchPriority = 'low';
+      image.sizes = heroSizes;
+      image.srcset = heroPhotos[next].srcSet;
+      image.src = heroPhotos[next].src;
+      try {
+        await image.decode();
+        if (!cancelled) setSlide({ current: next, previous: slide.current });
+      } catch {
+        // Keep the current photo on screen if the next one could not be loaded.
+      }
     }, 12_000);
-    return () => window.clearInterval(timer);
-  }, [firstPhotoReady, hovered, reducedMotion]);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [firstPhotoReady, hovered, reducedMotion, slide]);
 
   return (
     <HeroSection aria-labelledby="hero-title">
@@ -129,7 +142,7 @@ const Hero = () => {
       </HeroCopy>
       <HeroArt onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
         <svg
-          aria-label={t(heroPhotos[reducedMotion ? 0 : photo].alt)}
+          aria-label={t(heroPhotos[reducedMotion ? 0 : slide.current].alt)}
           role="img"
           viewBox="0 0 866 700"
         >
@@ -146,19 +159,22 @@ const Hero = () => {
             d="M250 0H548L426 244L10 422C-9 360 4 312 24 234C52 91 135 0 250 0Z"
             fill="url(#hero-leaf)"
           />
-          {heroPhotos.map(({ path }, index) => {
+          {heroPhotos.map(({ src, srcSet }, index) => {
             const first = index === 0;
-            if (!first && (!firstPhotoReady || reducedMotion)) return null;
+            if (!first && (reducedMotion || (index !== slide.current && index !== slide.previous)))
+              return null;
             return (
-              <foreignObject clipPath="url(#hero-crop)" height="620" key={path} width="866">
+              <foreignObject clipPath="url(#hero-crop)" height="620" key={src} width="866">
                 <img
                   alt=""
-                  data-visible={index === photo || (first && reducedMotion)}
+                  data-visible={index === (reducedMotion ? 0 : slide.current)}
                   fetchPriority={first ? 'high' : 'low'}
                   height="620"
                   onError={first ? () => setFirstPhotoReady(true) : undefined}
                   onLoad={first ? () => setFirstPhotoReady(true) : undefined}
-                  src={path}
+                  sizes={heroSizes}
+                  src={src}
+                  srcSet={srcSet}
                   width="866"
                 />
               </foreignObject>
