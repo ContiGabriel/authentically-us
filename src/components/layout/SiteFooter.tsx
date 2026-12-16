@@ -63,7 +63,7 @@ export const SiteFooter = () => {
             <h2>{t('siteLayout.getInTouch')}</h2>
             <p>{t('siteLayout.haveAQuestionAboutCounsellingOr')}</p>
             <Action calendar href={consultationLink}>
-              {t('siteLayout.bookAFreeConsultation')}
+              {t('siteLayout.bookADiscoveryCall')}
             </Action>
           </div>
           <div>

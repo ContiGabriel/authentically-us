@@ -23,10 +23,10 @@
     "chooseATime": "Choose a time",
     "confirmBooking": "Confirm booking",
     "confirmedDateTime": "{{date}} at {{time}}",
-    "consultationBooking": "Consultation booking",
+    "consultationBooking": "Discovery call booking",
     "date": "Date",
     "emailAddress": "Email address",
-    "findAConsultation": "Find a consultation",
+    "findAConsultation": "Find a discovery call",
     "findAFollowUp": "Find a follow-up",
     "findAvailableTimes": "Find available times",
     "firstName": "First name",
@@ -57,7 +57,7 @@
     "adminReportsPreview": "Admin reports preview",
     "authentically": "Authentically",
     "authenticallyUsCicHome": "Authentically Us CIC home",
-    "bookAFreeConsultation": "Book a Free Consultation",
+    "bookADiscoveryCall": "Book a Discovery Call",
     "clientPortal": "Client portal",
     "closeMenu": "Close menu",
     "community": "Community",
@@ -125,7 +125,6 @@
     "service": "Service"
   },
   "bookingDemo": {
-    "bookAFreeConsultation": "Book a free consultation",
     "bookingPreview": "Booking preview.",
     "changeTime": "Change time",
     "chooseATime": "Choose a time",
@@ -140,13 +139,12 @@
     "testBookingComplete": "Test booking complete",
     "tryAnotherTime": "Try another time",
     "useSampleDetailsThisFormUses": "Use sample details. This form uses sample times and creates no real appointment.",
-    "useTheAuthenticallyUsBookingPage": "Use the Authentically Us booking page to see current availability and book a consultation.",
+    "useTheAuthenticallyUsBookingPage": "Use the Authentically Us booking page to see current availability and book a discovery call.",
     "yourDetails": "Your details",
     "yourDetailsStayedInThisPage": "Your details stayed in this page. The test did not contact Cliniko or send an email."
   },
   "clientPortal": {
-    "bookAConsultation": "Book a consultation",
-    "chooseAnAvailableTimeForYour": "Choose an available time for your initial consultation."
+    "chooseAnAvailableTimeForYour": "Choose an available time for your discovery call."
   },
   "detailPages": {
     "acceptanceAndCommitmentTherapyAct": "Acceptance and commitment therapy (ACT)",
@@ -154,7 +152,6 @@
     "approachesYourCounsellorMayDrawOn": "Approaches your counsellor may draw on",
     "askAboutWorkingTogether": "Ask about working together",
     "authenticallyUsCicWasFoundedBy": "Authentically Us CIC was founded by two neurodivergent counsellors. We support autistic and ADHD adults of all genders, including people who are exploring whether they might be neurodivergent.",
-    "bookAFreeConsultation": "Book a Free Consultation",
     "breathworkBasicsGuide": "Breathwork Basics Guide",
     "carolynAndSarahMetWhileTraining": "Carolyn and Sarah met while training as counsellors. Both live with ADHD and have experience as parents of neurodivergent daughters. They founded Authentically Us to give women a place to access support without a formal diagnosis.",
     "carolynIsARegisteredCounsellorAnd": "Carolyn is a registered counsellor and co-founder. Her practice focuses on neurodivergent women and on how traits and overwhelm may intersect with menstrual cycles, pregnancy and menopause.",
@@ -181,7 +178,7 @@
     "mindfulness": "Mindfulness",
     "ourCounsellorsDrawOnYourExperience": "Our counsellors draw on your experience and the approaches that suit you. Sessions can explore the relationship between mind and body as well as what is happening in your day-to-day life.",
     "ourMission": "Our mission",
-    "ourNeuroAffirmingTherapistsWelcomeAdults": "Our neuro-affirming therapists welcome adults of all genders. We provide 50-minute sessions online or in person at our Worcester office. A free initial consultation is available by phone or video. Check the booking portal for the current appointment length.",
+    "ourNeuroAffirmingTherapistsWelcomeAdults": "Our neuro-affirming therapists welcome adults of all genders. We provide 50-minute sessions online or in person at our Worcester office. A free discovery call is available by phone or video. Check the booking portal for the current appointment length.",
     "pageNotFound": "Page not found",
     "perSession": "per session",
     "personCentredTherapy": "Person-centred therapy",
@@ -326,7 +323,7 @@
   },
   "routes": {
     "accessibilityStatement": "Accessibility Statement",
-    "clientPortal": "Client Portal",
+    "clientPortal": "Book a Discovery Call",
     "contact": "Contact",
     "home": "Therapy and support for neurodivergent adults",
     "logoConcepts": "Logo Concepts",
@@ -358,7 +355,7 @@
     "success": "Thanks for signing up. You’re on the newsletter list."
   },
   "contactPage": {
-    "consultationBody": "Choose a time for a free initial consultation.",
+    "consultationBody": "Choose a time for a free discovery call.",
     "consultationTitle": "Ready to book?",
     "directions": "Get directions",
     "heading": "Get in touch",

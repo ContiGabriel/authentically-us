@@ -4,5 +4,5 @@ import { useTranslation } from 'react-i18next';
 
 export const Book = () => {
   const { t } = useTranslation();
-  return <Action href={consultationLink}>{t('detailPages.bookAFreeConsultation')}</Action>;
+  return <Action href={consultationLink}>{t('siteLayout.bookADiscoveryCall')}</Action>;
 };

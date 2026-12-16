@@ -59,7 +59,7 @@ export const Hero = () => {
         <p>{t('home.neuroAffirmingCounsellingAndPracticalSupport')}</p>
         <HeroActions>
           <Action calendar href={consultationLink}>
-            {t('siteLayout.bookAFreeConsultation')}
+            {t('siteLayout.bookADiscoveryCall')}
           </Action>
           <Action href="#support" outline>
             {t('home.exploreOurSupport')}

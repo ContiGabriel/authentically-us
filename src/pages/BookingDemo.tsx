@@ -50,7 +50,7 @@ export default function BookingDemo() {
 
   return (
     <BookingDemoPage>
-      <h1>{t('bookingDemo.bookAFreeConsultation')}</h1>
+      <h1>{t('siteLayout.bookADiscoveryCall')}</h1>
       <Box component="p" sx={{ '&&': { maxWidth: 'none', mt: '1.15rem' } }}>
         <strong>{t('bookingDemo.bookingPreview')}</strong>{' '}
         {' ' + t('bookingDemo.useSampleDetailsThisFormUses')}

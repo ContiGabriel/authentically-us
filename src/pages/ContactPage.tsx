@@ -203,7 +203,7 @@ export const ContactPage = () => {
               </Typography>
               <p>{t('contactPage.consultationBody')}</p>
               <Action calendar href={consultationLink}>
-                {t('detailPages.bookAFreeConsultation')}
+                {t('siteLayout.bookADiscoveryCall')}
               </Action>
             </Stack>
           </Paper>

@@ -49,7 +49,7 @@ export const SiteHeader = ({ path }: { path: string }) => {
 
   const bookingLink = (mobile = false) => (
     <BookingNavLink mobile={mobile} onClick={closeNav} to={routePaths.clientPortal}>
-      {t('siteLayout.bookAFreeConsultation')}
+      {t('siteLayout.bookADiscoveryCall')}
     </BookingNavLink>
   );
 
