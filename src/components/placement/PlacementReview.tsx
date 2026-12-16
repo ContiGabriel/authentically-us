@@ -1,13 +1,14 @@
-import { practitionerPortal } from '../services/practitionerPortal';
-import { brand } from '../theme/tokens';
-import { formatMinutes, HoursEntries, HoursRange, recentRange } from './PlacementHours';
+import { practitionerPortal } from '../../services/practitionerPortal';
+import { brand } from '../../theme/tokens';
+import { formatMinutes, recentRange } from './hours';
+import { HoursEntries } from './HoursEntries';
+import { HoursRange } from './HoursRange';
+import { PlacementStudentCard } from './PlacementStudentCard';
 import CheckOutlined from '@mui/icons-material/CheckOutlined';
 import EventAvailableOutlined from '@mui/icons-material/EventAvailableOutlined';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
-import LinearProgress from '@mui/material/LinearProgress';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -29,7 +30,6 @@ const date = new Intl.DateTimeFormat('en-GB', {
   timeStyle: 'short',
   timeZone: 'Europe/London',
 });
-const placementDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
 
 export const PlacementReview = ({ canRemoveApproval = false }: { canRemoveApproval?: boolean }) => {
   const cache = useQueryClient();
@@ -75,96 +75,22 @@ export const PlacementReview = ({ canRemoveApproval = false }: { canRemoveApprov
               gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 15rem), 1fr))',
             }}
           >
-            {overview.data.students.map(student => {
-              const target = student.targetMinutes;
-              const progress = target
-                ? Math.min(100, Math.floor((student.approvedMinutes / target) * 100))
-                : null;
-              return (
-                <Paper
-                  key={student.id}
-                  variant="outlined"
-                  sx={{
-                    bgcolor: student.id === reviewId ? brand.tint : brand.surface,
-                    borderRadius: 2,
-                    p: 2,
-                  }}
-                >
-                  <Stack spacing={1.25}>
-                    <Stack
-                      direction="row"
-                      sx={{
-                        alignItems: 'start',
-                        flexWrap: 'wrap',
-                        gap: 1,
-                        justifyContent: 'space-between',
-                      }}
-                    >
-                      <Typography component="h3" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>
-                        {student.name}
-                      </Typography>
-                      <Chip
-                        size="small"
-                        variant="outlined"
-                        color={
-                          student.disabled ? 'warning' : student.active ? 'success' : 'default'
-                        }
-                        label={
-                          student.disabled
-                            ? 'Suspended'
-                            : student.active
-                              ? 'Active'
-                              : 'Invite pending'
-                        }
-                      />
-                    </Stack>
-                    {student.placementStart && (
-                      <Typography variant="body2" color="text.secondary">
-                        Placement start {placementDate.format(new Date(student.placementStart))}
-                      </Typography>
-                    )}
-                    <Typography variant="h6" sx={{ color: brand.teal }}>
-                      {formatMinutes(student.approvedMinutes)} approved
-                    </Typography>
-                    {target && progress !== null ? (
-                      <>
-                        <LinearProgress
-                          aria-label={student.name + ' placement target progress'}
-                          value={progress}
-                          variant="determinate"
-                        />
-                        <Typography variant="body2" color="text.secondary">
-                          {student.approvedMinutes >= target
-                            ? 'Target reached'
-                            : progress + '% complete'}{' '}
-                          · {formatMinutes(target)} target
-                        </Typography>
-                      </>
-                    ) : (
-                      <Typography variant="body2" color="text.secondary">
-                        No target set
-                      </Typography>
-                    )}
-                    <Button
-                      aria-pressed={student.id === reviewId}
-                      onClick={() => {
-                        if (student.id === reviewId) {
-                          reviewTitleRef.current?.focus();
-                          return;
-                        }
-                        setSelectedId(student.id);
-                        setPage(1);
-                        update.reset();
-                      }}
-                      sx={{ alignSelf: 'start' }}
-                      variant={student.id === reviewId ? 'contained' : 'outlined'}
-                    >
-                      Review hours
-                    </Button>
-                  </Stack>
-                </Paper>
-              );
-            })}
+            {overview.data.students.map(student => (
+              <PlacementStudentCard
+                key={student.id}
+                onReview={() => {
+                  if (student.id === reviewId) {
+                    reviewTitleRef.current?.focus();
+                    return;
+                  }
+                  setSelectedId(student.id);
+                  setPage(1);
+                  update.reset();
+                }}
+                selected={student.id === reviewId}
+                student={student}
+              />
+            ))}
           </Box>
         </Box>
       )}

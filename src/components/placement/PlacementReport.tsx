@@ -1,117 +1,15 @@
-import { brand } from '../theme/tokens';
+import { brand } from '../../theme/tokens';
+import { formatMinutes } from './hours';
+import { HoursEntries } from './HoursEntries';
+import { HoursRange } from './HoursRange';
 import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
 import EventNoteOutlined from '@mui/icons-material/EventNoteOutlined';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import type { HoursRow, ReportRange } from '../services/practitionerPortal';
-
-const day = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: 'Europe/London' });
-const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'Europe/London' });
-export const recentRange = () => ({
-  from: day.format(Date.now() - 30 * 86_400_000),
-  to: day.format(Date.now()),
-});
-export const formatMinutes = (minutes: number) => {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (!hours) return rest + ' min';
-  return hours + ' h' + (rest ? ' ' + rest + ' min' : '');
-};
-
-export const HoursRange = ({
-  change,
-  range,
-}: {
-  change: (range: ReportRange) => void;
-  range: ReportRange;
-}) => (
-  <Stack
-    component="form"
-    direction={{ sm: 'row', xs: 'column' }}
-    spacing={1.5}
-    sx={{ alignItems: { sm: 'center' } }}
-    onSubmit={event => {
-      event.preventDefault();
-      const fields = new FormData(event.currentTarget);
-      change({ from: String(fields.get('from')), to: String(fields.get('to')) });
-    }}
-  >
-    <TextField
-      defaultValue={range.from}
-      label="From"
-      name="from"
-      required
-      type="date"
-      slotProps={{ inputLabel: { shrink: true } }}
-    />
-    <TextField
-      defaultValue={range.to}
-      label="To"
-      name="to"
-      required
-      type="date"
-      slotProps={{ inputLabel: { shrink: true } }}
-    />
-    <Button type="submit" variant="outlined">
-      Apply dates
-    </Button>
-  </Stack>
-);
-
-export const HoursEntries = ({
-  remove,
-  rows,
-}: {
-  remove?: (id: string) => void;
-  rows: HoursRow[];
-}) =>
-  rows.length ? (
-    <Stack component="ul" spacing={1} sx={{ listStyle: 'none', p: 0 }}>
-      {rows.map(row => (
-        <Stack
-          component="li"
-          direction={{ sm: 'row', xs: 'column' }}
-          key={row.appointment}
-          spacing={1}
-          sx={{
-            alignItems: { sm: 'center' },
-            borderBottom: 1,
-            borderColor: 'divider',
-            justifyContent: 'space-between',
-            py: 1,
-          }}
-        >
-          <div>
-            <Typography component="strong" sx={{ fontWeight: 700 }}>
-              {row.activity}
-            </Typography>
-            <Typography color="text.secondary" component="div" variant="body2">
-              <time dateTime={row.starts}>{date.format(new Date(row.starts))}</time>
-            </Typography>
-            {row.adminMinutes > 0 && (
-              <Typography color="text.secondary" variant="body2">
-                {row.contactMinutes} min client contact + {row.adminMinutes} min admin
-              </Typography>
-            )}
-          </div>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <Typography
-              sx={{ color: brand.teal, fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}
-            >
-              {formatMinutes(row.minutes)}
-            </Typography>
-            {remove && <Button onClick={() => remove(row.appointment)}>Remove approval</Button>}
-          </Stack>
-        </Stack>
-      ))}
-    </Stack>
-  ) : (
-    <Typography color="text.secondary">No approved hours in this period.</Typography>
-  );
+import type { HoursRow, ReportRange } from '../../services/practitionerPortal';
 
 type PlacementReportProps = {
   changeRange: (range: ReportRange) => void;

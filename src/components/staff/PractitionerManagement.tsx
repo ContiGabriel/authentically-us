@@ -1,5 +1,6 @@
-import { practitionerPortal, type PractitionerAccount } from '../services/practitionerPortal';
-import { brand } from '../theme/tokens';
+import { practitionerPortal, type PractitionerAccount } from '../../services/practitionerPortal';
+import { brand } from '../../theme/tokens';
+import { InvitePractitionerDialog } from './InvitePractitionerDialog';
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
 import PersonAddOutlined from '@mui/icons-material/PersonAddOutlined';
 import Alert from '@mui/material/Alert';
@@ -10,10 +11,8 @@ import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
-import MenuItem from '@mui/material/MenuItem';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -27,9 +26,6 @@ const initials = (name: string) => {
 };
 export const PractitionerManagement = () => {
   const cache = useQueryClient();
-  const [role, setRole] = useState('practitioner');
-  const [id, setId] = useState('');
-  const [invite, setInvite] = useState('');
   const [inviting, setInviting] = useState(false);
   const [deleting, setDeleting] = useState<PractitionerAccount | null>(null);
   const accounts = useQuery({
@@ -37,17 +33,10 @@ export const PractitionerManagement = () => {
     queryKey: accountsKey,
     retry: false,
   });
-  const options = useQuery({
-    enabled: inviting,
-    queryFn: practitionerPortal.options,
-    queryKey: ['private', 'cliniko-practitioners'],
-    retry: false,
-  });
   const update = useMutation({
     gcTime: 0,
     mutationFn: practitionerPortal.update,
-    onSuccess: async (result, input) => {
-      setInvite(result.invite ?? '');
+    onSuccess: async (_, input) => {
       if ('action' in input && input.action === 'delete') setDeleting(null);
       await Promise.all([
         cache.invalidateQueries({ queryKey: accountsKey }),
@@ -57,121 +46,19 @@ export const PractitionerManagement = () => {
     },
   });
   const error = update.error || accounts.error;
-  const available =
-    options.data?.options.filter(
-      option =>
-        !accounts.data?.accounts.some(
-          account => account.id === option.id && (account.active || account.disabled),
-        ),
-    ) ?? [];
-
   return (
     <Stack spacing={2.5}>
       {error && !inviting && !deleting && <Alert severity="error">{error.message}</Alert>}
-      <Dialog
-        aria-labelledby="invite-practitioner-title"
-        fullWidth
-        maxWidth="sm"
-        open={inviting}
-        onClose={() => {
-          if (!update.isPending) setInviting(false);
-        }}
-      >
-        <DialogTitle id="invite-practitioner-title">Invite practitioner</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2}>
-            <Typography>
-              Verify the practitioner’s work email before sharing their one-hour invitation
-              privately.
-            </Typography>
-            {options.error && <Alert severity="error">{options.error.message}</Alert>}
-            {error && <Alert severity="error">{error.message}</Alert>}
-            <Stack
-              component="form"
-              spacing={2}
-              onSubmit={event => {
-                event.preventDefault();
-                setInvite('');
-                update.mutate({
-                  ...Object.fromEntries(new FormData(event.currentTarget)),
-                  action: 'invite',
-                });
-              }}
-            >
-              <TextField
-                label="Cliniko practitioner"
-                name="id"
-                onChange={event => {
-                  setId(event.target.value);
-                  setInvite('');
-                }}
-                required
-                select
-                value={id}
-                disabled={options.isPending || accounts.isPending || update.isPending}
-              >
-                <MenuItem disabled value="">
-                  Choose an active practitioner
-                </MenuItem>
-                {available.map(option => (
-                  <MenuItem key={option.id} value={option.id}>
-                    {option.name}
-                  </MenuItem>
-                ))}
-              </TextField>
-              <TextField label="Verified work email" name="email" required type="email" />
-              <TextField
-                label="Account type"
-                name="role"
-                onChange={event => setRole(event.target.value)}
-                select
-                value={role}
-              >
-                <MenuItem value="practitioner">Practitioner</MenuItem>
-                <MenuItem value="student">Student practitioner</MenuItem>
-              </TextField>
-              {role === 'student' && (
-                <Stack direction={{ sm: 'row', xs: 'column' }} spacing={2}>
-                  <TextField
-                    label="Placement start"
-                    name="placementStart"
-                    required
-                    type="date"
-                    slotProps={{ inputLabel: { shrink: true } }}
-                  />
-                  <TextField
-                    label="Target hours (optional)"
-                    name="targetHours"
-                    type="number"
-                    slotProps={{ htmlInput: { max: 10000, min: 0, step: 'any' } }}
-                  />
-                </Stack>
-              )}
-              <Button
-                disabled={!id || update.isPending}
-                type="submit"
-                variant="contained"
-                sx={{ alignSelf: 'start' }}
-              >
-                Create invitation
-              </Button>
-            </Stack>
-            {invite && (
-              <TextField
-                label="Invitation link"
-                onFocus={event => event.target.select()}
-                slotProps={{ input: { readOnly: true } }}
-                value={invite}
-              />
-            )}
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button disabled={update.isPending} onClick={() => setInviting(false)}>
-            Close
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {inviting && (
+        <InvitePractitionerDialog
+          accounts={accounts.data?.accounts ?? []}
+          busy={update.isPending}
+          error={error}
+          loadingAccounts={accounts.isPending}
+          onClose={() => setInviting(false)}
+          onInvite={update.mutateAsync}
+        />
+      )}
       <Paper
         variant="outlined"
         sx={{
@@ -202,9 +89,6 @@ export const PractitionerManagement = () => {
               startIcon={<PersonAddOutlined />}
               variant="contained"
               onClick={() => {
-                setId('');
-                setInvite('');
-                setRole('practitioner');
                 update.reset();
                 setInviting(true);
               }}
