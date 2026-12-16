@@ -1,3 +1,4 @@
+import { PlacementReview, usePlacementOverview } from '../components/PlacementReview';
 import { translateError } from '../i18n/translateError';
 import { useStaffActionMutation, useStaffDashboardQuery } from '../queries/staffQueries';
 import { PortalPage } from '../theme/bookingStyles';
@@ -8,12 +9,10 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
-import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import { styled } from '@mui/material/styles';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
-import Typography from '@mui/material/Typography';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -38,26 +37,36 @@ const Records = styled(PreviewRecords)({
   '& li > div > span, & li time': { color: brand.muted, fontSize: '.875rem' },
 });
 
-export const StaffPortal = () => {
+export const StaffPortal = ({
+  onSignOut,
+  placement = false,
+  signingOut,
+  signOutError,
+}: {
+  onSignOut: () => void;
+  placement?: boolean;
+  signingOut: boolean;
+  signOutError: string;
+}) => {
   const { i18n, t } = useTranslation();
   const date = new Intl.DateTimeFormat(i18n.language, {
     dateStyle: 'medium',
     timeStyle: 'short',
     timeZone: 'Europe/London',
   });
-  const list = new Intl.ListFormat(i18n.language);
 
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
-  const [section, setSection] = useState(0);
+  const [selectedSection, setSelectedSection] = useState(placement ? 3 : 0);
   const dashboardQuery = useStaffDashboardQuery();
+  const placements = usePlacementOverview();
+  const hasStudents = Boolean(placements.data?.students.length);
+  const section = selectedSection === 3 && !hasStudents ? 0 : selectedSection;
   const dashboard = dashboardQuery.isError ? undefined : dashboardQuery.data;
   const staffAction = useStaffActionMutation();
   const busy = staffAction.isPending;
   const error = actionError || dashboardQuery.error?.message;
-  const pendingTotal = dashboard
-    ? dashboard.messages.length + (dashboard.waitlist?.length ?? 0)
-    : 0;
+  const pendingTotal = dashboard?.messages.length ?? 0;
 
   const send = async (action: string, fields?: Record<string, FormDataEntryValue>) => {
     setActionError('');
@@ -90,19 +99,29 @@ export const StaffPortal = () => {
         }}
       >
         <h1 id="staff-title">{t('staffPortal.staffPortal')}</h1>
-        {dashboard?.cliniko && (
-          <Button
-            component="a"
-            endIcon={<OpenInNewOutlined />}
-            href={dashboard.cliniko}
-            rel="noopener noreferrer"
-            target="_blank"
-            variant="outlined"
-          >
-            {t('staffPortal.openCliniko')}
+        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
+          {dashboard?.cliniko && (
+            <Button
+              component="a"
+              endIcon={<OpenInNewOutlined />}
+              href={dashboard.cliniko}
+              rel="noopener noreferrer"
+              target="_blank"
+              variant="outlined"
+            >
+              {t('staffPortal.openCliniko')}
+            </Button>
+          )}
+          <Button disabled={signingOut} onClick={onSignOut}>
+            {t(signingOut ? 'siteLayout.signingOut' : 'siteLayout.signOut')}
           </Button>
-        )}
+        </Stack>
       </Stack>
+      {signOutError && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {translateError(t, signOutError)}
+        </Alert>
+      )}
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {translateError(t, error)}
@@ -120,7 +139,7 @@ export const StaffPortal = () => {
           <Tabs
             aria-label={t('staffPortal.staffPortal')}
             onChange={(_, value: number) => {
-              setSection(value);
+              setSelectedSection(value);
 
               setActionError('');
               setNotice('');
@@ -135,7 +154,7 @@ export const StaffPortal = () => {
               id="staff-tab-work"
               label={
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                  <span>{t('staffPortal.inboxAndRequests')}</span>
+                  <span>{t('staffPortal.contactInboxTab')}</span>
                   {pendingTotal > 0 && <Chip label={pendingTotal} size="small" />}
                 </Stack>
               }
@@ -145,6 +164,18 @@ export const StaffPortal = () => {
               id="staff-tab-newsletter"
               label={t('staffPortal.newsletterTab')}
             />
+            <Tab
+              aria-controls="staff-panel-practitioners"
+              id="staff-tab-practitioners"
+              label={t('practitionerPortal.practitioners')}
+            />
+            {hasStudents && (
+              <Tab
+                aria-controls="staff-panel-placements"
+                id="staff-tab-placements"
+                label={t('practitionerPortal.approvePlacementHours')}
+              />
+            )}
           </Tabs>
           <Stack
             aria-labelledby="staff-tab-work"
@@ -192,156 +223,6 @@ export const StaffPortal = () => {
                 <p>{t('staffPortal.thereAreNoMessagesAwaitingA')}</p>
               )}
             </PortalCard>
-
-            <PortalCard aria-labelledby="staff-waitlist-title">
-              <h2 id="staff-waitlist-title">{t('clientSpace.waitlistRequests')}</h2>
-              {dashboard.waitlist?.length ? (
-                <Stack component="ul" spacing={1.5} sx={{ listStyle: 'none', mb: 0, mt: 2, p: 0 }}>
-                  {dashboard.waitlist.map(item => (
-                    <Paper
-                      component="li"
-                      key={`${item.kind}-${item.id}`}
-                      sx={{
-                        alignItems: 'start',
-                        bgcolor: brand.surface,
-                        borderColor: brand.border,
-                        borderRadius: 3,
-                        display: 'grid',
-                        gap: 2,
-                        gridTemplateColumns: { md: 'minmax(0, 1fr) auto', xs: 'minmax(0, 1fr)' },
-                        p: { sm: 2.5, xs: 2 },
-                      }}
-                      variant="outlined"
-                    >
-                      <Stack spacing={2} sx={{ minWidth: 0 }}>
-                        <Stack spacing={0.5}>
-                          <Stack
-                            direction="row"
-                            spacing={1}
-                            sx={{ alignItems: 'center', flexWrap: 'wrap' }}
-                            useFlexGap
-                          >
-                            <Typography
-                              component="h3"
-                              sx={{ fontSize: '1.1rem', fontWeight: 750, overflowWrap: 'anywhere' }}
-                            >
-                              {`${item.details.firstName} ${item.details.lastName}`}
-                            </Typography>
-                            <Chip
-                              label={t('waitlist.firstAppointmentRequest')}
-                              size="small"
-                              sx={{ bgcolor: brand.tint, color: brand.teal }}
-                            />
-                          </Stack>
-                          <Typography
-                            component="a"
-                            href={`mailto:${encodeURIComponent(item.details.email).replace('%40', '@')}`}
-                            sx={{ overflowWrap: 'anywhere', width: 'fit-content' }}
-                            variant="body2"
-                          >
-                            {item.details.email}
-                          </Typography>
-                          <Typography
-                            color="text.secondary"
-                            component="time"
-                            dateTime={item.requested}
-                            variant="caption"
-                          >
-                            {t('waitlist.requestedOn', {
-                              date: date.format(new Date(item.requested)),
-                            })}
-                          </Typography>
-                        </Stack>
-                        <Box
-                          component="dl"
-                          sx={{
-                            display: 'grid',
-                            gap: { sm: 2, xs: 1.25 },
-                            gridTemplateColumns: {
-                              sm: 'repeat(3, minmax(0, 1fr))',
-                              xs: 'minmax(0, 1fr)',
-                            },
-                            m: 0,
-                          }}
-                        >
-                          {[
-                            {
-                              label: t('waitlist.appointment'),
-                              value: item.details?.service?.name ?? t('waitlist.initial'),
-                            },
-                            ...(item.details
-                              ? [
-                                  {
-                                    label: t('waitlist.availability'),
-                                    value: list.format(
-                                      item.details.days.map(day => t(`waitlist.day${day}`)),
-                                    ),
-                                  },
-                                  {
-                                    label: t('waitlist.practitioners'),
-                                    value: item.details.practitioners.length
-                                      ? list.format(
-                                          item.details.practitioners.map(person => person.name),
-                                        )
-                                      : t('waitlist.anyPractitioner'),
-                                  },
-                                ]
-                              : []),
-                          ].map(({ label, value }) => (
-                            <Box key={label} sx={{ minWidth: 0 }}>
-                              <Typography color="text.secondary" component="dt" variant="caption">
-                                {label}
-                              </Typography>
-                              <Typography
-                                component="dd"
-                                sx={{ fontWeight: 650, m: 0, overflowWrap: 'anywhere' }}
-                                variant="body2"
-                              >
-                                {value}
-                              </Typography>
-                            </Box>
-                          ))}
-                        </Box>
-                        {item.details?.notes && (
-                          <Box sx={{ bgcolor: brand.tint, borderRadius: 1.5, p: 1.25 }}>
-                            <Typography color="text.secondary" component="div" variant="caption">
-                              {t('waitlist.staffNotes')}
-                            </Typography>
-                            <Typography
-                              sx={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}
-                              variant="body2"
-                            >
-                              {item.details.notes}
-                            </Typography>
-                          </Box>
-                        )}
-                      </Stack>
-                      <Button
-                        disabled={busy}
-                        onClick={() =>
-                          void send('close-waitlist', {
-                            id: item.id,
-                            kind: item.kind,
-                            revision: item.requested,
-                          })
-                        }
-                        sx={{
-                          justifySelf: { sm: 'start', xs: 'stretch' },
-                          minHeight: 44,
-                          textTransform: 'none',
-                        }}
-                        type="button"
-                        variant="outlined"
-                      >
-                        {t('staffPortal.markHandled')}
-                      </Button>
-                    </Paper>
-                  ))}
-                </Stack>
-              ) : (
-                <p>{t('staffPortal.noPendingRequests')}</p>
-              )}
-            </PortalCard>
           </Stack>
           <Stack
             aria-labelledby="staff-tab-newsletter"
@@ -368,8 +249,23 @@ export const StaffPortal = () => {
               </Stack>
             </PortalCard>
           </Stack>
+          {section === 2 && (
+            <Box
+              aria-labelledby="staff-tab-practitioners"
+              id="staff-panel-practitioners"
+              role="tabpanel"
+            >
+              <PractitionerManagement />
+            </Box>
+          )}
+          {section === 3 && (
+            <Box aria-labelledby="staff-tab-placements" id="staff-panel-placements" role="tabpanel">
+              <PlacementReview canRemoveApproval />
+            </Box>
+          )}
         </>
       )}
     </PortalPage>
   );
 };
+import { PractitionerManagement } from '../components/PractitionerManagement';

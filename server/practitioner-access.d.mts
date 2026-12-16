@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-export function guestWaitlist(
+export function practitionerAccess(
   req: IncomingMessage,
   res: ServerResponse,
   next: () => void,

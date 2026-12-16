@@ -6,15 +6,33 @@ const minute = 60_000;
 let nextCleanup = 0;
 
 export const clearAuthLimit = bucket =>
-  database().execute('DELETE FROM auth_attempts WHERE bucket = ?', [bucket]);
+  bucket && database().execute('DELETE FROM auth_attempts WHERE bucket = ?', [bucket]);
+
+export const isDirectLocalRequest = req => {
+  const origin = process.env.PATIENT_PORTAL_ORIGIN;
+  return (
+    !process.env.RAILWAY_ENVIRONMENT_ID &&
+    /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(origin || '') &&
+    (req.headers.origin === origin || (req.method === 'GET' && !req.headers.origin)) &&
+    req.headers.host === new URL(origin).host &&
+    ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket?.remoteAddress) &&
+    !Object.keys(req.headers).some(name =>
+      name === 'forwarded' || name === 'x-real-ip' || name.startsWith('x-forwarded-'),
+    )
+  );
+};
 
 export const limitAuthentication = async (req, action, identity) => {
+  const peer = req.socket.remoteAddress;
+  if (req.headers.origin && isDirectLocalRequest(req)) {
+    return { retryAfter: 0 };
+  }
+
   const now = Date.now();
   if (now >= nextCleanup) {
     await database().execute('DELETE FROM auth_attempts WHERE expires <= ? LIMIT 1000', [now]);
     nextCleanup = now + minute;
   }
-  const peer = req.socket.remoteAddress;
   const forwarded = req.headers['x-real-ip'];
   const address = peer && peer === process.env.AUTH_TRUSTED_PROXY_IP &&
       typeof forwarded === 'string' && isIP(forwarded)
@@ -46,9 +64,9 @@ export const limitAuthentication = async (req, action, identity) => {
   });
 };
 
-export const verifyFactor = async (connection, code) => {
-  const owner = 'admin';
-  const secret = process.env.STAFF_PORTAL_TOTP_KEY;
+export const verifyFactor = async (
+  connection, code, owner = 'admin', secret = process.env.STAFF_PORTAL_TOTP_KEY,
+) => {
   if (typeof secret !== 'string' || !/^[a-f0-9]{40}$/i.test(secret) ||
       typeof code !== 'string' || !/^\d{6}$/.test(code)) return false;
   const step = Math.floor(Date.now() / 30_000);

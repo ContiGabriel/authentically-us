@@ -1,5 +1,4 @@
 import { database } from './database.mjs';
-import { randomUUID } from 'node:crypto';
 
 const now = () => new Date().toISOString();
 
@@ -73,30 +72,3 @@ export const finishBooking = (id, appointment, starts) =>
     starts,
     id,
   ]);
-
-export const saveGuestWaitlist = (contact, details) =>
-  insertIfNew(
-    'INSERT INTO guest_waitlist_requests (id, email, email_key, requested, details) VALUES (?, ?, ?, ?, ?)',
-    [
-      randomUUID(),
-      contact.email,
-      caseInsensitiveEmailKey(contact.email),
-      now(),
-      JSON.stringify({ ...details, ...contact }),
-    ],
-  );
-
-export const pendingWaitlistRequests = async () => {
-  const rows = await execute(
-    "SELECT id, 'guest' AS kind, requested, details FROM guest_waitlist_requests ORDER BY requested, id",
-  );
-  return rows.map(row => ({ ...row, details: row.details ? JSON.parse(row.details) : null }));
-};
-
-export const closeWaitlistRequest = async (id, revision) =>
-  (
-    await execute('DELETE FROM guest_waitlist_requests WHERE id = ? AND requested = ?', [
-      id,
-      revision,
-    ])
-  ).affectedRows > 0;

@@ -3,8 +3,8 @@ import { bookingConfig } from './server/booking-config.mjs';
 import { contactForm } from './server/contact-form.mjs';
 import { customBooking } from './server/custom-booking.mjs';
 import { newsletterSignup } from './server/newsletter-signup.mjs';
+import { practitionerAccess } from './server/practitioner-access.mjs';
 import { staffAccess } from './server/staff-access.mjs';
-import { guestWaitlist } from './server/waitlist.mjs';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
@@ -16,6 +16,17 @@ export default defineConfig({
   ...(localPortal
     ? { server: { host: localPortal[1], port: Number(localPortal[2]), strictPort: true } }
     : {}),
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'react-runtime', test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     {
@@ -25,8 +36,8 @@ export default defineConfig({
         server.middlewares.use(contactForm);
         server.middlewares.use(newsletterSignup);
         server.middlewares.use(customBooking);
-        server.middlewares.use(guestWaitlist);
         server.middlewares.use(staffAccess);
+        server.middlewares.use(practitionerAccess);
       },
       configureServer: server => {
         server.middlewares.use(accountSession);
@@ -34,8 +45,8 @@ export default defineConfig({
         server.middlewares.use(contactForm);
         server.middlewares.use(newsletterSignup);
         server.middlewares.use(customBooking);
-        server.middlewares.use(guestWaitlist);
         server.middlewares.use(staffAccess);
+        server.middlewares.use(practitionerAccess);
       },
       name: 'cliniko-booking-config',
     },

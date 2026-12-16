@@ -45,10 +45,18 @@ Run `pnpm dev` for local development or `pnpm build` followed by `pnpm start` fo
 
 ### Admin portal
 
-Open `/admin` directly to sign in. Set `STAFF_PORTAL_EMAIL`, a unique `STAFF_PORTAL_PASSWORD` of at least 16 characters, and `STAFF_PORTAL_TOTP_KEY` in the server environment.
+Open `/sign-in` to access the staff or practitioner portal. Set `STAFF_PORTAL_EMAIL`, a unique `STAFF_PORTAL_PASSWORD` of at least 16 characters, and `STAFF_PORTAL_TOTP_KEY` in the server environment. Set `STAFF_PORTAL_NAME` to display the administrator’s first-name and surname initials in the account menu. Without it, the menu derives initials from the email address.
 Generate an authenticator key with `pnpm auth:key`. Add the Base32 key to your authenticator app and configure the matching hex key on the server. Restart the app after changing the settings. Run `pnpm db:setup` to create the authentication tables if needed. MySQL stores sign-in rate limits.
 
-The portal manages the contact inbox, public consultation waitlist and newsletter export. Patient and practitioner access is managed through Cliniko.
+The admin portal manages the contact inbox, newsletter export and practitioner access.
+
+### Practitioner portal
+
+Run `pnpm db:setup` to add the practitioner portal tables. Generate a stable, separate encryption key with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` and set it as `PRACTITIONER_ENCRYPTION_KEY` in the server environment. Keep a secure backup of this key so existing authenticator enrollments can survive recovery. Configure `CLINIKO_API_KEY` and `PATIENT_PORTAL_ORIGIN` on the same service.
+
+In `/admin`, open **Practitioners**, choose an active Cliniko practitioner and enter their verified work email. Share the invitation privately with that address. The invitation expires in one hour. The recipient sets a password and enrolls an authenticator, then signs in at `/practitioner` to see their assigned upcoming individual appointments.
+
+Set a placement start date and optional target for student practitioners. In the admin tab, confirm attendance and eligibility before approving completed client-contact appointments. Cancelled, archived and no-show appointments are ineligible. Students can see approved time and download a PDF filtered by the dates they select. Reports omit patient names and clinical notes.
 
 ### Public booking
 

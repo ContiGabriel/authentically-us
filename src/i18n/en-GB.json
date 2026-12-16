@@ -71,6 +71,7 @@
     "home": "Home",
     "leaveAGoogleReview": "Leave a Google review",
     "mainNavigation": "Main navigation",
+    "myAccount": "My account",
     "meetTheFounders": "Meet the founders",
     "mentalHealthNeurodiversitySupport": "Mental health & neurodiversity support",
     "menu": "Menu",
@@ -91,7 +92,6 @@
     "workplaceWellbeing": "Workplace wellbeing"
   },
   "account": {
-    "adminSignIn": "Admin sign-in",
     "authenticatorCode": "Authenticator code",
     "checkingYourSession": "Checking your session…",
     "email": "Email",
@@ -302,8 +302,16 @@
     "yourChoices": "Your choices",
     "yourGpHasClinicalResponsibilityFor": "Your GP has clinical responsibility for your health. Your therapist may contact them if concerned about the risk of harm to you or someone else, and will tell you first where possible. Professional supervision may involve discussion of anonymised material. A therapist may also have to share information by law, including in some cases involving safeguarding, trafficking, money laundering or terrorism."
   },
+  "practitionerPortal": {
+    "approvePlacementHours": "Approve placement hours",
+    "placementHours": "Placement hours",
+    "practitioners": "Practitioners",
+    "supervision": "Supervision",
+    "title": "Practitioner portal",
+    "workHours": "Work hours"
+  },
   "staffPortal": {
-    "inboxAndRequests": "Inbox & requests",
+    "contactInboxTab": "Contact inbox",
     "newsletterTab": "Newsletter",
     "contactInbox": "Contact inbox",
     "loadingTheDashboard": "Loading the dashboard…",
@@ -331,42 +339,7 @@
     "whoWeAre": "Who We Are"
   },
   "clientSpace": {
-    "joinWaitlist": "Join the waitlist",
-    "title": "Your client space",
-    "waitlist": "Waitlist",
-    "waitlistRequests": "Waitlist requests"
-  },
-  "waitlist": {
-    "anyPractitioner": "Any practitioner",
-    "anyPractitionerHelp": "Leave these unticked if you’re happy to see any practitioner.",
-    "appointment": "Appointment type",
-    "availability": "Days you can attend",
-    "chooseAppointment": "Choose an appointment type",
-    "chooseDays": "Choose at least one day.",
-    "close": "Close",
-    "day1": "Monday",
-    "day2": "Tuesday",
-    "day3": "Wednesday",
-    "day4": "Thursday",
-    "day5": "Friday",
-    "day6": "Saturday",
-    "day7": "Sunday",
-    "email": "Email address",
-    "firstAppointmentRequest": "First appointment request",
-    "firstAppointmentTitle": "Join the first appointment waitlist",
-    "firstName": "First name",
-    "guestSuccess": "Thanks for sending your request. The practice will email you if a suitable time becomes available.",
-    "initial": "First appointment",
-    "lastName": "Last name",
-    "noSuitableTime": "Can’t find a time that suits you?",
-    "notes": "Extra information (optional)",
-    "notesHelp": "Include scheduling preferences, such as mornings or afternoons.",
-    "practitioners": "Preferred practitioners",
-    "privacy": "I’ve read the <privacy>privacy notice</privacy>.",
-    "requestedOn": "Requested {{date}}",
-    "saving": "Saving…",
-    "sendRequest": "Send waitlist request",
-    "staffNotes": "Extra information"
+    "title": "Your client space"
   },
   "newsletter": {
     "consent": "I’d like to receive the Authentically Us newsletter by email.",

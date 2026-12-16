@@ -1,12 +1,15 @@
 export const accountLifetime = 3600;
 
-export const accountToken = req =>
-  req.headers.cookie?.match(/(?:^|;\s*)au_account=([a-f0-9]{64})(?:;|$)/)?.[1];
+export const accountToken = (req, practitioner = false) =>
+  req.headers.cookie?.match(practitioner
+    ? /(?:^|;\s*)au_practitioner=([a-f0-9]{64})(?:;|$)/
+    : /(?:^|;\s*)au_account=([a-f0-9]{64})(?:;|$)/)?.[1];
 
-export const setAccountCookie = (res, token, origin) => {
+export const setAccountCookie = (res, token, origin, practitioner = false, local = false) => {
   const secure = origin.startsWith('https://') ? '; Secure' : '';
-  res.setHeader(
+  const maxAge = token && local ? '' : `; Max-Age=${token ? accountLifetime : 0}`;
+  res.appendHeader(
     'Set-Cookie',
-    `au_account=${token}; Path=/api; HttpOnly; SameSite=Strict; Max-Age=${token ? accountLifetime : 0}${secure}`,
+    `${practitioner ? 'au_practitioner' : 'au_account'}=${token}; Path=/api; HttpOnly; SameSite=Strict${maxAge}${secure}`,
   );
 };

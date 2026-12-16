@@ -24,7 +24,7 @@ const importSqlite = async path => {
         const rows = source.prepare(`SELECT * FROM "${table}"`);
         counts[table] = 0;
         for (const row of rows.iterate()) {
-          if (table === 'newsletter_subscribers' || table === 'guest_waitlist_requests') {
+          if (table === 'newsletter_subscribers') {
             row.email_key = caseInsensitiveEmailKey(row.email);
           }
           const columns = Object.keys(row).map(column => connection.escapeId(column));

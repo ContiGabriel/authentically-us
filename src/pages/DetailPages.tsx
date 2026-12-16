@@ -2,10 +2,9 @@ import { Action } from '../components/Action';
 import { NewsletterForm } from '../components/NewsletterForm';
 import { routePaths } from '../routes/routePaths';
 import routes from '../routes/site-routes.json';
-import { consultationLink, practiceContact, sessionOptions } from '../site.js';
+import { consultationLink, sessionOptions } from '../site.js';
 import {
   ApproachList,
-  ContactAddress,
   DetailActions,
   DetailBlock,
   DetailCard,
@@ -24,9 +23,6 @@ import {
 import { ContactPage } from './ContactPage';
 import { Accessibility, Privacy, Terms } from './Policies';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
-import MailOutlineIcon from '@mui/icons-material/MailOutlined';
-import PhoneOutlinedIcon from '@mui/icons-material/PhoneOutlined';
-import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import Button from '@mui/material/Button';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -92,28 +88,6 @@ const founders = [
     paragraphs: ['detailPages.sarahIsACoFounderAnd', 'detailPages.sheHasWorkedInTheFields'],
   },
 ];
-
-export const ContactDetails = () => {
-  const { t } = useTranslation();
-  return (
-    <ContactAddress>
-      <a href={practiceContact.emailHref}>
-        <MailOutlineIcon aria-hidden="true" />
-        {practiceContact.email}
-      </a>
-      <a href={practiceContact.phoneHref}>
-        <PhoneOutlinedIcon aria-hidden="true" />
-        {practiceContact.phone}
-      </a>
-      <span>
-        <PlaceOutlinedIcon aria-hidden="true" />
-        {t('detailPages.theCoachHouseUnits12')}
-        <br />
-        {t('detailPages.churchLaneNortonWorcesterWr52ps')}
-      </span>
-    </ContactAddress>
-  );
-};
 
 const Book = () => {
   const { t } = useTranslation();

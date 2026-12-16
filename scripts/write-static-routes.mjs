@@ -24,7 +24,12 @@ for (const [path, titleKey] of Object.entries(routes)) {
     path === '/'
       ? `<title>Authentically Us CIC | ${safeTitle}</title>`
       : `<title>${safeTitle} | Authentically Us CIC</title>`;
-  const robots = ['/admin', '/logo-concepts'].includes(path) ? '<meta name="robots" content="noindex" />' : '';
+  const robots =
+    ['/admin', '/logo-concepts', '/practitioner', '/sign-in'].includes(path) ||
+    path.startsWith('/admin/') ||
+    path.startsWith('/practitioner/')
+      ? '<meta name="robots" content="noindex" />'
+      : '';
   await mkdir(directory, { recursive: true });
   const html = entry
     .replace(/<title>[^<]*<\/title>/, () => head + robots)
