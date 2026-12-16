@@ -1,3 +1,5 @@
+import logo112 from '../assets/logo-teal-sage-112.png';
+import logo56 from '../assets/logo-teal-sage-56.png';
 import { translateError } from '../i18n/translateError';
 import { useChangeSessionMutation, useSessionQuery } from '../queries/accountQueries';
 import { routePaths } from '../routes/routePaths';
@@ -48,6 +50,15 @@ export const SignIn = () => {
       sx={{ ...accountPageSx, display: 'grid', justifyItems: 'center', width: '100%' }}
     >
       <Box sx={{ ...accountCardSx, width: 'min(100%, 29rem)' }}>
+        <Box
+          alt=""
+          component="img"
+          height={56}
+          src={logo56}
+          srcSet={`${logo56} 1x, ${logo112} 2x`}
+          sx={{ display: 'block', mx: 'auto' }}
+          width={56}
+        />
         <Box component="h1" sx={{ textAlign: 'center' }}>
           {t('account.signIn')}
         </Box>

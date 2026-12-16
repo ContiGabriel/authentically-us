@@ -5,7 +5,6 @@ import {
   PolicyContent,
   SupportGrid,
 } from '../../theme/contentStyles';
-import { Book } from './Book';
 import { useTranslation } from 'react-i18next';
 
 const founders = [
@@ -62,7 +61,6 @@ export const Who = () => {
           ))}
         </SupportGrid>
       </DetailBlock>
-      <Book />
     </>
   );
 };

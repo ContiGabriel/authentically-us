@@ -58,7 +58,6 @@
     "authentically": "Authentically",
     "authenticallyUsCicHome": "Authentically Us CIC home",
     "bookADiscoveryCall": "Book a Discovery Call",
-    "clientPortal": "Client portal",
     "closeMenu": "Close menu",
     "community": "Community",
     "consultationBookingPreview": "Consultation booking preview",
@@ -169,9 +168,7 @@
     "founderAndDirector": "Founder and Director ·",
     "freeGuidesWorkbooksAndTemplatesFor": "Free guides, workbooks and templates for neurodivergent adults. Explore practical tools for sensory needs, burnout, self-advocacy and unmasking at your own pace.",
     "fromLivedExperienceToCounselling": "From lived experience to counselling",
-    "insideTheAuthenticallyUsTherapyRoom": "Inside the Authentically Us therapy room",
     "internalFamilySystemsIfs": "Internal Family Systems (IFS)",
-    "leaveAGoogleReview": "Leave a Google review",
     "lifeAfterDiagnosisOrSelfDiscovery": "Life after diagnosis or self-discovery",
     "makeSenseOfAnAssessmentOr": "Make sense of an assessment or a new understanding of yourself, and decide what it means for your future.",
     "meetTheFounders": "Meet the founders",
@@ -194,7 +191,6 @@
     "somaticResetGuide": "Somatic Reset Guide",
     "somaticYogaExercises": "Somatic yoga exercises",
     "stayConnected": "Stay connected",
-    "theCoachHouseExteriorSign": "The Coach House exterior sign",
     "theCoachHouseUnits12": "The Coach House, Units 1 & 2 Court Farm,",
     "viewSessionFees": "View session fees",
     "visitUsInWorcester": "Visit us in Worcester",
@@ -354,12 +350,20 @@
     "submitting": "Signing up…",
     "success": "Thanks for signing up. You’re on the newsletter list."
   },
+  "services": {
+    "10FromEachSessionFundsReduced": "£10 from each session helps fund reduced-cost counselling.",
+    "availableToClientsOnALow": "Available to clients on a low income.",
+    "ongoingCounsellingForNeurodivergentAdultsOf": "Ongoing counselling for neurodivergent adults of all genders.",
+    "ongoingSessions": "Ongoing sessions",
+    "payItForwardSessions": "Pay-it-forward sessions",
+    "privateSessions": "Private sessions",
+    "reducedCostSessions": "Reduced-cost sessions",
+    "upToSixSessions": "Up to six sessions"
+  },
   "contactPage": {
-    "consultationBody": "Choose a time for a free discovery call.",
-    "consultationTitle": "Ready to book?",
+    "locationMap": "Map showing Authentically Us at The Coach House in Norton, Worcester",
     "directions": "Get directions",
     "heading": "Get in touch",
-    "intro": "Ask about counselling, practical support or visiting our Worcester practice.",
-    "visitorInformation": "Visiting and booking"
+    "intro": "Ask about counselling, practical support or visiting our Worcester practice."
   }
 }

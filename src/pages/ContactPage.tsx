@@ -1,9 +1,7 @@
-import { Action } from '../components/Action';
 import { ContactForm } from '../components/ContactForm';
 import { routePaths } from '../routes/routePaths';
-import { consultationLink, practiceContact, review } from '../site';
+import { practiceContact } from '../site';
 import { brand } from '../theme/tokens';
-import ArrowOutward from '@mui/icons-material/ArrowOutward';
 import DirectionsOutlined from '@mui/icons-material/DirectionsOutlined';
 import EmailOutlined from '@mui/icons-material/EmailOutlined';
 import PhoneOutlined from '@mui/icons-material/PhoneOutlined';
@@ -22,6 +20,9 @@ export const ContactPage = () => {
     t('detailPages.theCoachHouseUnits12') + ' ' + t('detailPages.churchLaneNortonWorcesterWr52ps');
   const directions =
     'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(address);
+  const mapUrl =
+    'https://maps.google.com/maps?output=embed&q=' +
+    encodeURIComponent('Authentically Us CIC, ' + address);
 
   return (
     <Box
@@ -121,7 +122,7 @@ export const ContactPage = () => {
 
       <Box
         sx={{
-          alignItems: 'start',
+          alignItems: 'stretch',
           display: 'grid',
           gap: { md: 3, xs: 2 },
           gridTemplateColumns: { md: 'minmax(0, 1.3fr) minmax(0, 1fr)', xs: 'minmax(0, 1fr)' },
@@ -129,93 +130,67 @@ export const ContactPage = () => {
         }}
       >
         <ContactForm />
-        <Stack aria-label={t('contactPage.visitorInformation')} component="aside" spacing={2}>
-          <Paper
-            component="section"
-            sx={{
-              bgcolor: brand.surface,
-              borderColor: brand.border,
-              borderRadius: 3,
-              p: { sm: 3, xs: 2.5 },
-            }}
-            variant="outlined"
-          >
-            <Stack spacing={1.75}>
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', color: brand.teal }}>
-                <PlaceOutlined aria-hidden="true" />
-                <Typography component="h2" sx={{ fontWeight: 760 }} variant="h6">
-                  {t('detailPages.visitUsInWorcester')}
-                </Typography>
-              </Stack>
-              <Box component="address" sx={{ fontStyle: 'normal', lineHeight: 1.6 }}>
-                {t('detailPages.theCoachHouseUnits12')}
-                <br />
-                {t('detailPages.churchLaneNortonWorcesterWr52ps')}
-              </Box>
-              <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
-                <Button
-                  component="a"
-                  href={directions}
-                  rel="noopener noreferrer"
-                  startIcon={<DirectionsOutlined />}
-                  sx={{ textTransform: 'none' }}
-                  target="_blank"
-                  variant="outlined"
-                >
-                  {t('contactPage.directions')}
-                </Button>
-                <Button
-                  component={Link}
-                  sx={{ textTransform: 'none' }}
-                  to={routePaths.accessibility}
-                >
-                  {t('detailPages.accessAndParkingInformation')}
-                </Button>
-              </Stack>
-              <Box
-                sx={{ display: 'grid', gap: 1, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}
+        <Paper
+          aria-labelledby="visitor-information-title"
+          component="aside"
+          sx={{
+            bgcolor: brand.surface,
+            borderColor: brand.border,
+            borderRadius: 3,
+            p: { sm: 3, xs: 2.5 },
+          }}
+          variant="outlined"
+        >
+          <Stack spacing={1.75} sx={{ height: '100%' }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', color: brand.teal }}>
+              <PlaceOutlined aria-hidden="true" />
+              <Typography
+                component="h2"
+                id="visitor-information-title"
+                sx={{ fontWeight: 760 }}
+                variant="h6"
               >
-                <Box
-                  alt={t('detailPages.theCoachHouseExteriorSign')}
-                  component="img"
-                  loading="lazy"
-                  src="/images/clinic/sign.jpg"
-                  sx={{ aspectRatio: '4 / 3', borderRadius: 2, objectFit: 'cover', width: '100%' }}
-                />
-                <Box
-                  alt={t('detailPages.insideTheAuthenticallyUsTherapyRoom')}
-                  component="img"
-                  loading="lazy"
-                  src="/images/clinic/therapy-room.jpg"
-                  sx={{ aspectRatio: '4 / 3', borderRadius: 2, objectFit: 'cover', width: '100%' }}
-                />
-              </Box>
-            </Stack>
-          </Paper>
-          <Paper
-            component="section"
-            elevation={0}
-            sx={{ bgcolor: brand.tint, borderRadius: 3, p: { sm: 3, xs: 2.5 } }}
-          >
-            <Stack spacing={1.25} sx={{ alignItems: 'flex-start' }}>
-              <Typography component="h2" sx={{ fontWeight: 760 }} variant="h6">
-                {t('contactPage.consultationTitle')}
+                {t('detailPages.visitUsInWorcester')}
               </Typography>
-              <p>{t('contactPage.consultationBody')}</p>
-              <Action calendar href={consultationLink}>
-                {t('siteLayout.bookADiscoveryCall')}
-              </Action>
             </Stack>
-          </Paper>
-          <Button
-            component="a"
-            endIcon={<ArrowOutward />}
-            href={review}
-            sx={{ alignSelf: 'flex-start', textTransform: 'none' }}
-          >
-            {t('detailPages.leaveAGoogleReview')}
-          </Button>
-        </Stack>
+            <Box component="address" sx={{ fontStyle: 'normal', lineHeight: 1.6 }}>
+              {t('detailPages.theCoachHouseUnits12')}
+              <br />
+              {t('detailPages.churchLaneNortonWorcesterWr52ps')}
+            </Box>
+            <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
+              <Button
+                component="a"
+                href={directions}
+                rel="noopener noreferrer"
+                startIcon={<DirectionsOutlined />}
+                sx={{ textTransform: 'none' }}
+                target="_blank"
+                variant="outlined"
+              >
+                {t('contactPage.directions')}
+              </Button>
+              <Button component={Link} sx={{ textTransform: 'none' }} to={routePaths.accessibility}>
+                {t('detailPages.accessAndParkingInformation')}
+              </Button>
+            </Stack>
+            <Box
+              component="iframe"
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              src={mapUrl}
+              sx={{
+                border: 0,
+                borderRadius: 2,
+                display: 'block',
+                flexGrow: { md: 1 },
+                height: { sm: 300, xs: 250 },
+                width: '100%',
+              }}
+              title={t('contactPage.locationMap')}
+            />
+          </Stack>
+        </Paper>
       </Box>
     </Box>
   );

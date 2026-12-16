@@ -81,7 +81,6 @@ export const SiteFooter = () => {
           <Link hash="newsletter" to={routePaths.resources}>
             {t('siteLayout.newsletter')}
           </Link>
-          <Link to={routePaths.clientPortal}>{t('siteLayout.clientPortal')}</Link>
           <a href={review}>{t('siteLayout.leaveAGoogleReview')}</a>
         </FooterLinks>
       </Box>
