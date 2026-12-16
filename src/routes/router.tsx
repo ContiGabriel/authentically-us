@@ -1,18 +1,38 @@
 import { SiteLayout } from '../components/layout/SiteLayout';
-import { AdminPortal, SignIn } from '../components/SignIn';
-import AdminReportsPreview from '../pages/AdminReportsPreview';
-import BookingDemo from '../pages/BookingDemo';
-import { ClientPortal } from '../pages/ClientPortal';
-import { DetailPage } from '../pages/DetailPages';
 import { Home } from '../pages/Home';
-import { PractitionerPortal } from '../pages/PractitionerPortal';
 import { routePaths } from './routePaths';
 import routes from './site-routes.json';
-import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  lazyRouteComponent,
+} from '@tanstack/react-router';
+
+const AdminPortal = lazyRouteComponent(() => import('../pages/AdminPortal'), 'AdminPortal');
+const AdminPlacement = lazyRouteComponent(async () => {
+  const { AdminPortal } = await import('../pages/AdminPortal');
+  return { default: () => <AdminPortal placement /> };
+});
+const SignIn = lazyRouteComponent(() => import('../components/SignIn'), 'SignIn');
+const detailPage = (path: string) =>
+  lazyRouteComponent(async () => {
+    const { DetailPage } = await import('../pages/DetailPages');
+    return { default: () => <DetailPage path={path} /> };
+  });
+const practitionerPage = (
+  view?: React.ComponentProps<
+    typeof import('../pages/PractitionerPortal').PractitionerPortal
+  >['view'],
+) =>
+  lazyRouteComponent(async () => {
+    const { PractitionerPortal } = await import('../pages/PractitionerPortal');
+    return { default: () => <PractitionerPortal view={view} /> };
+  });
 
 const rootRoute = createRootRoute({
   component: SiteLayout,
-  notFoundComponent: () => <DetailPage path={routePaths.notFound} />,
+  notFoundComponent: detailPage(routePaths.notFound),
 });
 const indexRoute = createRoute({
   component: Home,
@@ -21,7 +41,7 @@ const indexRoute = createRoute({
 });
 
 const clientPortalRoute = createRoute({
-  component: ClientPortal,
+  component: lazyRouteComponent(() => import('../pages/ClientPortal'), 'ClientPortal'),
   getParentRoute: () => rootRoute,
   path: routePaths.clientPortal,
   validateSearch: (search: Record<string, unknown>): { view?: string } =>
@@ -29,11 +49,11 @@ const clientPortalRoute = createRoute({
 });
 
 const practitionerViews = {
-  [routePaths.practitioner]: PractitionerPortal,
-  [routePaths.practitionerHours]: () => <PractitionerPortal view="placement" />,
-  [routePaths.practitionerPlacementReview]: () => <PractitionerPortal view="review" />,
-  [routePaths.practitionerSupervision]: () => <PractitionerPortal view="supervision" />,
-  [routePaths.practitionerWorkHours]: () => <PractitionerPortal view="work" />,
+  [routePaths.practitioner]: practitionerPage(),
+  [routePaths.practitionerHours]: practitionerPage('placement'),
+  [routePaths.practitionerPlacementReview]: practitionerPage('review'),
+  [routePaths.practitionerSupervision]: practitionerPage('supervision'),
+  [routePaths.practitionerWorkHours]: practitionerPage('work'),
 };
 
 const pageRoutes = (Object.keys(routes) as Array<keyof typeof routes>)
@@ -46,10 +66,10 @@ const pageRoutes = (Object.keys(routes) as Array<keyof typeof routes>)
           : path === routePaths.admin
             ? AdminPortal
             : path === routePaths.adminPlacementHours
-              ? () => <AdminPortal placement />
+              ? AdminPlacement
               : Object.hasOwn(practitionerViews, path)
                 ? practitionerViews[path as keyof typeof practitionerViews]
-                : () => <DetailPage path={path} />,
+                : detailPage(path),
       getParentRoute: () => rootRoute,
       path,
     }),
@@ -58,12 +78,12 @@ const pageRoutes = (Object.keys(routes) as Array<keyof typeof routes>)
 const previewRoutes = import.meta.env.DEV
   ? [
       createRoute({
-        component: BookingDemo,
+        component: lazyRouteComponent(() => import('../pages/BookingDemo')),
         getParentRoute: () => rootRoute,
         path: routePaths.bookingPreview,
       }),
       createRoute({
-        component: AdminReportsPreview,
+        component: lazyRouteComponent(() => import('../pages/AdminReportsPreview')),
         getParentRoute: () => rootRoute,
         path: routePaths.adminPreview,
       }),

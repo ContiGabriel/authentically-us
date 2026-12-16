@@ -48,7 +48,7 @@ Run `pnpm dev` for local development or `pnpm build` followed by `pnpm start` fo
 Open `/sign-in` to access the staff or practitioner portal. Set `STAFF_PORTAL_EMAIL`, a unique `STAFF_PORTAL_PASSWORD` of at least 16 characters, and `STAFF_PORTAL_TOTP_KEY` in the server environment. Set `STAFF_PORTAL_NAME` to display the administrator’s first-name and surname initials in the account menu. Without it, the menu derives initials from the email address.
 Generate an authenticator key with `pnpm auth:key`. Add the Base32 key to your authenticator app and configure the matching hex key on the server. Restart the app after changing the settings. Run `pnpm db:setup` to create the authentication tables if needed. MySQL stores sign-in rate limits.
 
-The admin portal manages the contact inbox, public consultation waitlist, newsletter export and practitioner access.
+The admin portal manages the contact inbox, newsletter export and practitioner access.
 
 ### Practitioner portal
 

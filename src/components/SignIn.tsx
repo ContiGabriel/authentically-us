@@ -1,5 +1,4 @@
 import { translateError } from '../i18n/translateError';
-import { StaffPortal } from '../pages/StaffPortal';
 import { useChangeSessionMutation, useSessionQuery } from '../queries/accountQueries';
 import { routePaths } from '../routes/routePaths';
 import { accountAlertSx, accountCardSx, accountPageSx } from '../theme/accountStyles';
@@ -85,21 +84,5 @@ export const SignIn = () => {
         )}
       </Box>
     </Box>
-  );
-};
-
-export const AdminPortal = ({ placement = false }: { placement?: boolean }) => {
-  const { t } = useTranslation();
-  const session = useSessionQuery();
-  const changeSession = useChangeSessionMutation();
-  if (session.isPending) return <p role="status">{t('account.checkingYourSession')}</p>;
-  if (session.data?.role !== 'admin') return <Navigate replace to={routePaths.signIn} />;
-  return (
-    <StaffPortal
-      placement={placement}
-      onSignOut={() => changeSession.mutate({ action: 'logout' })}
-      signOutError={changeSession.error?.message ?? ''}
-      signingOut={changeSession.isPending}
-    />
   );
 };

@@ -5,7 +5,6 @@ import { customBooking } from './custom-booking.mjs';
 import { newsletterSignup } from './newsletter-signup.mjs';
 import { practitionerAccess } from './practitioner-access.mjs';
 import { staffAccess } from './staff-access.mjs';
-import { guestWaitlist } from './waitlist.mjs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname } from 'node:path';
@@ -49,7 +48,6 @@ const handlers = [
   accountSession,
   bookingConfig,
   customBooking,
-  guestWaitlist,
   practitionerAccess,
   staffAccess,
 ];

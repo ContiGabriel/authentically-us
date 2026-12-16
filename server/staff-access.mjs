@@ -2,12 +2,10 @@ import { accountToken } from './account-cookie.mjs';
 import { adminConfigured, isAdminSession } from './admin-session.mjs';
 import { publicBookingUrl } from './cliniko.mjs';
 import {
-  closeWaitlistRequest,
   markContactHandled,
   newsletterSubscriberCount,
   newsletterSubscribers,
   pendingContactMessages,
-  pendingWaitlistRequests,
 } from './patient-accounts.mjs';
 
 const csvCell = value => {
@@ -54,7 +52,6 @@ export const staffAccess = async (req, res, next) => {
         cliniko: booking ? new URL(booking).origin : '',
         messages: await pendingContactMessages(),
         newsletterSubscribers: await newsletterSubscriberCount(),
-        waitlist: await pendingWaitlistRequests(),
       });
     }
     if (req.method !== 'POST') return reply(405, { error: 'Method not allowed.' });
@@ -75,24 +72,6 @@ export const staffAccess = async (req, res, next) => {
       if (typeof input.id !== 'string' || !/^[a-f0-9-]{36}$/.test(input.id))
         return reply(400, { error: 'Invalid message ID.' });
       await markContactHandled(input.id);
-      return reply(200, { ok: true });
-    }
-    if (input?.action === 'close-waitlist') {
-      const pattern = /^[a-f0-9-]{36}$/;
-      if (
-        input.kind !== 'guest' ||
-        typeof input.id !== 'string' ||
-        !pattern.test(input.id) ||
-        typeof input.revision !== 'string' ||
-        input.revision.length > 64
-      ) {
-        return reply(400, { error: 'Invalid request.' });
-      }
-      if (!(await closeWaitlistRequest(input.id, input.revision))) {
-        return reply(409, {
-          error: 'This waitlist request changed. Refresh the dashboard and try again.',
-        });
-      }
       return reply(200, { ok: true });
     }
     return reply(400, { error: 'Invalid staff action.' });

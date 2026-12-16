@@ -1,4 +1,3 @@
-import { ContactDetails } from '../../pages/DetailPages';
 import { useChangeSessionMutation, useSessionQuery } from '../../queries/accountQueries';
 import { routePaths } from '../../routes/routePaths';
 import routes from '../../routes/site-routes.json';
@@ -6,6 +5,7 @@ import { consultationLink, review } from '../../site';
 import { brand } from '../../theme/tokens';
 import { Action } from '../Action';
 import { Brand } from './Brand';
+import { ContactDetails } from './ContactDetails';
 import {
   AccountDropdown,
   AccountTrigger,
