@@ -2,6 +2,10 @@ import { type SupervisionAppointment } from '../../services/practitionerPortal';
 import { brand } from '../../theme/tokens';
 import { formatMinutes } from '../placement/hours';
 import EventOutlined from '@mui/icons-material/EventOutlined';
+import ExpandMore from '@mui/icons-material/ExpandMore';
+import Accordion from '@mui/material/Accordion';
+import AccordionDetails from '@mui/material/AccordionDetails';
+import AccordionSummary from '@mui/material/AccordionSummary';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
@@ -9,9 +13,13 @@ import Chip from '@mui/material/Chip';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { useState } from 'react';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import dayjs, { type Dayjs } from 'dayjs';
+import { useId, useState } from 'react';
+import 'dayjs/locale/en-gb';
 
 const ukDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
 const recordedDate = new Intl.DateTimeFormat('en-GB', {
@@ -35,6 +43,8 @@ export const SupervisionEntry = ({
   save: (input: object) => void;
 }) => {
   const [editing, setEditing] = useState(false);
+  const [starts, setStarts] = useState<Dayjs | null>(null);
+  const historyId = useId();
   // Older entries sometimes used the contact field for a supervisor's surname.
   const legacySurname =
     row.durationMinutes == null &&
@@ -131,34 +141,52 @@ export const SupervisionEntry = ({
                   sx={{ ml: 0, mr: 0.5 }}
                 />
               )}
-              <Button aria-expanded={editing} onClick={() => setEditing(!editing)} size="small">
+              <Button
+                aria-expanded={editing}
+                onClick={() => {
+                  if (!editing) setStarts(dayjs(row.starts));
+                  setEditing(!editing);
+                }}
+                size="small"
+              >
                 {editing ? 'Close editor' : 'Reschedule'}
               </Button>
             </Stack>
           )}
         </Box>
         {row.changes.length > 0 && (
-          <Box
-            component="details"
+          <Accordion
+            disableGutters
+            elevation={0}
+            square
             sx={{
-              '& summary': { cursor: 'pointer', width: 'fit-content' },
+              '&::before': { display: 'none' },
+              backgroundColor: 'transparent',
               borderColor: 'divider',
               borderTop: 1,
               color: 'text.secondary',
               fontSize: '0.875rem',
-              pt: 0.75,
             }}
           >
-            <summary>Date change history</summary>
-            <ul>
-              {row.changes.map(change => (
-                <li key={change.changedAt}>
-                  {slotLabel(change.from)} → {slotLabel(change.to)} · recorded{' '}
-                  {recordedDate.format(new Date(change.changedAt))}
-                </li>
-              ))}
-            </ul>
-          </Box>
+            <AccordionSummary
+              aria-controls={historyId}
+              expandIcon={<ExpandMore fontSize="small" />}
+              id={historyId + '-label'}
+              sx={{ '& .MuiAccordionSummary-content': { my: 0.75 }, minHeight: 36, px: 0 }}
+            >
+              Date change history
+            </AccordionSummary>
+            <AccordionDetails sx={{ pt: 0, px: 0 }}>
+              <Box component="ul" sx={{ m: 0, pl: 3 }}>
+                {row.changes.map(change => (
+                  <li key={change.changedAt}>
+                    {slotLabel(change.from)} → {slotLabel(change.to)} · recorded{' '}
+                    {recordedDate.format(new Date(change.changedAt))}
+                  </li>
+                ))}
+              </Box>
+            </AccordionDetails>
+          </Accordion>
         )}
         {!row.attendedAt && editing && (
           <Stack
@@ -167,24 +195,32 @@ export const SupervisionEntry = ({
             spacing={1}
             onSubmit={event => {
               event.preventDefault();
+              if (!starts?.isValid()) return;
               save({
                 action: 'reschedule',
                 id: row.id,
                 previousStart: row.starts,
-                starts: new FormData(event.currentTarget).get('starts'),
+                starts: starts.format('YYYY-MM-DDTHH:mm'),
               });
             }}
           >
-            <TextField
-              defaultValue={row.starts}
-              label="New date and time (UK)"
-              name="starts"
-              required
-              size="small"
-              type="datetime-local"
-              slotProps={{ inputLabel: { shrink: true } }}
-            />
-            <Button disabled={busy} type="submit" variant="contained" sx={{ alignSelf: 'start' }}>
+            <LocalizationProvider adapterLocale="en-gb" dateAdapter={AdapterDayjs}>
+              <DateTimePicker
+                ampm={false}
+                disabled={busy}
+                label="New date and time (UK)"
+                onChange={setStarts}
+                slotProps={{ textField: { required: true, size: 'small' } }}
+                timeSteps={{ minutes: 1 }}
+                value={starts}
+              />
+            </LocalizationProvider>
+            <Button
+              disabled={busy || !starts?.isValid()}
+              type="submit"
+              variant="contained"
+              sx={{ alignSelf: 'start' }}
+            >
               Save date
             </Button>
           </Stack>

@@ -12,7 +12,7 @@ import { PractitionerSupervision } from '../components/practitioner/Practitioner
 import { PractitionerWorkHours } from '../components/practitioner/PractitionerWorkHours';
 import { usePractitionerActivity } from '../components/practitioner/usePractitionerActivity';
 import { useSupervisionRecords } from '../components/practitioner/useSupervisionRecords';
-import { practitionerSessionKey, useChangeSessionMutation } from '../queries/accountQueries';
+import { practitionerSessionKey } from '../queries/accountQueries';
 import { routePaths } from '../routes/routePaths';
 import { practitionerPortal } from '../services/practitionerPortal';
 import { accountCardSx, accountPageSx } from '../theme/accountStyles';
@@ -38,7 +38,6 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
   const [page, setPage] = useState(1);
   const [range, setRange] = useState(recentRange);
   const cache = useQueryClient();
-  const signOut = useChangeSessionMutation();
   const session = useQuery({
     queryFn: practitionerPortal.session,
     queryKey: sessionKey,
@@ -107,9 +106,7 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
     );
 
   const error =
-    signOut.error ||
-    action.error ||
-    (hours ? report.error : view === 'appointments' && appointments.error);
+    action.error || (hours ? report.error : view === 'appointments' && appointments.error);
   const loading = hours
     ? account.role === 'student' && report.isPending
     : view === 'appointments' && appointments.isPending;
@@ -132,19 +129,10 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
           },
         }}
       >
-        <Stack direction={{ sm: 'row', xs: 'column' }} sx={{ justifyContent: 'space-between' }}>
-          <div>
-            <h1>{portalPages[view].title}</h1>
-            <Typography color="text.secondary">{account.name}</Typography>
-          </div>
-          <Button
-            disabled={signOut.isPending}
-            onClick={() => signOut.mutate({ action: 'logout' })}
-            sx={{ alignSelf: { sm: 'center', xs: 'start' } }}
-          >
-            Sign out
-          </Button>
-        </Stack>
+        <div>
+          <h1>{portalPages[view].title}</h1>
+          <Typography color="text.secondary">{account.name}</Typography>
+        </div>
         <PractitionerNav attentionCount={attentionCount} tabs={tabs} view={view} />
         {error && <Alert severity="error">{message(error)}</Alert>}
         {loading && <p role="status">Loading…</p>}

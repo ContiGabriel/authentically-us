@@ -9,8 +9,13 @@ import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import type { Dayjs } from 'dayjs';
+import 'dayjs/locale/en-gb';
 
 export const InvitePractitionerDialog = ({
   accounts,
@@ -30,6 +35,7 @@ export const InvitePractitionerDialog = ({
   const [role, setRole] = useState('practitioner');
   const [id, setId] = useState('');
   const [invite, setInvite] = useState('');
+  const [placementStart, setPlacementStart] = useState<Dayjs | null>(null);
   const options = useQuery({
     queryFn: practitionerPortal.options,
     queryKey: ['private', 'cliniko-practitioners'],
@@ -65,10 +71,12 @@ export const InvitePractitionerDialog = ({
             spacing={2}
             onSubmit={event => {
               event.preventDefault();
+              if (role === 'student' && !placementStart?.isValid()) return;
               setInvite('');
               void onInvite({
                 ...Object.fromEntries(new FormData(event.currentTarget)),
                 action: 'invite',
+                ...(role === 'student' && { placementStart: placementStart?.format('YYYY-MM-DD') }),
               })
                 .then(result => setInvite(result.invite ?? ''))
                 .catch(() => {});
@@ -108,13 +116,15 @@ export const InvitePractitionerDialog = ({
             </TextField>
             {role === 'student' && (
               <Stack direction={{ sm: 'row', xs: 'column' }} spacing={2}>
-                <TextField
-                  label="Placement start"
-                  name="placementStart"
-                  required
-                  type="date"
-                  slotProps={{ inputLabel: { shrink: true } }}
-                />
+                <LocalizationProvider adapterLocale="en-gb" dateAdapter={AdapterDayjs}>
+                  <DatePicker
+                    disabled={busy}
+                    label="Placement start"
+                    onChange={setPlacementStart}
+                    slotProps={{ textField: { required: true } }}
+                    value={placementStart}
+                  />
+                </LocalizationProvider>
                 <TextField
                   label="Target hours (optional)"
                   name="targetHours"
@@ -124,7 +134,7 @@ export const InvitePractitionerDialog = ({
               </Stack>
             )}
             <Button
-              disabled={!id || busy}
+              disabled={!id || busy || (role === 'student' && !placementStart?.isValid())}
               type="submit"
               variant="contained"
               sx={{ alignSelf: 'start' }}

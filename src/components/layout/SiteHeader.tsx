@@ -9,6 +9,7 @@ import ExpandMore from '@mui/icons-material/ExpandMore';
 import HomeWorkOutlined from '@mui/icons-material/HomeWorkOutlined';
 import LogoutOutlined from '@mui/icons-material/LogoutOutlined';
 import Menu from '@mui/icons-material/Menu';
+import ButtonBase from '@mui/material/ButtonBase';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -165,14 +166,14 @@ export const SiteHeader = ({ path }: { path: string }) => {
                   <HomeWorkOutlined aria-hidden fontSize="small" />
                   {t(session.role === 'admin' ? 'routes.staffPortal' : 'practitionerPortal.title')}
                 </Link>
-                <button
+                <ButtonBase
                   disabled={signOut.isPending}
                   onClick={() => signOut.mutate({ action: 'logout' }, { onSuccess: closeNav })}
                   type="button"
                 >
                   <LogoutOutlined aria-hidden fontSize="small" />
                   {t('siteLayout.signOut')}
-                </button>
+                </ButtonBase>
                 {signOut.error && <div role="alert">{signOut.error.message}</div>}
               </AccountDropdown>
             </NavGroup>

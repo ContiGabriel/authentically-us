@@ -23,6 +23,7 @@ import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import East from '@mui/icons-material/East';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Radio from '@mui/material/Radio';
 import { type SubmitEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BookingMode, BookingSelection } from '../services/bookingService/interfaces';
@@ -193,19 +194,23 @@ export const CustomBooking = ({ fallbackUrl, mode }: CustomBookingProps) => {
                   {t('customBooking.chooseATime')}{' '}
                   <span>{selection && date.format(new Date(selection.day + 'T12:00:00Z'))}</span>
                 </legend>
-                {slots.map(slot => (
-                  <Box component="label" key={slot} sx={bookingSlotSx}>
-                    <input
+                {slots.map(slot => {
+                  const label = time.format(new Date(slot));
+                  return (
+                    <Radio
                       checked={start === slot}
+                      checkedIcon={<span>{label}</span>}
+                      disabled={busy}
+                      icon={<span>{label}</span>}
+                      key={slot}
                       name="slot"
                       onChange={() => setStart(slot)}
-                      required
-                      type="radio"
+                      slotProps={{ input: { 'aria-label': label, required: true } }}
+                      sx={bookingSlotSx}
                       value={slot}
                     />
-                    <span>{time.format(new Date(slot))}</span>
-                  </Box>
-                ))}
+                  );
+                })}
               </Box>
               {start && (
                 <>

@@ -108,30 +108,24 @@ export const bookingSlotsSx: CSSObject = {
 };
 
 export const bookingSlotSx: CSSObject = {
-  position: 'relative',
-  '& input': { position: 'absolute', width: '1px', height: '1px', opacity: 0 },
-  '& span': {
-    display: 'grid',
-    minHeight: '2.75rem',
-    placeItems: 'center',
-    border: `1px solid ${brand.bookingControlBorder}`,
-    borderRadius: '.65rem',
-    background: brand.white,
-    color: brand.ink,
-    fontWeight: '700',
-    cursor: 'pointer',
-  },
-  '&:hover input:not(:disabled, :checked) + span': {
+  minHeight: '2.75rem',
+  padding: 0,
+  border: `1px solid ${brand.bookingControlBorder}`,
+  borderRadius: '.65rem',
+  background: brand.white,
+  color: brand.ink,
+  fontWeight: 700,
+  '&:hover:not(.Mui-disabled, .Mui-checked)': {
     background: brand.tint,
     borderColor: brand.action,
   },
-  '& input:checked + span': {
+  '&.Mui-checked': {
     borderColor: brand.action,
     background: brand.action,
     color: brand.white,
   },
-  '& input:focus-visible + span': { outline: `3px solid ${brand.focus}`, outlineOffset: '2px' },
-  '& input:disabled + span': { opacity: '.65', cursor: 'default' },
+  '&:has(input:focus-visible)': { outline: `3px solid ${brand.focus}`, outlineOffset: '2px' },
+  '&.Mui-disabled': { opacity: '.65' },
 };
 
 export const bookingDetailsSx: CSSObject = {

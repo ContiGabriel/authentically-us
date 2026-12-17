@@ -15,17 +15,7 @@ import Tabs from '@mui/material/Tabs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export const StaffPortal = ({
-  onSignOut,
-  placement = false,
-  signingOut,
-  signOutError,
-}: {
-  onSignOut: () => void;
-  placement?: boolean;
-  signingOut: boolean;
-  signOutError: string;
-}) => {
+export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
   const { t } = useTranslation();
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
@@ -71,29 +61,19 @@ export const StaffPortal = ({
         }}
       >
         <h1 id="staff-title">{t('staffPortal.staffPortal')}</h1>
-        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
-          {dashboard?.cliniko && (
-            <Button
-              component="a"
-              endIcon={<OpenInNewOutlined />}
-              href={dashboard.cliniko}
-              rel="noopener noreferrer"
-              target="_blank"
-              variant="outlined"
-            >
-              {t('staffPortal.openCliniko')}
-            </Button>
-          )}
-          <Button disabled={signingOut} onClick={onSignOut}>
-            {t(signingOut ? 'siteLayout.signingOut' : 'siteLayout.signOut')}
+        {dashboard?.cliniko && (
+          <Button
+            component="a"
+            endIcon={<OpenInNewOutlined />}
+            href={dashboard.cliniko}
+            rel="noopener noreferrer"
+            target="_blank"
+            variant="outlined"
+          >
+            {t('staffPortal.openCliniko')}
           </Button>
-        </Stack>
+        )}
       </Stack>
-      {signOutError && (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {translateError(t, signOutError)}
-        </Alert>
-      )}
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {translateError(t, error)}

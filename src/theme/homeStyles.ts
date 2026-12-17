@@ -95,8 +95,8 @@ export const HeroActions = styled('div')({
     '&:focus-visible': { outline: `2px solid ${brand.white}`, outlineOffset: 4 },
   },
   '& .MuiButton-contained': {
-    background: brand.leaf,
-    color: brand.teal,
+    background: brand.action,
+    color: brand.white,
     '&:hover': { background: brand.discoveryHover },
   },
   '& .MuiButton-outlined': {
@@ -107,6 +107,8 @@ export const HeroActions = styled('div')({
   '@media (max-width: 760px)': { maxWidth: 'none' },
 });
 
+const heroQuoteFade = `linear-gradient(to top, ${brand.heroQuoteFade}, transparent 42%)`;
+
 export const HeroArt = styled('div')({
   background: brand.heroImageFallback,
   inset: '0 0 0 auto',
@@ -114,7 +116,7 @@ export const HeroArt = styled('div')({
   position: 'absolute',
   width: '58%',
   '&::after': {
-    background: `linear-gradient(90deg, ${brand.teal} 0%, ${brand.heroImageFade} 17%, transparent 43%)`,
+    background: `${heroQuoteFade}, linear-gradient(90deg, ${brand.teal} 0%, ${brand.heroImageFade} 22%, transparent 62%)`,
     content: '""',
     inset: 0,
     pointerEvents: 'none',
@@ -138,7 +140,7 @@ export const HeroArt = styled('div')({
     position: 'relative',
     width: '100%',
     '&::after': {
-      background: `linear-gradient(180deg, ${brand.teal} 0%, transparent 21%)`,
+      background: `${heroQuoteFade}, linear-gradient(180deg, ${brand.teal} 0%, transparent 21%)`,
     },
   },
 });
