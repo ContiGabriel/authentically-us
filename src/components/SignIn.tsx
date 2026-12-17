@@ -1,5 +1,5 @@
-import logo112 from '../assets/logo-berry-112.png';
-import logo56 from '../assets/logo-berry-56.png';
+import logo112 from '../assets/logo-pink-112.png';
+import logo56 from '../assets/logo-pink-56.png';
 import { translateError } from '../i18n/translateError';
 import { useChangeSessionMutation, useSessionQuery } from '../queries/accountQueries';
 import { routePaths } from '../routes/routePaths';

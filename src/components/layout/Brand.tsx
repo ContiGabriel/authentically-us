@@ -1,7 +1,7 @@
-import logo112 from '../../assets/logo-berry-112.png';
-import logo160 from '../../assets/logo-berry-160.png';
-import logo56 from '../../assets/logo-berry-56.png';
-import logo80 from '../../assets/logo-berry-80.png';
+import logo112 from '../../assets/logo-pink-112.png';
+import logo160 from '../../assets/logo-pink-160.png';
+import logo56 from '../../assets/logo-pink-56.png';
+import logo80 from '../../assets/logo-pink-80.png';
 import { routePaths } from '../../routes/routePaths';
 import { BrandLink, BrandName, Tagline } from './headerStyles';
 import { useTranslation } from 'react-i18next';

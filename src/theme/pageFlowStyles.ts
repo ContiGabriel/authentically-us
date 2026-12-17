@@ -1,0 +1,66 @@
+import { routePaths } from '../routes/routePaths';
+import { brand } from './tokens';
+import type { CSSObject } from '@mui/material/styles';
+
+export const footerCurve: CSSObject = {
+  background: brand.teal,
+  borderRadius: '40% 60% 0 0 / 85% 100% 0 0',
+  bottom: -1,
+  content: '""',
+  height: 'clamp(1.5rem, 4vw, 4rem)',
+  insetInline: 0,
+  pointerEvents: 'none',
+  position: 'absolute',
+};
+
+export const publicPageFlow: CSSObject = {
+  background: `linear-gradient(${brand.paper} 65%, ${brand.tint})`,
+  isolation: 'isolate',
+  paddingBottom: 'clamp(1.75rem, 5vw, 5rem)',
+  position: 'relative',
+  '&::before': {
+    background: `linear-gradient(145deg, ${brand.welcomeLeftWave}, ${brand.tint} 72%)`,
+    clipPath:
+      'polygon(0 0, 100% 0, 100% 58%, 88% 73%, 76% 76%, 64% 68%, 52% 60%, 40% 62%, 27% 76%, 14% 93%, 0 98%)',
+    content: '""',
+    height: 'clamp(12rem, 27vw, 26rem)',
+    insetInline: 0,
+    pointerEvents: 'none',
+    position: 'absolute',
+    top: 0,
+    zIndex: -1,
+    '@supports (clip-path: shape(from 0 0, line to 100% 100%, close))': {
+      clipPath:
+        'shape(from 0 0, line to 100% 0, line to 100% 58%, curve to 52% 60% with 80% 97% / 65% 63%, curve to 0 98% with 34% 54% / 17% 98%, close)',
+    },
+  },
+  '&::after': footerCurve,
+};
+
+export const publicPagePhotos: Readonly<Partial<Record<string, string>>> = {
+  [routePaths.contact]: 'contact',
+  [routePaths.practicalSupport]: 'practical-support',
+  [routePaths.resources]: 'resources',
+  [routePaths.therapy]: 'therapy',
+  [routePaths.whatWeDo]: 'what-we-do',
+  [routePaths.whoWeAre]: 'who-we-are',
+  [routePaths.workplaceWellbeing]: 'workplace-wellbeing',
+};
+
+export const photoPageFlow = (photo: string, contact: boolean): CSSObject => ({
+  '&::before': {
+    backgroundImage: `linear-gradient(90deg, ${brand.welcomeLeftWave} 37%, transparent 78%),
+      url('/images/page-headers/${photo}-1040.jpg')`,
+    backgroundPosition: 'center, right 58%',
+    backgroundRepeat: 'no-repeat',
+    backgroundSize: 'cover, 62% auto',
+    height: contact ? 'clamp(22rem, 34vw, 34rem)' : 'clamp(18rem, 26vw, 26rem)',
+    '@media (max-width: 899px)': {
+      backgroundImage: `linear-gradient(180deg, ${brand.tint} 47%, transparent 87%),
+        url('/images/page-headers/${photo}-800.jpg')`,
+      backgroundPosition: 'center, center bottom',
+      backgroundSize: 'cover, 100% auto',
+      height: contact ? 'clamp(24rem, 65vw, 30rem)' : 'clamp(14rem, 48vw, 20rem)',
+    },
+  },
+});

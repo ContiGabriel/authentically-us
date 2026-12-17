@@ -1,6 +1,7 @@
 import { routePaths } from '../routes/routePaths';
 import routes from '../routes/site-routes.json';
-import { PageSection } from '../theme/contentStyles';
+import { PageSection, PhotoPageHeading } from '../theme/contentStyles';
+import { publicPagePhotos } from '../theme/pageFlowStyles';
 import { ContactPage } from './ContactPage';
 import { PracticalSupport } from './details/PracticalSupport';
 import { ResourceHub } from './details/ResourceHub';
@@ -31,9 +32,12 @@ export const DetailPage = ({ path }: { path: string }) => {
 
   if (path === routePaths.contact) return <ContactPage />;
   const Page = pages[path];
+  const heading = (
+    <h1>{Page ? t(routes[path as keyof typeof routes]) : t('detailPages.pageNotFound')}</h1>
+  );
   return (
     <PageSection component="article">
-      <h1>{Page ? t(routes[path as keyof typeof routes]) : t('detailPages.pageNotFound')}</h1>
+      {publicPagePhotos[path] ? <PhotoPageHeading>{heading}</PhotoPageHeading> : heading}
       {Page ? (
         <Page />
       ) : (

@@ -1,3 +1,4 @@
+import { HomeIntro } from '../theme/homeStyles';
 import { About } from './home/About';
 import { Hero } from './home/Hero';
 import { Pillars } from './home/Pillars';
@@ -8,9 +9,11 @@ import { Welcome } from './home/Welcome';
 export const Home = () => (
   <>
     <Hero />
-    <Pillars />
-    <Welcome />
-    <Support />
+    <HomeIntro>
+      <Pillars />
+      <Welcome />
+      <Support />
+    </HomeIntro>
     <About />
     <Resources />
   </>

@@ -1,10 +1,8 @@
 import { ContactForm } from '../components/ContactForm';
+import { ContactHeader } from '../components/ContactHeader';
 import { routePaths } from '../routes/routePaths';
-import { practiceContact } from '../site';
 import { brand } from '../theme/tokens';
 import DirectionsOutlined from '@mui/icons-material/DirectionsOutlined';
-import EmailOutlined from '@mui/icons-material/EmailOutlined';
-import PhoneOutlined from '@mui/icons-material/PhoneOutlined';
 import PlaceOutlined from '@mui/icons-material/PlaceOutlined';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -35,94 +33,7 @@ export const ContactPage = () => {
         py: 'clamp(2rem, 4vw, 4rem)',
       }}
     >
-      <Box
-        component="header"
-        sx={{
-          bgcolor: brand.teal,
-          borderRadius: 4,
-          color: brand.white,
-          display: 'grid',
-          gridTemplateColumns: { md: '1.15fr 1fr', xs: 'minmax(0, 1fr)' },
-          overflow: 'hidden',
-        }}
-      >
-        <Stack
-          spacing={2}
-          sx={{ alignItems: 'flex-start', justifyContent: 'center', p: { lg: 6, sm: 5, xs: 3 } }}
-        >
-          <Typography
-            component="h1"
-            id="contact-title"
-            sx={{
-              color: 'inherit',
-              fontSize: 'clamp(2.6rem, 5vw, 4.7rem)',
-              fontWeight: 760,
-              letterSpacing: '-.06em',
-              lineHeight: 1,
-            }}
-          >
-            {t('contactPage.heading')}
-          </Typography>
-          <Typography
-            sx={{
-              color: brand.onTealSoft,
-              fontSize: 'clamp(1rem, 1.7vw, 1.2rem)',
-              maxWidth: '34ch',
-            }}
-          >
-            {t('contactPage.intro')}
-          </Typography>
-          <Stack spacing={1} sx={{ minWidth: 0 }}>
-            <Stack
-              component="a"
-              direction="row"
-              href={practiceContact.phoneHref}
-              spacing={1}
-              sx={{ alignItems: 'center', color: 'inherit', textUnderlineOffset: '.2em' }}
-            >
-              <PhoneOutlined aria-hidden="true" fontSize="small" />{' '}
-              <span>{practiceContact.phone}</span>
-            </Stack>
-            <Stack
-              component="a"
-              direction="row"
-              href={practiceContact.emailHref}
-              spacing={1}
-              sx={{
-                alignItems: 'center',
-                color: 'inherit',
-                overflowWrap: 'anywhere',
-                textUnderlineOffset: '.2em',
-              }}
-            >
-              <EmailOutlined aria-hidden="true" fontSize="small" />{' '}
-              <span>{practiceContact.email}</span>
-            </Stack>
-          </Stack>
-        </Stack>
-        <Box
-          sx={{
-            alignSelf: 'center',
-            display: 'grid',
-            justifyItems: 'center',
-            pb: { md: 0, xs: 3 },
-            px: 3,
-            py: { md: 1 },
-          }}
-        >
-          <Box
-            alt={t('detailPages.exteriorOfAuthenticallyUsCic')}
-            component="img"
-            src="/images/clinic/exterior.jpg"
-            sx={{
-              aspectRatio: '1',
-              clipPath: 'circle(43%)',
-              objectFit: 'cover',
-              width: { md: 'min(100%, 380px)', xs: 'min(100%, 230px)' },
-            }}
-          />
-        </Box>
-      </Box>
+      <ContactHeader />
 
       <Box
         sx={{

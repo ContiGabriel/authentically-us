@@ -1,3 +1,4 @@
+import { footerCurve } from './pageFlowStyles';
 import { brand } from './tokens';
 import { styled } from '@mui/material/styles';
 import { Link } from '@tanstack/react-router';
@@ -22,6 +23,8 @@ const split = {
   '@media (max-width: 660px)': { gridTemplateColumns: '1fr' },
 };
 
+const heroEdgeHeight = 'clamp(1rem, 2.7vw, 2.75rem)';
+
 export const HeroSection = styled('section')({
   alignItems: 'center',
   background: brand.teal,
@@ -30,6 +33,22 @@ export const HeroSection = styled('section')({
   isolation: 'isolate',
   minHeight: 'clamp(31rem, 43vw, 43rem)',
   position: 'relative',
+  '&::after': {
+    background: brand.surface,
+    bottom: -1,
+    clipPath:
+      'polygon(0 20%, 10% 43%, 20% 63%, 33% 74%, 46% 70%, 60% 51%, 73% 25%, 87% 9%, 100% 17%, 100% 100%, 0 100%)',
+    content: '""',
+    height: heroEdgeHeight,
+    insetInline: 0,
+    pointerEvents: 'none',
+    position: 'absolute',
+    zIndex: 2,
+    '@supports (clip-path: shape(from 0 0, line to 100% 100%, close))': {
+      clipPath:
+        'shape(from 0 20%, curve to 42% 72% with 15% 56% / 27% 84%, curve to 100% 17% with 65% 60% / 79% -8%, line to 100% 100%, line to 0 100%, close)',
+    },
+  },
   '@media (max-width: 760px)': { minHeight: 0 },
 });
 
@@ -149,8 +168,8 @@ export const PillarsGrid = styled('div')({
   ...shell,
   display: 'grid',
   gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-  gap: 'clamp(.65rem, 1.25vw, 1.25rem)',
-  padding: 'clamp(1.25rem, 2.5vw, 2.5rem) clamp(1.25rem, 5vw, 5rem)',
+  gap: 'clamp(.75rem, 1.5vw, 1.5rem)',
+  padding: 'clamp(1.25rem, 3vw, 3rem) clamp(1.25rem, 5vw, 5rem)',
   '@media (max-width: 850px)': {
     gridTemplateColumns: 'minmax(0, 1fr)',
   },
@@ -158,21 +177,30 @@ export const PillarsGrid = styled('div')({
 
 export const PillarLink = styled(Link)({
   display: 'grid',
-  gridTemplateColumns: 'auto minmax(0, 1fr) auto',
-  gap: 'clamp(.65rem, 1.1vw, 1rem)',
+  gridTemplateColumns: '1fr auto',
+  gridTemplateAreas: '"icon arrow" "copy copy"',
+  gap: 'clamp(.85rem, 1.6vw, 1.5rem)',
   alignItems: 'center',
-  padding: 'clamp(.9rem, 1.5vw, 1.5rem)',
+  padding: 'clamp(1rem, 2vw, 2rem)',
   background: brand.surface,
   border: `1px solid ${brand.border}`,
-  borderRadius: '1rem',
+  borderRadius: '1.1rem',
+  boxShadow: `0 .85rem 1.8rem -.6rem ${brand.pillarShadow}`,
   textDecoration: 'none',
-  transition: 'background-color .2s ease, border-color .2s ease',
+  transition: 'background-color .2s ease, border-color .2s ease, box-shadow .2s ease',
   '&:hover, &:focus-visible': {
     background: brand.tint,
     borderColor: brand.sage,
+    boxShadow: `0 1rem 2rem -.5rem ${brand.pillarShadow}`,
   },
   '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: 3 },
-  '& > svg': { fontSize: '1.15rem', color: brand.teal },
+  '& > span': { gridArea: 'icon' },
+  '& > div': { gridArea: 'copy' },
+  '& > svg': { gridArea: 'arrow', fontSize: '1.3rem', color: brand.action },
+  '@media (max-width: 850px)': {
+    gridTemplateAreas: '"icon copy arrow"',
+    gridTemplateColumns: 'auto minmax(0, 1fr) auto',
+  },
   '@media (prefers-reduced-motion: no-preference)': {
     '& > svg': { transition: 'transform .2s ease' },
     '&:hover > svg': { transform: 'translateX(3px)' },
@@ -181,7 +209,7 @@ export const PillarLink = styled(Link)({
     margin: 0,
     fontFamily: 'inherit',
     fontWeight: 760,
-    fontSize: 'clamp(1.1rem, 1.55vw, 1.5rem)',
+    fontSize: 'clamp(1.1rem, 2vw, 1.85rem)',
   },
   '& p': {
     color: brand.muted,
@@ -214,9 +242,39 @@ export const PillarIcon = styled('span', {
   '& svg': { width: '56%', height: '56%' },
 }));
 
-export const WelcomeSection = styled('section')({
-  background: `linear-gradient(120deg, ${brand.tint}, ${brand.welcomeGradientEnd})`,
-  borderTop: `1px solid ${brand.welcomeBorder}`,
+export const HomeIntro = styled('div')({
+  background: `linear-gradient(180deg, ${brand.surface}, ${brand.tint} 45%, ${brand.welcomeGradientEnd})`,
+  isolation: 'isolate',
+  overflow: 'hidden',
+  position: 'relative',
+  '&::before, &::after': {
+    content: '""',
+    inset: 0,
+    pointerEvents: 'none',
+    position: 'absolute',
+    zIndex: -1,
+  },
+  '&::before': {
+    background: `linear-gradient(150deg, ${brand.tint} 16%, ${brand.welcomeLeftWave} 72%)`,
+    clipPath:
+      'polygon(0 9%, 9% 14%, 19% 27%, 31% 44%, 42% 54%, 53% 58%, 65% 54%, 80% 44%, 100% 38%, 100% 100%, 0 100%)',
+    '@supports (clip-path: shape(from 0 0, line to 100% 100%, close))': {
+      clipPath:
+        'shape(from 0 9%, curve to 53% 58% with 18% 9% / 32% 60%, curve to 100% 38% with 70% 57% / 84% 35%, line to 100% 100%, line to 0 100%, close)',
+    },
+  },
+  '&::after': {
+    background: `linear-gradient(160deg, ${brand.welcomeGradientEnd} 52%, ${brand.welcomeForeground})`,
+    clipPath:
+      'polygon(0 76%, 16% 80%, 35% 82%, 49% 77%, 60% 67%, 70% 56%, 80% 45%, 90% 33%, 100% 16%, 100% 100%, 0 100%)',
+    '@supports (clip-path: shape(from 0 0, line to 100% 100%, close))': {
+      clipPath:
+        'shape(from 0 76%, curve to 48% 78% with 17% 80% / 34% 86%, curve to 100% 16% with 66% 66% / 89% 39%, line to 100% 100%, line to 0 100%, close)',
+    },
+  },
+  '@media (max-width: 850px)': {
+    '&::before, &::after': { top: '26%' },
+  },
 });
 
 export const ContentSplit = styled('div')({
@@ -224,16 +282,20 @@ export const ContentSplit = styled('div')({
   ...contentSection,
   ...split,
 });
-export const WelcomeSplit = styled('div')({
+export const WelcomeSection = styled('section')({
   ...shell,
   ...contentSection,
-  '& > a': { marginTop: '1.25rem', textTransform: 'none' },
+  ...split,
+  alignItems: 'start',
+  paddingBlockStart: 'clamp(1.25rem, 3vw, 3rem)',
+  '& > div > p': { marginTop: 0 },
+  '& > div > a': { marginTop: '1.25rem', textTransform: 'none' },
 });
 
-export const WelcomeHeading = styled('h2')({ maxWidth: '22em' });
+export const WelcomeHeading = styled('h2')({ maxWidth: '15ch', textWrap: 'balance' });
 
 export const HeroQuote = styled('div')({
-  bottom: 0,
+  bottom: heroEdgeHeight,
   color: brand.surface,
   insetInline: 0,
   padding: '.75rem clamp(1rem, 3vw, 2.5rem)',
@@ -279,6 +341,11 @@ export const ContentSection = styled('section')({ ...shell, ...contentSection })
 export const SupportGrid = styled('div')({
   ...split,
   marginTop: '1.6rem',
+  '& > article': {
+    background: brand.surface,
+    border: `1px solid ${brand.border}`,
+    boxShadow: `0 .85rem 1.8rem -.6rem ${brand.pillarShadow}`,
+  },
 });
 
 export const DetailCard = styled('article')({
@@ -297,6 +364,7 @@ export const DetailCard = styled('article')({
 });
 
 export const TextLink = styled(Link)({
+  color: brand.action,
   display: 'inline-block',
   marginTop: '1rem',
   textUnderlineOffset: '.2em',
@@ -304,5 +372,29 @@ export const TextLink = styled(Link)({
   '&:hover': { color: brand.linkHover },
 });
 
-export const AboutSection = styled('section')({ background: brand.aboutSurface });
-export const AboutCard = styled(DetailCard)({ background: brand.paper });
+export const AboutSection = styled('section')({
+  background: brand.paper,
+  position: 'relative',
+  '&::before': {
+    background: brand.paper,
+    borderRadius: '58% 42% 0 0 / 100% 75% 0 0',
+    bottom: 'calc(100% - 1px)',
+    content: '""',
+    height: 'clamp(1rem, 3vw, 3rem)',
+    insetInline: 0,
+    pointerEvents: 'none',
+    position: 'absolute',
+  },
+});
+
+export const AboutCard = styled(DetailCard)({
+  background: brand.surface,
+  border: `1px solid ${brand.border}`,
+});
+
+export const HomeClosing = styled('div')({
+  background: `linear-gradient(155deg, ${brand.paper}, ${brand.tint} 62%, ${brand.welcomeLeftWave})`,
+  paddingBottom: 'clamp(1.75rem, 5vw, 5rem)',
+  position: 'relative',
+  '&::after': footerCurve,
+});

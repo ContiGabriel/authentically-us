@@ -1,5 +1,7 @@
 import { routePaths } from '../../routes/routePaths';
 import routes from '../../routes/site-routes.json';
+import { photoPageFlow, publicPageFlow, publicPagePhotos } from '../../theme/pageFlowStyles';
+import { brand } from '../../theme/tokens';
 import { SiteFooter } from './SiteFooter';
 import { SiteHeader } from './SiteHeader';
 import Box from '@mui/material/Box';
@@ -10,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 
 const SkipLink = styled('a')({
   '&:focus': { transform: 'translateY(0)' },
-  background: 'white',
+  background: brand.white,
   left: '1rem',
   padding: '.75rem 1rem',
   position: 'fixed',
@@ -24,11 +26,17 @@ export const SiteLayout = () => {
 
   const location = useRouterState({ select: state => state.location });
   const path = location.pathname.replace(/\/$/, '') || routePaths.home;
+  const photo = publicPagePhotos[path];
   const portal =
     path === routePaths.admin ||
     path === routePaths.adminPlacementHours ||
     path === routePaths.practitioner ||
     path.startsWith(routePaths.practitioner + '/');
+  const usePageFlow =
+    !portal &&
+    path !== routePaths.home &&
+    path !== routePaths.adminPreview &&
+    path !== routePaths.bookingPreview;
 
   useEffect(() => {
     const title =
@@ -55,10 +63,14 @@ export const SiteLayout = () => {
       <Box
         component="main"
         id="main-content"
-        sx={{
-          flex: '1 0 auto',
-          ...(path === routePaths.signIn && { display: 'grid', placeItems: 'center' }),
-        }}
+        sx={[
+          {
+            flex: '1 0 auto',
+            ...(path === routePaths.signIn && { display: 'grid', placeItems: 'center' }),
+          },
+          usePageFlow && publicPageFlow,
+          photo ? photoPageFlow(photo, path === routePaths.contact) : false,
+        ]}
         tabIndex={-1}
       >
         <Outlet />
