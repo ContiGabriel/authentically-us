@@ -1,5 +1,5 @@
 import { routePaths } from '../routes/routePaths';
-import { brand } from './tokens';
+import { brand, mobilePhotoHeaderHeight } from './tokens';
 import type { CSSObject } from '@mui/material/styles';
 
 export const footerCurve: CSSObject = {
@@ -64,12 +64,11 @@ export const photoPageFlow = (photo: string, path: string): CSSObject => ({
     backgroundSize: 'cover, 62% auto',
     height: path === routePaths.contact ? 'clamp(22rem, 34vw, 34rem)' : 'clamp(18rem, 26vw, 26rem)',
     '@media (max-width: 899px)': {
-      backgroundImage: `linear-gradient(180deg, ${brand.tint} 47%, transparent 87%),
+      backgroundImage: `linear-gradient(180deg, ${brand.tint} ${path === routePaths.contact ? '47%, transparent 87%' : '6rem, transparent 10.5rem'}),
         url('/images/page-headers/${photo}-800.jpg')`,
       backgroundPosition: 'center, center bottom',
       backgroundSize: 'cover, 100% auto',
-      height:
-        path === routePaths.contact ? 'clamp(24rem, 65vw, 30rem)' : 'clamp(14rem, 48vw, 20rem)',
+      height: path === routePaths.contact ? 'clamp(24rem, 65vw, 30rem)' : mobilePhotoHeaderHeight,
     },
   },
 });

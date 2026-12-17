@@ -1,4 +1,4 @@
-import { brand } from './tokens';
+import { brand, mobilePhotoHeaderHeight } from './tokens';
 import { Box } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { Link } from '@tanstack/react-router';
@@ -22,7 +22,7 @@ export const PhotoPageHeading = styled('header')({
   minHeight: 'clamp(14rem, 18vw, 19rem)',
   '& h1': { maxWidth: '48%' },
   '@media (max-width: 899px)': {
-    minHeight: 'clamp(10.5rem, 36vw, 15rem)',
+    minHeight: `calc(${mobilePhotoHeaderHeight} - clamp(3.25rem, 6vw, 5.75rem))`,
     '& h1': { maxWidth: 'none' },
   },
 });
