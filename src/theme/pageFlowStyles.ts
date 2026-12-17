@@ -59,23 +59,68 @@ export const publicPagePhotos: Readonly<Partial<Record<string, string>>> = {
   '/resources/somatic-reset': 'guide-somatic',
 };
 
-export const photoPageFlow = (photo: string, path: string): CSSObject => ({
-  '&::before': {
-    backgroundColor: brand.welcomeLeftWave,
-    backgroundImage: `linear-gradient(90deg, ${brand.welcomeLeftWave} ${path === '/resources/daily-grounding-techniques' ? 'calc(100% - clamp(26rem, 38vw, 38rem)), transparent calc(100% - 12rem)' : `37%, transparent ${path === routePaths.whoWeAre ? '64%' : '78%'}`}),
-      url('/images/page-headers/${photo}-1040.jpg')`,
-    backgroundPosition:
-      path === '/resources/daily-grounding-techniques' ? 'center, right top' : 'center, right 58%',
-    backgroundRepeat: 'no-repeat',
-    backgroundSize:
-      path === '/resources/daily-grounding-techniques' ? 'cover, auto 80%' : 'cover, 62% auto',
-    height: path === routePaths.contact ? 'clamp(22rem, 34vw, 34rem)' : 'clamp(18rem, 26vw, 26rem)',
-    '@media (max-width: 899px)': {
-      backgroundImage: `linear-gradient(180deg, ${brand.tint} ${path === routePaths.contact ? '47%, transparent 87%' : '6rem, transparent 10.5rem'}),
-        url('/images/page-headers/${photo}-800.jpg')`,
-      backgroundPosition: 'center, center bottom',
-      backgroundSize: 'cover, 100% auto',
-      height: path === routePaths.contact ? 'clamp(24rem, 65vw, 30rem)' : mobilePhotoHeaderHeight,
-    },
+const desktopPhotoFraming: Partial<
+  Record<string, { height?: string; position: string; size: string; stops: string }>
+> = {
+  'guide-breathwork': {
+    height: 'clamp(18rem, 27vw, 38rem)',
+    position: 'right top',
+    size: '56% auto',
+    stops: `46%, color-mix(in srgb, ${brand.welcomeLeftWave} 50%, transparent) 60%, transparent 78%`,
   },
-});
+  'guide-grounding-wide': {
+    height: 'clamp(18rem, 31vw, 40rem)',
+    position: 'right top',
+    size: 'auto 92%',
+    stops: `calc(100% - clamp(25rem, 48vw, 62rem)), color-mix(in srgb, ${brand.welcomeLeftWave} 52%, transparent) 67%, transparent 79%`,
+  },
+  'guide-sleep': {
+    height: 'clamp(18rem, 27vw, 38rem)',
+    position: 'right 60%',
+    size: '56% auto',
+    stops: `46%, color-mix(in srgb, ${brand.welcomeLeftWave} 50%, transparent) 60%, transparent 78%`,
+  },
+};
+
+export const photoPageFlow = (photo: string, path: string): CSSObject => {
+  const desktop = desktopPhotoFraming[photo];
+  const contact = path === routePaths.contact;
+  const guide = path.startsWith(`${routePaths.resources}/`);
+  const desktopStops =
+    desktop?.stops ?? `37%, transparent ${path === routePaths.whoWeAre ? '64%' : '78%'}`;
+  const mobileStops = contact
+    ? '47%, transparent 87%'
+    : guide
+      ? '9.5rem, transparent 12rem'
+      : '6rem, transparent 10.5rem';
+
+  return {
+    '--desktop-photo-heading-height': desktop?.height
+      ? `calc(${desktop.height} - clamp(3.25rem, 6vw, 5.75rem))`
+      : undefined,
+    '@media (max-width: 899px)': {
+      '--photo-header-height': contact
+        ? 'clamp(24rem, 65vw, 30rem)'
+        : guide
+          ? 'calc(10rem + min(56vw, 28rem))'
+          : mobilePhotoHeaderHeight,
+    },
+    '&::before': {
+      backgroundColor: brand.welcomeLeftWave,
+      backgroundImage: `linear-gradient(90deg, ${brand.welcomeLeftWave} ${desktopStops}),
+        url('/images/page-headers/${photo}-1040.jpg')`,
+      backgroundPosition: `center, ${desktop?.position ?? 'right 58%'}`,
+      backgroundRepeat: 'no-repeat',
+      backgroundSize: `cover, ${desktop?.size ?? '62% auto'}`,
+      height:
+        desktop?.height ?? (contact ? 'clamp(22rem, 34vw, 34rem)' : 'clamp(18rem, 26vw, 26rem)'),
+      '@media (max-width: 899px)': {
+        backgroundImage: `linear-gradient(180deg, ${brand.tint} ${mobileStops}),
+          url('/images/page-headers/${photo}-800.jpg')`,
+        backgroundPosition: 'center, center bottom',
+        backgroundSize: 'cover, 100% auto',
+        height: 'var(--photo-header-height)',
+      },
+    },
+  };
+};
