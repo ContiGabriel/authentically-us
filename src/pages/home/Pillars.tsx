@@ -1,5 +1,6 @@
 import { routePaths } from '../../routes/routePaths';
 import { PillarIcon, PillarLink, PillarsGrid } from '../../theme/homeStyles';
+import ArrowForward from '@mui/icons-material/ArrowForward';
 import { useTranslation } from 'react-i18next';
 
 const pillars: {
@@ -60,8 +61,11 @@ export const Pillars = () => {
               <path d={supportIcons[icon]} />
             </svg>
           </PillarIcon>
-          <h2>{t(title)}</h2>
-          <p>{t(text)}</p>
+          <div>
+            <h2>{t(title)}</h2>
+            <p>{t(text)}</p>
+          </div>
+          <ArrowForward aria-hidden="true" />
         </PillarLink>
       ))}
     </PillarsGrid>

@@ -23,174 +23,169 @@ const split = {
 };
 
 export const HeroSection = styled('section')({
-  ...shell,
-  position: 'relative',
-  isolation: 'isolate',
-  minHeight: 'clamp(32rem, 41.7vw, 40rem)',
+  alignItems: 'center',
+  background: brand.teal,
+  color: brand.surface,
   display: 'grid',
-  alignItems: 'start',
-  '@media (max-width: 1280px)': { minHeight: 'clamp(22rem, 42vw, 36rem)' },
-  '@media (max-width: 660px)': { display: 'block' },
+  isolation: 'isolate',
+  minHeight: 'clamp(31rem, 43vw, 43rem)',
+  position: 'relative',
+  '@media (max-width: 760px)': { minHeight: 0 },
 });
 
 export const HeroCopy = styled('div')({
-  position: 'relative',
-  width: '46%',
+  marginInline: 'auto',
+  maxWidth: '96rem',
+  padding: 'clamp(3rem, 6vw, 6rem) clamp(1.25rem, 5vw, 5rem)',
+  pointerEvents: 'none',
+  width: '100%',
   zIndex: 1,
-  padding: 'clamp(2rem, 2.45vw, 2.35rem) 0 3rem clamp(1.65rem, 5.2vw, 5rem)',
+  '& > *': { pointerEvents: 'auto' },
   '& h1': {
-    fontFamily: 'inherit',
-    fontSize: 'clamp(3rem, 4.9vw, 4.7rem)',
-    fontWeight: 780,
-    lineHeight: 0.97,
-    letterSpacing: '-.06em',
+    color: brand.surface,
+    fontSize: 'clamp(2.8rem, 5.1vw, 5.25rem)',
+    fontWeight: 750,
+    letterSpacing: '-.055em',
+    lineHeight: 1.01,
+    maxWidth: 'min(52%, 11em)',
     '& em': {
-      position: 'relative',
+      color: brand.leaf,
       display: 'block',
-      width: 'fit-content',
-      color: '#557b49',
-      fontStyle: 'italic',
-      fontWeight: 740,
-      '& span': { color: '#6d893b' },
-      '& svg': {
-        position: 'absolute',
-        bottom: '-.36em',
-        right: 0,
-        width: '49%',
-        height: '.23em',
-        overflow: 'visible',
-        fill: 'none',
-        stroke: '#9ab74d',
-        strokeWidth: 5,
-        strokeLinecap: 'round',
-      },
+      fontFamily: brand.serif,
+      fontWeight: 500,
+      letterSpacing: '-.045em',
+      marginTop: '.08em',
     },
   },
   '& p:not(:first-of-type)': {
-    maxWidth: '35rem',
-    marginTop: 'clamp(1.75rem, 3.2vw, 3.1rem)',
-    fontSize: 'clamp(1.08rem, 1.61vw, 1.55rem)',
-    fontWeight: 460,
-    letterSpacing: '-.015em',
-    lineHeight: 1.25,
+    color: brand.heroBodyText,
+    fontSize: 'clamp(1rem, 1.45vw, 1.3rem)',
+    lineHeight: 1.5,
+    marginTop: '1.5rem',
+    maxWidth: 'min(43%, 31rem)',
   },
-  '@media (max-width: 1280px)': {
-    width: '49%',
-    paddingTop: 'clamp(2rem, 5.6vw, 3.4rem)',
-    '& h1': { fontSize: 'clamp(2.5rem, 5.65vw, 3.35rem)', letterSpacing: '-.067em' },
-  },
-  '@media (max-width: 660px)': {
-    width: '100%',
-    padding: '1.55rem 1.2rem .65rem',
-    '& h1': { maxWidth: '13em', fontSize: 'clamp(2.55rem, 9vw, 3.6rem)' },
-    '& p:not(:first-of-type)': { marginTop: '1.2rem', maxWidth: '32rem', fontSize: '1.08rem' },
+  '@media (max-width: 760px)': {
+    padding: '2.6rem 1.25rem 1.75rem',
+    '& h1': { fontSize: 'clamp(2.55rem, 9vw, 4rem)', maxWidth: '14em' },
+    '& p:not(:first-of-type)': { marginTop: '1rem', maxWidth: '32rem' },
   },
 });
 
 export const HeroEyebrow = styled('p')({
-  margin: '0 0 1.4rem',
-  maxWidth: '35rem',
-  color: brand.ink,
-  fontSize: 'clamp(.72rem, 1.1vw, 1.06rem)',
-  fontWeight: 780,
+  color: brand.heroEyebrowText,
+  fontSize: '.78rem',
+  fontWeight: 740,
+  letterSpacing: '.14em',
   lineHeight: 1.5,
-  letterSpacing: '.26em',
+  margin: '0 0 1.25rem',
   textTransform: 'uppercase',
-  '@media (max-width: 660px)': { maxWidth: '32rem' },
 });
 
 export const HeroActions = styled('div')({
-  marginTop: 'clamp(1.2rem, 1.85vw, 1.8rem)',
   display: 'flex',
-  gap: '.65rem',
   flexWrap: 'wrap',
+  gap: '.65rem',
+  marginTop: '1.65rem',
+  maxWidth: '48%',
   '& > a': {
-    paddingInline: '1em',
-    minHeight: 'clamp(2.95rem, 3.78vw, 3.625rem)',
-    fontSize: 'clamp(.9rem, 1.1vw, 1.1rem)',
+    fontSize: '.95rem',
+    minHeight: '3rem',
+    paddingInline: '1.05rem',
     textTransform: 'none',
+    '&:focus-visible': { outline: `2px solid ${brand.white}`, outlineOffset: 4 },
   },
-  '@media (max-width: 660px)': {
-    marginTop: '1.15rem',
-    gap: '.6rem',
-    '& > a': { fontSize: '.94rem', minHeight: '2.75rem' },
+  '& .MuiButton-contained': {
+    background: brand.leaf,
+    color: brand.teal,
+    '&:hover': { background: brand.discoveryHover },
   },
+  '& .MuiButton-outlined': {
+    borderColor: brand.heroOutline,
+    color: brand.surface,
+    '&:hover': { background: brand.whiteHoverOverlay, borderColor: brand.surface },
+  },
+  '@media (max-width: 760px)': { maxWidth: 'none' },
 });
 
 export const HeroArt = styled('div')({
+  background: brand.heroImageFallback,
+  inset: '0 0 0 auto',
+  overflow: 'hidden',
   position: 'absolute',
-  top: 0,
-  right: 0,
-  width: '56.4%',
-  '& svg': { width: '100%', aspectRatio: '866 / 700' },
-  '& > svg img': {
+  width: '58%',
+  '&::after': {
+    background: `linear-gradient(90deg, ${brand.teal} 0%, ${brand.heroImageFade} 17%, transparent 43%)`,
+    content: '""',
+    inset: 0,
+    pointerEvents: 'none',
+    position: 'absolute',
+  },
+  '& > img': {
     display: 'block',
     height: '100%',
+    inset: 0,
     objectFit: 'cover',
     opacity: 0,
+    position: 'absolute',
     transition: 'opacity .85s ease',
     width: '100%',
     '&[data-visible="true"]': { opacity: 1 },
     '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
   },
-  '@media (max-width: 1280px)': { top: 'auto', bottom: 0, width: '53%' },
-  '@media (max-width: 660px)': {
+  '@media (max-width: 760px)': {
+    aspectRatio: '1.55',
+    minHeight: '15rem',
     position: 'relative',
     width: '100%',
-    maxWidth: '35rem',
-    marginLeft: 'auto',
+    '&::after': {
+      background: `linear-gradient(180deg, ${brand.teal} 0%, transparent 21%)`,
+    },
   },
 });
 
 export const PillarsGrid = styled('div')({
   ...shell,
-  position: 'relative',
   display: 'grid',
   gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-  gap: 'clamp(.6rem, 1.5vw, 1.25rem)',
-  padding: '.55rem clamp(1.25rem, 3.2vw, 3rem) clamp(1.5rem, 2.2vw, 2.1rem)',
-  '@media (max-width: 660px)': {
+  gap: 'clamp(.65rem, 1.25vw, 1.25rem)',
+  padding: 'clamp(1.25rem, 2.5vw, 2.5rem) clamp(1.25rem, 5vw, 5rem)',
+  '@media (max-width: 850px)': {
     gridTemplateColumns: 'minmax(0, 1fr)',
-    rowGap: '1.4rem',
-    padding: '.4rem .6rem 2rem',
   },
 });
 
 export const PillarLink = styled(Link)({
   display: 'grid',
-  gridTemplateRows: 'auto auto 1fr',
-  justifyItems: 'start',
-  alignItems: 'start',
-  position: 'relative',
-  padding: 'clamp(.8rem, 2vw, 1.6rem)',
+  gridTemplateColumns: 'auto minmax(0, 1fr) auto',
+  gap: 'clamp(.65rem, 1.1vw, 1rem)',
+  alignItems: 'center',
+  padding: 'clamp(.9rem, 1.5vw, 1.5rem)',
   background: brand.surface,
   border: `1px solid ${brand.border}`,
-  borderRadius: '1.1rem',
+  borderRadius: '1rem',
   textDecoration: 'none',
-  transition: 'background-color .2s ease, border-color .2s ease, transform .2s ease',
+  transition: 'background-color .2s ease, border-color .2s ease',
   '&:hover, &:focus-visible': {
     background: brand.tint,
-    borderColor: brand.bookingControlBorder,
+    borderColor: brand.sage,
   },
+  '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: 3 },
+  '& > svg': { fontSize: '1.15rem', color: brand.teal },
   '@media (prefers-reduced-motion: no-preference)': {
-    '&:hover': { transform: 'translateY(-3px)' },
-    '&:hover svg': { transform: 'scale(1.09)' },
+    '& > svg': { transition: 'transform .2s ease' },
+    '&:hover > svg': { transform: 'translateX(3px)' },
   },
   '& h2': {
-    marginTop: '.55rem',
+    margin: 0,
     fontFamily: 'inherit',
     fontWeight: 760,
-    fontSize: 'clamp(1.25rem, 1.8vw, 1.72rem)',
+    fontSize: 'clamp(1.1rem, 1.55vw, 1.5rem)',
   },
   '& p': {
-    maxWidth: '17em',
-    marginTop: '.55rem',
-    fontSize: 'clamp(.98rem, 1.3vw, 1.25rem)',
-    lineHeight: 1.28,
-  },
-  '@media (max-width: 660px)': {
-    paddingInline: '.75rem',
-    '& h2': { fontSize: 'clamp(1.12rem, 4.1vw, 1.5rem)' },
+    color: brand.muted,
+    margin: '.35rem 0 0',
+    fontSize: 'clamp(.9rem, 1.05vw, 1.05rem)',
+    lineHeight: 1.45,
   },
 });
 
@@ -199,8 +194,8 @@ export const PillarIcon = styled('span', {
 })<{ tone: string }>(({ tone }) => ({
   display: 'grid',
   placeItems: 'center',
-  width: 'clamp(4.1rem, 6.4vw, 6.1rem)',
-  aspectRatio: '1.25',
+  width: 'clamp(2.65rem, 4.3vw, 3.75rem)',
+  aspectRatio: '1',
   color: brand.teal,
   position: 'relative',
   isolation: 'isolate',
@@ -209,17 +204,17 @@ export const PillarIcon = styled('span', {
     position: 'absolute',
     inset: 0,
     zIndex: -1,
-    background: { yellow: '#f2dfa0', leaf: '#dbe2a5', blue: '#c0d5e5' }[tone] ?? brand.sage,
-    borderRadius: '62% 19% 65% 24% / 71% 25% 75% 25%',
-    transform: 'rotate(-7deg)',
+    background:
+      { yellow: brand.pillarYellow, leaf: brand.pillarLeaf, blue: brand.pillarBlue }[tone] ??
+      brand.sage,
+    borderRadius: '.8rem',
   },
-  '& svg': { width: '56%', height: '79%', transition: 'transform .18s ease' },
+  '& svg': { width: '56%', height: '56%' },
 }));
 
 export const WelcomeSection = styled('section')({
-  marginTop: 'clamp(1.25rem, 3.15vw, 3rem)',
-  background: 'linear-gradient(120deg, #edf2e9, #e4ecd5)',
-  borderTop: '1px solid #d5dfca',
+  background: `linear-gradient(120deg, ${brand.tint}, ${brand.welcomeGradientEnd})`,
+  borderTop: `1px solid ${brand.welcomeBorder}`,
 });
 
 export const ContentSplit = styled('div')({
@@ -227,46 +222,53 @@ export const ContentSplit = styled('div')({
   ...contentSection,
   ...split,
 });
-export const WelcomeSplit = styled(ContentSplit)({ alignItems: 'center' });
-
-export const WelcomeHeading = styled('h2')({ maxWidth: '12em' });
-
-export const WelcomeQuote = styled('div')({
-  padding: 'clamp(1.3rem, 3.6vw, 3rem)',
-  background: 'linear-gradient(145deg, #edf6fa, #dcebf2)',
-  border: '1px solid #c9dce6',
-  borderRadius: '1.4rem 1.4rem 3.5rem 1.4rem',
-  color: brand.teal,
-  '& .quote-controls': { display: 'flex', gap: '.35rem', marginTop: '1rem' },
-  '& .MuiIconButton-root': {
-    border: '1px solid #aac2cf',
-    color: brand.teal,
-    '&:hover': { backgroundColor: '#cde1eb' },
-  },
+export const WelcomeSplit = styled('div')({
+  ...shell,
+  ...contentSection,
+  '& > a': { marginTop: '1.25rem', textTransform: 'none' },
 });
 
-export const WelcomeQuoteSlides = styled('div')({
+export const WelcomeHeading = styled('h2')({ maxWidth: '22em' });
+
+export const HeroQuote = styled('div')({
+  bottom: 0,
+  color: brand.surface,
+  insetInline: 0,
+  padding: '.75rem clamp(1rem, 3vw, 2.5rem)',
+  position: 'absolute',
+  textAlign: 'center',
+  textShadow: `0 1px 3px ${brand.black}, 0 2px 8px ${brand.quoteShadow}`,
+  zIndex: 1,
+});
+
+export const HeroQuoteSlides = styled('div')({
   display: 'grid',
   '& figure': {
     gridArea: '1 / 1',
     margin: 0,
-    alignSelf: 'center',
+    alignSelf: 'end',
     opacity: 1,
-    transition: 'opacity .65s ease, visibility .65s',
-    '&[aria-hidden="true"]': { opacity: 0, visibility: 'hidden' },
+    transform: 'translateY(0)',
+    transition: 'opacity .8s ease .25s, transform .8s ease-out .25s',
+    '&[aria-hidden="true"]': {
+      opacity: 0,
+      transform: 'translateY(6px)',
+      visibility: 'hidden',
+      transition: 'opacity .4s ease-in, visibility 0s .4s, transform 0s .4s',
+    },
   },
   '& blockquote': {
     fontFamily: brand.serif,
-    margin: 0,
-    maxWidth: '20em',
-    fontSize: 'clamp(1.25rem, 2.4vw, 2.2rem)',
+    margin: '0 auto',
+    maxWidth: '42ch',
+    fontSize: 'clamp(1rem, 1.45vw, 1.4rem)',
     fontWeight: 620,
     lineHeight: 1.24,
     letterSpacing: '-.035em',
   },
-  '& figcaption': { marginTop: '1rem', fontSize: '.98rem' },
+  '& figcaption': { marginTop: '.3rem', fontSize: '.8rem' },
   '@media (prefers-reduced-motion: reduce)': {
-    '& figure': { transition: 'none' },
+    '& figure, & figure[aria-hidden="true"]': { transform: 'none', transition: 'none' },
   },
 });
 
@@ -279,9 +281,9 @@ export const SupportGrid = styled('div')({
 
 export const DetailCard = styled('article')({
   padding: 'clamp(1.15rem, 2.8vw, 2.65rem)',
-  background: '#e9f0e7',
+  background: brand.supportSage,
   borderRadius: '1.4rem',
-  '&:nth-of-type(2)': { background: '#e5edf3' },
+  '&:nth-of-type(2)': { background: brand.supportBlue },
   '& > svg': {
     width: '2.1rem',
     height: '2.1rem',
@@ -297,8 +299,8 @@ export const TextLink = styled(Link)({
   marginTop: '1rem',
   textUnderlineOffset: '.2em',
   fontWeight: 650,
-  '&:hover': { color: '#315f43' },
+  '&:hover': { color: brand.linkHover },
 });
 
-export const AboutSection = styled('section')({ background: '#eef1df' });
+export const AboutSection = styled('section')({ background: brand.aboutSurface });
 export const AboutCard = styled(DetailCard)({ background: brand.paper });

@@ -93,7 +93,7 @@ export const AppointmentSchedule = ({
           spacing={2}
           sx={{
             alignItems: { md: 'center', xs: 'stretch' },
-            background: 'linear-gradient(120deg, #f5f8ef 0%, #f8fbf6 60%, #edf5f8 100%)',
+            background: `linear-gradient(120deg, ${brand.nextAppointmentGradientStart} 0%, ${brand.nextAppointmentGradientMiddle} 60%, ${brand.reportSurface} 100%)`,
             border: `1px solid ${brand.border}`,
             borderRadius: 3,
             color: brand.teal,
@@ -104,7 +104,7 @@ export const AppointmentSchedule = ({
           <Stack direction="row" spacing={1.75} sx={{ alignItems: 'center', minWidth: 0 }}>
             <Box
               sx={{
-                bgcolor: '#dceadd',
+                bgcolor: brand.nextAppointmentIcon,
                 borderRadius: '1rem',
                 display: 'grid',
                 flexShrink: 0,

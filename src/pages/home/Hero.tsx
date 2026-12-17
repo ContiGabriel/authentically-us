@@ -2,6 +2,7 @@ import { Action } from '../../components/Action';
 import heroImages from '../../hero-images.json';
 import { consultationLink } from '../../site';
 import { HeroActions, HeroArt, HeroCopy, HeroEyebrow, HeroSection } from '../../theme/homeStyles';
+import { RotatingQuote } from './RotatingQuote';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -48,12 +49,9 @@ export const Hero = () => {
           {t('home.byNeurodivergentCounsellors')}
         </HeroEyebrow>
         <h1 id="hero-title">
-          {t('home.supportForYourMentalHealth') + ' '}{' '}
+          {t('home.supportForYourMentalHealth')}{' '}
           <em>
-            <span>{t('home.your')}</span> {' ' + t('home.way')}
-            <svg aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 168 25">
-              <path d="M3 21C51 2 130-1 165 13" />
-            </svg>
+            {t('home.your')} {t('home.way')}
           </em>
         </h1>
         <p>{t('home.neuroAffirmingCounsellingAndPracticalSupport')}</p>
@@ -67,47 +65,29 @@ export const Hero = () => {
         </HeroActions>
       </HeroCopy>
       <HeroArt onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
-        <svg
-          aria-label={t(heroPhotos[reducedMotion ? 0 : slide.current].alt)}
-          role="img"
-          viewBox="0 0 866 700"
-        >
-          <defs>
-            <clipPath id="hero-crop">
-              <path d="M530 0H866V510C702 573 570 620 375 620H276C108 620 23 556 10 422C27 267 169 117 334 111C417 109 473 64 530 0Z" />
-            </clipPath>
-            <linearGradient id="hero-leaf">
-              <stop stopColor="#a9c36d" />
-              <stop offset="1" stopColor="#d1ddab" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M250 0H548L426 244L10 422C-9 360 4 312 24 234C52 91 135 0 250 0Z"
-            fill="url(#hero-leaf)"
-          />
-          {heroPhotos.map(({ src, srcSet }, index) => {
-            const first = index === 0;
-            if (!first && (reducedMotion || (index !== slide.current && index !== slide.previous)))
-              return null;
-            return (
-              <foreignObject clipPath="url(#hero-crop)" height="620" key={src} width="866">
-                <img
-                  alt=""
-                  data-visible={index === (reducedMotion ? 0 : slide.current)}
-                  fetchPriority={first ? 'high' : 'low'}
-                  height="620"
-                  onError={first ? () => setFirstPhotoReady(true) : undefined}
-                  onLoad={first ? () => setFirstPhotoReady(true) : undefined}
-                  sizes={heroSizes}
-                  src={src}
-                  srcSet={srcSet}
-                  width="866"
-                />
-              </foreignObject>
-            );
-          })}
-          <path d="M866 442V700C743 634 588 613 444 617C635 598 742 491 866 442Z" fill="#9bbdd7" />
-        </svg>
+        {heroPhotos.map(({ alt, src, srcSet }, index) => {
+          const first = index === 0;
+          const visible = index === (reducedMotion ? 0 : slide.current);
+          if (!first && (reducedMotion || (index !== slide.current && index !== slide.previous)))
+            return null;
+          return (
+            <img
+              alt={visible ? t(alt) : ''}
+              aria-hidden={!visible}
+              data-visible={visible}
+              fetchPriority={first ? 'high' : 'low'}
+              height="944"
+              key={src}
+              onError={first ? () => setFirstPhotoReady(true) : undefined}
+              onLoad={first ? () => setFirstPhotoReady(true) : undefined}
+              sizes={heroSizes}
+              src={src}
+              srcSet={srcSet}
+              width="1320"
+            />
+          );
+        })}
+        <RotatingQuote />
       </HeroArt>
     </HeroSection>
   );

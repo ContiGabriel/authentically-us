@@ -11,7 +11,7 @@ export const accountCardSx: CSSObject = {
   border: `1px solid ${brand.border}`,
   borderRadius: '1.35rem',
   background: brand.surface,
-  boxShadow: '0 .35rem 1.25rem #0b353709',
+  boxShadow: `0 .35rem 1.25rem ${brand.panelShadow}`,
   '& h1': {
     fontSize: 'clamp(2.5rem, 5.3vw, 4.5rem)',
     lineHeight: '1.02',
@@ -29,7 +29,7 @@ export const accountIconSx: CSSObject = {
   height: '2.75rem',
   placeItems: 'center',
   borderRadius: '.8rem',
-  background: '#e5eee4',
+  background: brand.accountSuccessSurface,
   color: brand.teal,
 };
 
@@ -37,8 +37,8 @@ export const accountAlertSx: CSSObject = {
   marginBlock: '.5rem',
   padding: '.75rem',
   borderRadius: '.6rem',
-  background: '#f9ece7',
-  color: '#812d28',
+  background: brand.accountErrorSurface,
+  color: brand.accountErrorText,
 };
 
 export const appointmentsListSx: CSSObject = {

@@ -13,9 +13,9 @@ const portalPageSx: CSSObject = {
 
 const portalCardSx: CSSObject = {
   padding: 'clamp(1.15rem, 2.8vw, 2.65rem)',
-  background: '#e9f0e7',
+  background: brand.supportSage,
   borderRadius: '1.4rem',
-  '&:nth-of-type(2)': { background: '#e5edf3' },
+  '&:nth-of-type(2)': { background: brand.supportBlue },
   '@media (max-width: 660px)': { borderRadius: '1rem' },
 };
 
@@ -30,7 +30,7 @@ export const customBookingSx: CSSObject = {
   '& .MuiOutlinedInput-root, & .MuiPickersOutlinedInput-root': {
     minHeight: '3rem',
     borderRadius: '.55rem',
-    background: '#fff',
+    background: brand.white,
     color: brand.ink,
   },
   '& .MuiOutlinedInput-input, & .MuiPickersInputBase-sectionsContainer': { paddingBlock: '.7rem' },
@@ -116,7 +116,7 @@ export const bookingSlotSx: CSSObject = {
     placeItems: 'center',
     border: `1px solid ${brand.bookingControlBorder}`,
     borderRadius: '.65rem',
-    background: '#fff',
+    background: brand.white,
     color: brand.ink,
     fontWeight: '700',
     cursor: 'pointer',
@@ -125,7 +125,11 @@ export const bookingSlotSx: CSSObject = {
     background: brand.tint,
     borderColor: brand.action,
   },
-  '& input:checked + span': { borderColor: brand.action, background: brand.action, color: '#fff' },
+  '& input:checked + span': {
+    borderColor: brand.action,
+    background: brand.action,
+    color: brand.white,
+  },
   '& input:focus-visible + span': { outline: `3px solid ${brand.focus}`, outlineOffset: '2px' },
   '& input:disabled + span': { opacity: '.65', cursor: 'default' },
 };

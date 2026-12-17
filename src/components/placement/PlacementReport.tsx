@@ -75,7 +75,12 @@ export const PlacementReport = ({
           </Stack>
           <Stack
             spacing={0.75}
-            sx={{ bgcolor: '#edf5f8', border: '1px solid #dbe7ee', borderRadius: 3, p: 2.25 }}
+            sx={{
+              bgcolor: brand.reportSurface,
+              border: `1px solid ${brand.reportBorder}`,
+              borderRadius: 3,
+              p: 2.25,
+            }}
           >
             <Typography color="text.secondary" variant="body2">
               Approved in selected period

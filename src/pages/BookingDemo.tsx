@@ -1,6 +1,7 @@
 import { consultationLink } from '../site.js';
 import { BookingDemoPage } from '../theme/bookingStyles';
 import { DetailActions, DetailCard } from '../theme/contentStyles';
+import { brand } from '../theme/tokens';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -183,7 +184,7 @@ export default function BookingDemo() {
             component="a"
             href={consultationLink}
             sx={{
-              '&:hover': { color: '#315f43' },
+              '&:hover': { color: brand.linkHover },
               display: 'inline-block',
               fontWeight: 650,
               mt: '1rem',

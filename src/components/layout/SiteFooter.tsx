@@ -11,19 +11,19 @@ import { useTranslation } from 'react-i18next';
 const Footer = styled('footer')({
   '& :focus-visible': { outlineColor: brand.leaf },
   '& .MuiButton-contained': {
-    '&:hover, &:focus-visible': { background: '#d4dfa9', color: brand.teal },
+    '&:hover, &:focus-visible': { background: brand.footerActionHover, color: brand.teal },
     background: brand.leaf,
     color: brand.teal,
   },
   '& a:not(.MuiButton-root):hover': { color: brand.leaf },
   '& address svg': { color: brand.leaf },
-  '& h2': { color: 'white' },
+  '& h2': { color: brand.white },
   background: brand.teal,
-  color: 'white',
+  color: brand.white,
 });
 
 const FooterLinks = styled('div')({
-  borderTop: '1px solid #ffffff66',
+  borderTop: `1px solid ${brand.footerDivider}`,
   display: 'flex',
   flexWrap: 'wrap',
   fontSize: '.94rem',

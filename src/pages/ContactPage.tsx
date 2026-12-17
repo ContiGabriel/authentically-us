@@ -40,7 +40,7 @@ export const ContactPage = () => {
         sx={{
           bgcolor: brand.teal,
           borderRadius: 4,
-          color: '#fff',
+          color: brand.white,
           display: 'grid',
           gridTemplateColumns: { md: '1.15fr 1fr', xs: 'minmax(0, 1fr)' },
           overflow: 'hidden',
@@ -64,7 +64,11 @@ export const ContactPage = () => {
             {t('contactPage.heading')}
           </Typography>
           <Typography
-            sx={{ color: '#e3eeeb', fontSize: 'clamp(1rem, 1.7vw, 1.2rem)', maxWidth: '34ch' }}
+            sx={{
+              color: brand.onTealSoft,
+              fontSize: 'clamp(1rem, 1.7vw, 1.2rem)',
+              maxWidth: '34ch',
+            }}
           >
             {t('contactPage.intro')}
           </Typography>

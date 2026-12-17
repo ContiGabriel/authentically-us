@@ -1,4 +1,5 @@
 import { type SupervisionAppointment } from '../../services/practitionerPortal';
+import { brand } from '../../theme/tokens';
 import { formatMinutes } from '../placement/hours';
 import EventOutlined from '@mui/icons-material/EventOutlined';
 import Box from '@mui/material/Box';
@@ -50,8 +51,14 @@ export const SupervisionEntry = ({
         borderRadius: 2,
         px: { sm: 2, xs: 1.5 },
         py: 1,
-        ...(featured && { bgcolor: '#f2f7ef', borderColor: '#cbdccb' }),
-        ...(needsAttention && { bgcolor: '#fffbf1', borderColor: '#e5c785' }),
+        ...(featured && {
+          bgcolor: brand.supervisionFeaturedSurface,
+          borderColor: brand.supervisionFeaturedBorder,
+        }),
+        ...(needsAttention && {
+          bgcolor: brand.attentionSurface,
+          borderColor: brand.attentionBorder,
+        }),
       }}
     >
       <Stack spacing={1}>

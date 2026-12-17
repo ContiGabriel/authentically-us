@@ -168,7 +168,7 @@ export const CustomBooking = ({ fallbackUrl, mode }: CustomBookingProps) => {
       sx={{ ...accountCardSx, ...customBookingSx }}
     >
       <Box component="header" sx={bookingHeaderSx}>
-        <Box component="span" sx={{ ...accountIconSx, background: '#dce8db' }}>
+        <Box component="span" sx={{ ...accountIconSx, background: brand.bookingAccountIcon }}>
           <CalendarMonthOutlined aria-hidden="true" />
         </Box>
         <h2>{title}</h2>

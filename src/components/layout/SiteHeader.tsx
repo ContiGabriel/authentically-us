@@ -111,7 +111,6 @@ export const SiteHeader = ({ path }: { path: string }) => {
           type="button"
         >
           {mobileOpen ? <Close aria-hidden="true" /> : <Menu aria-hidden="true" />}
-          {t('siteLayout.menu')}
         </MobileToggle>
         <PrimaryNav aria-label={t('siteLayout.mainNavigation')} id="primary-nav" open={mobileOpen}>
           {bookingLink(true)}
