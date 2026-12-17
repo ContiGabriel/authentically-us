@@ -33,6 +33,14 @@ export const publicPageFlow: CSSObject = {
       clipPath:
         'shape(from 0 0, line to 100% 0, line to 100% 58%, curve to 52% 60% with 80% 97% / 65% 63%, curve to 0 98% with 34% 54% / 17% 98%, close)',
     },
+    '@media (max-width: 899px)': {
+      clipPath:
+        'polygon(0 0, 100% 0, 100% 92%, 88% 93%, 75% 95%, 62% 96%, 50% 96%, 36% 95%, 23% 95%, 11% 97%, 0 98%)',
+      '@supports (clip-path: shape(from 0 0, line to 100% 100%, close))': {
+        clipPath:
+          'shape(from 0 0, line to 100% 0, line to 100% 92%, curve to 53% 96% with 84% 92% / 70% 97%, curve to 0 98% with 35% 95% / 23% 93%, close)',
+      },
+    },
   },
   '&::after': footerCurve,
 };
