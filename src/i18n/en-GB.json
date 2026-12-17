@@ -1,4 +1,113 @@
 {
+  "resourceGuides": {
+    "allResources": "All resources",
+    "backToResources": "Back to all resources",
+    "breadcrumb": "Breadcrumb",
+    "guideNavigation": "Guide navigation",
+    "nextGuide": "Next guide",
+    "previousGuide": "Previous guide",
+    "nhsSleep": "NHS advice on winding down and sleeping better",
+    "nhsGrounding": "NHS guide to grounding with your senses",
+    "nhsBreathing": "NHS guidance on gentle breathing exercises",
+    "nhsMovement": "NHS exercises for breathing and body awareness",
+    "sleep": {
+      "intro": "Two simple routines to help you move from the demands of the day to a quieter evening.",
+      "sections": [
+        {
+          "title": "Put your thoughts on paper",
+          "description": "Writing down what’s on your mind can give you somewhere to leave tomorrow’s tasks and worries before bed.",
+          "steps": [
+            {"label": "Keep a notebook nearby", "text": "Put a notebook and pen within reach before you start winding down."},
+            {"label": "Write it down", "text": "About half an hour before bed, jot down tasks, worries or passing thoughts."},
+            {"label": "Close the notebook", "text": "You can come back to what you wrote tomorrow."}
+          ]
+        },
+        {
+          "title": "Dim the lights and put screens away",
+          "description": "A quieter, dimmer environment can help you settle into a wind-down routine.",
+          "steps": [
+            {"label": "Dim the lights", "text": "Try a softer lamp about an hour before bed."},
+            {"label": "Put screens away", "text": "If you need a screen, lower its brightness or use the night setting."},
+            {"label": "Stretch gently", "text": "If it feels comfortable, try a small stretch and let your shoulders settle."}
+          ]
+        }
+      ]
+    },
+    "grounding": {
+      "intro": "When your thoughts are racing, use physical contact or your senses to bring your attention back to where you are.",
+      "sections": [
+        {
+          "title": "Feet to floor",
+          "description": "Notice the support beneath you. You can do this standing on a stable surface or sitting with your feet on the floor.",
+          "steps": [
+            {"label": "Feel the floor", "text": "Notice where your toes and heels touch it."},
+            {"label": "Let your arms rest", "text": "Keep your knees relaxed if you’re standing."},
+            {"label": "Stay with the sensation", "text": "Notice the support for up to a minute, or as long as feels helpful."}
+          ]
+        },
+        {
+          "title": "The 5–4–3–2–1 sensory anchor",
+          "description": "Name what you notice, out loud or in your head. Use the senses that are available and comfortable to you.",
+          "steps": [
+            {"count": 5, "label": "Things you can see", "text": "Look for a reflection, a texture or a colour."},
+            {"count": 4, "label": "Things you can feel", "text": "Try your clothes, the chair or the floor beneath you."},
+            {"count": 3, "label": "Things you can hear", "text": "Listen for birds, traffic or the hum of an appliance."},
+            {"count": 2, "label": "Things you can smell", "text": "Notice scents that are already around you."},
+            {"count": 1, "label": "Thing you can taste", "text": "Notice a taste or take a small sip of water."}
+          ]
+        }
+      ]
+    },
+    "breathwork": {
+      "intro": "Try one of these patterns when you want to slow down and pay attention to your breath.",
+      "note": "Use a pace that feels comfortable. Shorten the counts or skip the holds if you prefer. If you feel dizzy, light-headed or uncomfortable, stop and breathe normally.",
+      "sections": [
+        {
+          "title": "Box breathing",
+          "description": "Imagine drawing the four sides of a square as you breathe. Each side is one part of the cycle.",
+          "steps": [
+            {"count": 4, "label": "Breathe in", "text": "Inhale gently through your nose."},
+            {"count": 4, "label": "Pause", "text": "Hold gently if it feels comfortable."},
+            {"count": 4, "label": "Breathe out", "text": "Let the air flow out smoothly."},
+            {"count": 4, "label": "Pause again", "text": "Skip this pause if you prefer."}
+          ]
+        },
+        {
+          "title": "4–7–8 relaxing breath",
+          "description": "This pattern uses a longer out-breath. The numbers are a guide you can adjust to suit yourself.",
+          "steps": [
+            {"count": 4, "label": "Breathe in", "text": "Inhale quietly through your nose."},
+            {"count": 7, "label": "Pause", "text": "Hold only as long as feels comfortable."},
+            {"count": 8, "label": "Breathe out", "text": "Exhale slowly through your mouth."},
+            {"label": "Repeat if comfortable", "text": "Let your jaw and shoulders relax."}
+          ]
+        }
+      ]
+    },
+    "somatic": {
+      "intro": "Use everyday sensations, such as the temperature of water or the feeling of your feet on the floor, to practise noticing what’s happening in your body.",
+      "sections": [
+        {
+          "title": "Notice temperature through your hands",
+          "description": "Temperature can be an easy sensation to notice when you want something concrete to focus on.",
+          "steps": [
+            {"label": "Run the water", "text": "Use comfortably cool or lukewarm water."},
+            {"label": "Notice the temperature", "text": "Move your hands and notice how the sensation changes."},
+            {"label": "Dry your hands", "text": "Notice how your hands feel afterwards."}
+          ]
+        },
+        {
+          "title": "A mindful shower",
+          "description": "Use an ordinary shower to notice physical sensations at a temperature that feels comfortable.",
+          "steps": [
+            {"label": "Notice the water", "text": "Listen to the sound and feel where the water lands."},
+            {"label": "Breathe naturally", "text": "Let your breathing stay easy and regular."},
+            {"label": "Notice how you feel afterwards", "text": "Feel the towel against your skin or the floor under your feet."}
+          ]
+        }
+      ]
+    }
+  },
   "contactForm": {
     "emailAddress": "Email address",
     "emailExample": "e.g. alex@example.com",
@@ -154,14 +263,13 @@
     "cognitiveBehaviouralTherapyCbt": "Cognitive behavioural therapy (CBT)",
     "dailyGroundingTechniquesGuide": "Daily Grounding Techniques Guide",
     "dialecticalBehaviourTherapyDbt": "Dialectical behaviour therapy (DBT)",
-    "downloadPdf": "Download PDF",
     "egoStateTherapy": "Ego state therapy",
     "executiveFunctioning": "Executive functioning",
     "exploreMentalHealthAdvocacyPersonalSafety": "Explore mental health advocacy, personal safety, boundaries and the risks you may face as a neurodivergent person.",
     "exploreReasonableAdjustmentsAndWaysTo": "Explore reasonable adjustments and ways to communicate what you need to employers, educators and peers.",
     "findStrategiesForEverydayDemandsBurnout": "Find strategies for everyday demands, burnout and brain fog that fit the way you think.",
     "founderAndDirector": "Founder and Director ·",
-    "freeGuidesWorkbooksAndTemplatesFor": "Free guides, workbooks and templates for neurodivergent adults. Explore practical tools for sensory needs, burnout, self-advocacy and unmasking at your own pace.",
+    "freeGuidesWorkbooksAndTemplatesFor": "Free practical guides for neurodivergent adults. Explore wind-down routines, grounding exercises, gentle breathing and ways to notice how your body feels.",
     "fromLivedExperienceToCounselling": "From lived experience to counselling",
     "internalFamilySystemsIfs": "Internal Family Systems (IFS)",
     "lifeAfterDiagnosisOrSelfDiscovery": "Life after diagnosis or self-discovery",

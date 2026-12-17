@@ -1,29 +1,20 @@
+import { resourceGuidePaths } from '../../routes/resourceGuides';
+import routeTitles from '../../routes/site-routes.json';
 import { DetailIntro, GuideList } from '../../theme/contentStyles';
-import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
+import AirOutlined from '@mui/icons-material/AirOutlined';
+import ArrowForward from '@mui/icons-material/ArrowForward';
+import BedtimeOutlined from '@mui/icons-material/BedtimeOutlined';
+import SelfImprovementOutlined from '@mui/icons-material/SelfImprovementOutlined';
+import WaterDropOutlined from '@mui/icons-material/WaterDropOutlined';
+import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
-const guides = [
-  [
-    'detailPages.sleepHygieneWindDownGuide',
-    'e6de46_4d34d3aefc2b41c58282f1e1c3fe3f42.pdf',
-    'sleep-hygiene-and-wind-down.pdf',
-  ],
-  [
-    'detailPages.dailyGroundingTechniquesGuide',
-    'e6de46_c30e76a1797b42d58778ffd883022dce.pdf',
-    'daily-grounding-techniques.pdf',
-  ],
-  [
-    'detailPages.breathworkBasicsGuide',
-    'e6de46_cc98d6cb51d04ec89cf6b43cd2871ec9.pdf',
-    'breathwork-basics.pdf',
-  ],
-  [
-    'detailPages.somaticResetGuide',
-    'e6de46_8e68348fa7a344ae977af83aab35720f.pdf',
-    'somatic-reset.pdf',
-  ],
-];
+const guideIcons = {
+  '/resources/breathwork-basics': AirOutlined,
+  '/resources/daily-grounding-techniques': SelfImprovementOutlined,
+  '/resources/sleep-hygiene-and-wind-down': BedtimeOutlined,
+  '/resources/somatic-reset': WaterDropOutlined,
+};
 
 export const ResourceHub = () => {
   const { t } = useTranslation();
@@ -31,15 +22,20 @@ export const ResourceHub = () => {
     <>
       <DetailIntro>{t('detailPages.freeGuidesWorkbooksAndTemplatesFor')}</DetailIntro>
       <GuideList>
-        {guides.map(([title, file, downloadName]) => (
-          <li key={file}>
-            <a download={downloadName} href={`/_files/ugd/${file}`}>
-              <FileDownloadOutlinedIcon aria-hidden="true" />
-              <span>{t(title)}</span>
-              <small>{t('detailPages.downloadPdf')}</small>
-            </a>
-          </li>
-        ))}
+        {resourceGuidePaths.map(path => {
+          const Icon = guideIcons[path];
+          return (
+            <li key={path}>
+              <Link to={path}>
+                <span aria-hidden="true" className="guide-icon">
+                  <Icon />
+                </span>
+                <span>{t(routeTitles[path])}</span>
+                <ArrowForward aria-hidden="true" />
+              </Link>
+            </li>
+          );
+        })}
       </GuideList>
     </>
   );

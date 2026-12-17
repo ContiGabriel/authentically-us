@@ -1,5 +1,7 @@
 import { useChangeSessionMutation, useSessionQuery } from '../../queries/accountQueries';
+import { isResourceGuidePath, resourceGuidePaths } from '../../routes/resourceGuides';
 import { routePaths } from '../../routes/routePaths';
+import routeTitles from '../../routes/site-routes.json';
 import { AccountDropdown, AccountTrigger } from './accountMenuStyles';
 import { Brand } from './Brand';
 import { HeaderFrame, HeaderSurface, MobileToggle, PrimaryNav } from './headerStyles';
@@ -54,10 +56,11 @@ export const SiteHeader = ({ path }: { path: string }) => {
     </BookingNavLink>
   );
 
-  const navGroup = (name: string, label: string, links: [string, string][]) => (
+  const navGroup = (name: string, label: string, links: [string, string][], current = false) => (
     <NavGroup>
       <NavTrigger
         aria-controls={`${name}-links`}
+        aria-current={current ? 'location' : undefined}
         aria-expanded={dropdown === name}
         onClick={() => setDropdown(dropdown === name ? null : name)}
         type="button"
@@ -132,13 +135,18 @@ export const SiteHeader = ({ path }: { path: string }) => {
             [t('siteLayout.practicalSupport'), routePaths.practicalSupport],
             [t('siteLayout.workplaceWellbeing'), routePaths.workplaceWellbeing],
           ])}
-          <NavLink
-            aria-current={path === routePaths.resources ? 'page' : undefined}
-            onClick={closeNav}
-            to={routePaths.resources}
-          >
-            {t('siteLayout.resources')}
-          </NavLink>
+          {navGroup(
+            'resources',
+            t('siteLayout.resources'),
+            [
+              [t('resourceGuides.allResources'), routePaths.resources],
+              ...resourceGuidePaths.map((guide): [string, string] => [
+                t(routeTitles[guide]),
+                guide,
+              ]),
+            ],
+            path === routePaths.resources || isResourceGuidePath(path),
+          )}
           <NavLink
             aria-current={path === routePaths.contact ? 'page' : undefined}
             onClick={closeNav}
