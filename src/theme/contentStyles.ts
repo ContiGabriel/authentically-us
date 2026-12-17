@@ -19,10 +19,10 @@ export const PageSection = styled(Box)({
 }) as typeof Box;
 
 export const PhotoPageHeading = styled('header')({
-  minHeight: 'clamp(14rem, 18vw, 19rem)',
+  minHeight: 'var(--desktop-photo-heading-height, clamp(14rem, 18vw, 19rem))',
   '& h1': { maxWidth: '48%' },
   '@media (max-width: 899px)': {
-    minHeight: `calc(${mobilePhotoHeaderHeight} - clamp(3.25rem, 6vw, 5.75rem))`,
+    minHeight: `calc(var(--photo-header-height, ${mobilePhotoHeaderHeight}) - clamp(3.25rem, 6vw, 5.75rem))`,
     '& h1': { maxWidth: 'none' },
   },
 });
