@@ -3,6 +3,8 @@
   "/who-we-are": "routes.whoWeAre",
   "/what-we-do": "routes.whatWeDo",
   "/therapy": "routes.therapy",
+  "/practical-support": "siteLayout.practicalSupport",
+  "/workplace-wellbeing": "siteLayout.workplaceWellbeing",
   "/resources": "routes.resources",
   "/contact": "routes.contact",
   "/client-portal": "routes.clientPortal",

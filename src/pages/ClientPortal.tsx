@@ -19,7 +19,7 @@ export const ClientPortal = () => {
     >
       <PortalHeading>
         <div>
-          <h1 id="portal-title">{t('clientPortal.bookAConsultation')}</h1>
+          <h1 id="portal-title">{t('siteLayout.bookADiscoveryCall')}</h1>
           <p>{t('clientPortal.chooseAnAvailableTimeForYour')}</p>
         </div>
       </PortalHeading>

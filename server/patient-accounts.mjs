@@ -18,10 +18,6 @@ const insertIfNew = async (sql, params, connection) => {
   }
 };
 
-// SQLite's NOCASE collation compared only ASCII letters.
-export const caseInsensitiveEmailKey = email =>
-  email.replace(/[A-Z]/g, letter => letter.toLowerCase());
-
 export const storeContactMessage = ({ email, id, message, name }) =>
   insertIfNew(
     'INSERT INTO contact_messages (id, name, email, message, received) VALUES (?, ?, ?, ?, ?)',
@@ -35,20 +31,6 @@ export const pendingContactMessages = () =>
 
 export const markContactHandled = id =>
   execute('UPDATE contact_messages SET handled = ? WHERE id = ? AND handled IS NULL', [now(), id]);
-
-export const storeNewsletterSignup = ({ email, name }) =>
-  insertIfNew(
-    'INSERT INTO newsletter_subscribers (email_key, email, name, consented_at, consent_version) VALUES (?, ?, ?, ?, ?)',
-    [caseInsensitiveEmailKey(email), email, name, now(), 'newsletter-v1'],
-  );
-
-export const newsletterSubscriberCount = async () =>
-  Number((await one('SELECT COUNT(*) AS total FROM newsletter_subscribers')).total);
-
-export const newsletterSubscribers = () =>
-  execute(
-    'SELECT name, email, consented_at, consent_version FROM newsletter_subscribers ORDER BY consented_at, email',
-  );
 
 export const claimBooking = async (id, fingerprint) => {
   const inserted = await insertIfNew(

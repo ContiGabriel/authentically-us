@@ -9,6 +9,7 @@ export const routePaths = {
   home: '/',
   logoConcepts: '/logo-concepts',
   notFound: '/not-found',
+  practicalSupport: '/practical-support',
   practitioner: '/practitioner',
   practitionerHours: '/practitioner/hours',
   practitionerPlacementReview: '/practitioner/placement-review',
@@ -21,4 +22,5 @@ export const routePaths = {
   therapy: '/therapy',
   whatWeDo: '/what-we-do',
   whoWeAre: '/who-we-are',
+  workplaceWellbeing: '/workplace-wellbeing',
 } as const;

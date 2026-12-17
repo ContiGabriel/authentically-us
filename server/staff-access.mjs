@@ -1,18 +1,7 @@
 import { accountToken } from './account-cookie.mjs';
 import { adminConfigured, isAdminSession } from './admin-session.mjs';
 import { publicBookingUrl } from './cliniko.mjs';
-import {
-  markContactHandled,
-  newsletterSubscriberCount,
-  newsletterSubscribers,
-  pendingContactMessages,
-} from './patient-accounts.mjs';
-
-const csvCell = value => {
-  const text = String(value);
-  const safe = /^[\s]*[=+\-@＝＋－＠]/u.test(text) ? "'" + text : text;
-  return '"' + safe.replaceAll('"', '""') + '"';
-};
+import { markContactHandled, pendingContactMessages } from './patient-accounts.mjs';
 
 export const staffAccess = async (req, res, next) => {
   if (req.url?.split('?')[0] !== '/api/staff') return next();
@@ -31,27 +20,12 @@ export const staffAccess = async (req, res, next) => {
   if (!signedIn) return reply(401, { error: 'Staff sign-in required.' });
   try {
     if (req.method === 'GET') {
-      const url = new URL(req.url, origin);
-      if (url.searchParams.get('view') === 'newsletter') {
-        const rows = (await newsletterSubscribers()).map(
-          ({ consent_version, consented_at, email, name }) =>
-            [name, email, consented_at, consent_version].map(csvCell).join(','),
-        );
-        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-        res.setHeader('Content-Disposition', 'attachment; filename="newsletter-subscribers.csv"');
-        return res
-          .writeHead(200)
-          .end(
-            '\uFEFF' +
-              ['Name,Email,Consent date (UTC),Consent version', ...rows].join('\r\n') +
-              '\r\n',
-          );
-      }
+      if (new URL(req.url, origin).searchParams.has('view'))
+        return reply(404, { error: 'Staff view not found.' });
       const booking = publicBookingUrl();
       return reply(200, {
         cliniko: booking ? new URL(booking).origin : '',
         messages: await pendingContactMessages(),
-        newsletterSubscribers: await newsletterSubscriberCount(),
       });
     }
     if (req.method !== 'POST') return reply(405, { error: 'Method not allowed.' });

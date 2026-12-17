@@ -35,6 +35,7 @@ export const Action = ({ calendar = false, children, href, outline = false }: Ac
       onMouseEnter={onBookingHover}
       onTouchStart={onBookingTouch}
       size="large"
+      sx={{ textTransform: 'none' }}
       variant={outline ? 'outlined' : 'contained'}
     >
       {content}

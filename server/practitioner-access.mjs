@@ -1,150 +1,24 @@
-import { accountToken, setAccountCookie } from './account-cookie.mjs';
+import { accountToken } from './account-cookie.mjs';
 import { isAdminSession } from './admin-session.mjs';
 import { linkId, londonDay } from './appointment-availability.mjs';
-import { isDirectLocalRequest, limitAuthentication } from './auth-guards.mjs';
-import { clinikoGet, practitionerFullName } from './cliniko.mjs';
+import { isDirectLocalRequest } from './auth-guards.mjs';
 import {
-  approveHours,
   approvedHours,
   clinikoId,
-  deletePractitionerAccount,
-  enrollPractitioner,
-  invitePractitioner,
   placementOverview,
   practitionerAccounts,
-  practitionerEnrollment,
   practitionerSession,
-  removeHours,
-  renewPractitionerSession,
-  setPractitionerDisabled,
   studentAccount,
   totalApprovedMinutes,
   validDate,
 } from './practitioner-store.mjs';
 import { supervision } from './practitioner-supervision.mjs';
-import PDFDocument from 'pdfkit';
-import QRCode from 'qrcode';
-
-const day = 86_400_000;
-const displayDate = new Intl.DateTimeFormat('en-GB', {
-  dateStyle: 'medium',
-  timeZone: 'Europe/London',
-});
-
-const fromCliniko = async (path, params) => {
-  const response = await clinikoGet(path, params);
-  if (!response.ok) {
-    await response.body?.cancel();
-    throw new Error('Cliniko request failed.');
-  }
-  return response.json();
-};
-
-const practitionerName = row =>
-  String(row.display_name || [row.first_name, row.last_name].filter(Boolean).join(' ')).slice(
-    0,
-    220,
-  );
-const recordId = row =>
-  linkId(row) || (typeof row.id === 'string' || Number.isSafeInteger(row.id) ? String(row.id) : '');
-
-const appointments = async (id, page, start, end) => {
-  const params = new URLSearchParams({
-    page,
-    per_page: '50',
-    sort: end ? 'starts_at:desc' : 'starts_at',
-  });
-  params.append('q[]', 'practitioner_id:=' + id);
-  params.append('q[]', 'starts_at:>=' + start);
-  if (end) params.append('q[]', 'starts_at:<' + end);
-  const data = await fromCliniko('individual_appointments', params);
-  return {
-    hasNext: Boolean(data.links?.next),
-    rows: data.individual_appointments.filter(row => linkId(row.practitioner) === id),
-  };
-};
-
-const bounds = (from, to) => [
-  new Date(Date.parse(from) - day).toISOString(),
-  new Date(Date.parse(to) + 2 * day).toISOString(),
-];
-const isInRange = (starts, from, to) => {
-  const date = londonDay.format(new Date(starts));
-  return date >= from && date <= to;
-};
-const eligible = (row, id, placementStart) => {
-  const start = Date.parse(row.starts_at);
-  const end = Date.parse(row.ends_at);
-  const minutes = Math.floor((end - start) / 60_000);
-  const appointment = recordId(row);
-  if (
-    linkId(row.practitioner) !== id ||
-    !clinikoId.test(appointment) ||
-    row.archived_at ||
-    row.cancelled_at ||
-    row.did_not_arrive ||
-    !(end <= Date.now()) ||
-    !(minutes > 0 && minutes <= 1440) ||
-    londonDay.format(new Date(start)) < placementStart
-  )
-    return null;
-  return {
-    activity: 'Client contact',
-    id: appointment,
-    minutes,
-    starts: new Date(start).toISOString(),
-  };
-};
-
-const readInput = async req => {
-  let raw = '';
-  for await (const part of req) {
-    raw += part;
-    if (raw.length > 4096) return null;
-  }
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
-};
-
-const renderReport = (name, from, to, rows, minutes) =>
-  new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ info: { Title: 'Placement hours' }, margin: 48, size: 'A4' });
-    const chunks = [];
-    doc.on('data', chunk => chunks.push(chunk));
-    doc.on('end', () => resolve(Buffer.concat(chunks)));
-    doc.on('error', reject);
-    doc.fillColor('#0b3537').fontSize(23).text('Placement hours');
-    doc
-      .moveDown(0.6)
-      .fillColor('#222222')
-      .fontSize(12)
-      .text(name)
-      .text(from + ' to ' + to);
-    doc
-      .moveDown()
-      .fontSize(14)
-      .text(Math.floor(minutes / 60) + ' hours ' + (minutes % 60) + ' minutes approved');
-    doc.moveDown().fontSize(11);
-    if (!rows.length) doc.text('No approved entries for this period.');
-    for (const row of rows) {
-      doc.text(
-        displayDate.format(new Date(row.starts)) +
-          '  |  ' +
-          row.activity +
-          '  |  ' +
-          row.minutes +
-          ' min total' +
-          (row.adminMinutes
-            ? ` (${row.contactMinutes} min client contact + ${row.adminMinutes} min admin)`
-            : ''),
-      );
-      doc.moveDown(0.3);
-    }
-    doc.end();
-  });
+import { appointments, fromCliniko, recordId } from './practitioner/cliniko-records.mjs';
+import { listPractitionerOptions, mutatePractitioner } from './practitioner/management.mjs';
+import { bounds, day, eligible, isInRange } from './practitioner/placement-appointments.mjs';
+import { renderReport } from './practitioner/placement-report.mjs';
+import { readInput } from './practitioner/read-input.mjs';
+import { practitionerSessionRoute } from './practitioner/session-route.mjs';
 
 export const practitionerAccess = async (req, res, next) => {
   const path = req.url?.split('?')[0];
@@ -179,60 +53,8 @@ export const practitionerAccess = async (req, res, next) => {
     return reply(403, { error: 'Open the portal on this site.' });
 
   try {
-    if (path === '/api/practitioner/session') {
-      if (!post) return reply(200, { account: (await practitionerSession(token, local)) ?? null });
-      const input = await readInput(req);
-      if (input?.action === 'renew') {
-        if (!(await renewPractitionerSession(token, local)))
-          return reply(401, { error: 'Sign in to continue.' });
-        setAccountCookie(res, token, origin, true, local);
-        return reply(200, { ok: true });
-      }
-      if (!['enrollment', 'enroll'].includes(input?.action))
-        return reply(400, { error: 'Invalid sign-in request.' });
-      const { retryAfter } = await limitAuthentication(
-        req,
-        'practitioner-' + input.action,
-        String(input.token ?? ''),
-      );
-      if (retryAfter) {
-        res.setHeader('Retry-After', retryAfter);
-        return reply(429, { error: 'Too many attempts. Please wait and try again.' });
-      }
-      if (input.action === 'enrollment') {
-        const data = await practitionerEnrollment(input.token);
-        if (!data)
-          return reply(400, {
-            error:
-              'This invitation has expired, been replaced, or already been used. Ask an admin for a new link.',
-          });
-        const issuer = 'Authentically Us Practitioner';
-        const label = encodeURIComponent(issuer + ':' + data.email);
-        const params = new URLSearchParams({ issuer, secret: data.setupKey });
-        const qrCode = await QRCode.toDataURL('otpauth://totp/' + label + '?' + params, {
-          width: 240,
-        });
-        return reply(200, { ...data, qrCode });
-      }
-      if (
-        typeof input.password !== 'string' ||
-        input.password.length < 16 ||
-        input.password.length > 128
-      )
-        return reply(400, { error: 'Enter a password between 16 and 128 characters.' });
-      const result = await enrollPractitioner(input);
-      if (result === 'invalid-invitation')
-        return reply(400, {
-          error:
-            'This invitation has expired, been replaced, or already been used. Ask an admin for a new link.',
-        });
-      if (result === 'invalid-code')
-        return reply(400, {
-          error:
-            'Use the current six-digit code from the new practitioner entry in your authenticator app.',
-        });
-      return reply(200, { ok: true });
-    }
+    if (path === '/api/practitioner/session')
+      return await practitionerSessionRoute({ local, origin, post, reply, req, res, token });
 
     const management = path === '/api/admin/practitioners';
     const sharedReview = path === '/api/placement-review';
@@ -248,93 +70,9 @@ export const practitionerAccess = async (req, res, next) => {
             error: 'Only regular practitioners and admins can approve placement hours.',
           });
       }
-      if (post) {
-        const input = await readInput(req);
-        if (typeof input?.id !== 'string' || !clinikoId.test(input.id))
-          return reply(400, { error: 'Choose a practitioner.' });
-        if (management && input.action === 'invite') {
-          const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
-          const target = Number(input.targetHours);
-          if (
-            email.length > 254 ||
-            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-            !['practitioner', 'student'].includes(input.role) ||
-            (input.role === 'student' &&
-              (!validDate(input.placementStart) ||
-                !Number.isFinite(target) ||
-                target < 0 ||
-                target > 10000))
-          ) {
-            return reply(400, { error: 'Check the email, role and placement details.' });
-          }
-          const profile = await fromCliniko('practitioners/' + input.id);
-          const name = practitionerFullName(profile) || practitionerName(profile);
-          if (recordId(profile) !== input.id || profile.active === false || !name)
-            return reply(400, { error: 'Choose an active Cliniko practitioner.' });
-          const invite = await invitePractitioner({
-            email,
-            id: input.id,
-            name,
-            placementStart: input.role === 'student' ? input.placementStart : null,
-            role: input.role,
-            targetMinutes: input.role === 'student' && target ? Math.round(target * 60) : null,
-          });
-          if (!invite)
-            return reply(409, {
-              error: 'This practitioner already has an account or is suspended.',
-            });
-          const link = new URL('/practitioner', origin);
-          link.hash = 'invite=' + invite;
-          return reply(201, { invite: link.href });
-        }
-        if (management && (input.action === 'suspend' || input.action === 'restore')) {
-          if (!(await setPractitionerDisabled(input.id, input.action === 'suspend')))
-            return reply(404, { error: 'Practitioner account not found.' });
-          return reply(200, { ok: true });
-        }
-        if (management && input.action === 'delete') {
-          if (!(await deletePractitionerAccount(input.id)))
-            return reply(404, { error: 'Practitioner account not found.' });
-          return reply(200, { ok: true });
-        }
-        if (
-          ['approve', 'remove-hours'].includes(input.action) &&
-          typeof input.appointment === 'string' &&
-          clinikoId.test(input.appointment)
-        ) {
-          const student = await studentAccount(input.id);
-          if (!student) return reply(404, { error: 'Student account not found.' });
-          if (input.action === 'remove-hours') {
-            if (!admin) return reply(403, { error: 'Only admins can remove an approval.' });
-            await removeHours(student.id, input.appointment);
-          } else {
-            const source = await fromCliniko('individual_appointments/' + input.appointment);
-            const row = eligible(source, student.id, student.placementStart);
-            if (!row || row.id !== input.appointment)
-              return reply(409, { error: 'This appointment is no longer eligible for approval.' });
-            await approveHours(student.id, row);
-          }
-          return reply(200, { ok: true });
-        }
-        return reply(400, { error: 'Invalid practitioner action.' });
-      }
-      if (management && url.searchParams.get('view') === 'cliniko') {
-        const options = [];
-        for (let page = 1; page <= 100; page++) {
-          const data = await fromCliniko(
-            'practitioners',
-            new URLSearchParams({ page: String(page), per_page: '100' }),
-          );
-          options.push(
-            ...data.practitioners
-              .filter(row => row.active !== false)
-              .map(row => ({ id: recordId(row), name: practitionerName(row) }))
-              .filter(row => clinikoId.test(row.id) && row.name),
-          );
-          if (!data.links?.next) return reply(200, { options });
-        }
-        throw new Error('Practitioner list exceeds paging limit.');
-      }
+      if (post) return await mutatePractitioner({ admin, management, origin, reply, req });
+      if (management && url.searchParams.get('view') === 'cliniko')
+        return await listPractitionerOptions(reply);
       if (url.searchParams.get('view') === 'placement-overview')
         return reply(200, { students: await placementOverview() });
       if (management && url.searchParams.get('view') !== 'hours')

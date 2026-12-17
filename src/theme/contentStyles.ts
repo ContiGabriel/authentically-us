@@ -18,11 +18,21 @@ export const PageSection = styled(Box)({
   '& .action': { marginTop: '1.25rem' },
 }) as typeof Box;
 
+export const PhotoPageHeading = styled('header')({
+  minHeight: 'clamp(14rem, 18vw, 19rem)',
+  '& h1': { maxWidth: '48%' },
+  '@media (max-width: 899px)': {
+    minHeight: 'clamp(10.5rem, 36vw, 15rem)',
+    '& h1': { maxWidth: 'none' },
+  },
+});
+
 export const DetailCard = styled(Box)({
   padding: 'clamp(1.15rem, 2.8vw, 2.65rem)',
-  background: '#e9f0e7',
+  background: brand.surface,
+  border: `1px solid ${brand.border}`,
   borderRadius: '1.4rem',
-  '&:nth-of-type(2)': { background: '#e5edf3' },
+  boxShadow: `0 .85rem 1.8rem -.6rem ${brand.pillarShadow}`,
   '@media (max-width: 660px)': { borderRadius: '1rem' },
 }) as typeof Box;
 
@@ -73,7 +83,7 @@ export const TopicList = styled('ul')({
   padding: 0,
   listStyle: 'none',
   maxWidth: '52rem',
-  '& li': { borderTop: '1px solid #0b35373d', padding: '.95rem 0' },
+  '& li': { borderTop: `1px solid ${brand.contentDivider}`, padding: '.95rem 0' },
   '& p': { marginTop: '.35rem' },
 });
 
@@ -98,11 +108,12 @@ export const GuideList = styled('ul')({
     alignItems: 'center',
     gap: '.8rem',
     borderRadius: '.75rem',
-    background: '#e9f0e7',
+    background: brand.surface,
+    border: `1px solid ${brand.border}`,
     padding: '.85rem 1rem',
     textDecoration: 'none',
     fontWeight: '680',
-    '&:hover': { background: '#dceadf' },
+    '&:hover': { background: brand.contentActionHover },
     '@media (max-width: 660px)': { gridTemplateColumns: 'auto 1fr' },
   },
   '& small': {
@@ -111,8 +122,6 @@ export const GuideList = styled('ul')({
     '@media (max-width: 660px)': { gridColumn: '2' },
   },
 });
-
-export const SignupCard = styled(DetailCard)({ marginTop: '2rem' }) as typeof Box;
 
 export const ContactAddress = styled('address')({
   display: 'grid',
@@ -134,9 +143,10 @@ export const PortalHeading = styled('div')({
 });
 
 export const TextLink = styled(Link)({
+  color: brand.action,
   display: 'inline-block',
   marginTop: '1rem',
   textUnderlineOffset: '.2em',
   fontWeight: '650',
-  '&:hover': { color: '#315f43' },
+  '&:hover': { color: brand.linkHover },
 });

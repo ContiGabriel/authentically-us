@@ -48,7 +48,7 @@ Run `pnpm dev` for local development or `pnpm build` followed by `pnpm start` fo
 Open `/sign-in` to access the staff or practitioner portal. Set `STAFF_PORTAL_EMAIL`, a unique `STAFF_PORTAL_PASSWORD` of at least 16 characters, and `STAFF_PORTAL_TOTP_KEY` in the server environment. Set `STAFF_PORTAL_NAME` to display the administrator’s first-name and surname initials in the account menu. Without it, the menu derives initials from the email address.
 Generate an authenticator key with `pnpm auth:key`. Add the Base32 key to your authenticator app and configure the matching hex key on the server. Restart the app after changing the settings. Run `pnpm db:setup` to create the authentication tables if needed. MySQL stores sign-in rate limits.
 
-The admin portal manages the contact inbox, newsletter export and practitioner access.
+The admin portal manages the contact inbox and practitioner access.
 
 ### Practitioner portal
 
@@ -62,11 +62,6 @@ Set a placement start date and optional target for student practitioners. In the
 
 Configure the initial consultation type with `CLINIKO_INITIAL_TYPE_ID`. To use the custom booking form, also set `CLINIKO_CUSTOM_BUSINESS_IDS`, `CLINIKO_CUSTOM_PRACTITIONER_IDS`, `PATIENT_PORTAL_ORIGIN`, and `CLINIKO_CUSTOM_BOOKING=true`. The Cliniko booking URL remains available as a fallback.
 
-### Newsletter
-
-The newsletter form lives at `/resources#newsletter` and stores new sign-ups in MySQL. Each signup records the consent timestamp and consent wording version. Version `newsletter-v1` uses the wording in `newsletter.consent` in the British English catalogue.
-
-Administrators can download new sign-ups from **Newsletter subscribers** in the staff portal for import into their mailing platform. Existing Wix subscriptions stay in Wix. Use the mailing platform to send campaigns and manage unsubscribes.
 
 ## Logo concepts
 

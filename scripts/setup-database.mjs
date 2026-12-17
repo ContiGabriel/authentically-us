@@ -1,6 +1,5 @@
 import { initialiseDatabase, portalTables } from '../server/database-schema.mjs';
 import { closeDatabase, transaction } from '../server/database.mjs';
-import { caseInsensitiveEmailKey } from '../server/patient-accounts.mjs';
 
 const [sqlitePath, ...extra] = process.argv.slice(2);
 if (extra.length) throw new Error('Usage: pnpm db:setup [path-to-legacy-sqlite-file]');
@@ -24,9 +23,6 @@ const importSqlite = async path => {
         const rows = source.prepare(`SELECT * FROM "${table}"`);
         counts[table] = 0;
         for (const row of rows.iterate()) {
-          if (table === 'newsletter_subscribers') {
-            row.email_key = caseInsensitiveEmailKey(row.email);
-          }
           const columns = Object.keys(row).map(column => connection.escapeId(column));
           const placeholders = columns.map(() => '?').join(', ');
           const [result] = await connection.execute(

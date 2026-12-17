@@ -5,7 +5,6 @@ const tableDefinitions = {
   auth_factors: 'owner VARCHAR(34) PRIMARY KEY, last_step BIGINT UNSIGNED NOT NULL',
   booking_requests: 'id CHAR(36) PRIMARY KEY, fingerprint CHAR(64) NOT NULL, appointment VARCHAR(20), starts VARCHAR(40)',
   contact_messages: 'id CHAR(36) PRIMARY KEY, name VARCHAR(100) NOT NULL, email VARCHAR(254) NOT NULL, message TEXT NOT NULL, received VARCHAR(40) NOT NULL, handled VARCHAR(40)',
-  newsletter_subscribers: 'email_key VARCHAR(254) PRIMARY KEY, email VARCHAR(254) NOT NULL, name VARCHAR(100) NOT NULL, consented_at VARCHAR(40) NOT NULL, consent_version VARCHAR(40) NOT NULL',
   practitioner_placement_hours: 'appointment VARCHAR(20) PRIMARY KEY, practitioner VARCHAR(20) NOT NULL, starts VARCHAR(40) NOT NULL, activity VARCHAR(220) NOT NULL, minutes SMALLINT UNSIGNED NOT NULL, approved_at VARCHAR(40) NOT NULL, INDEX (practitioner, starts)',
   practitioner_portal_accounts: 'id VARCHAR(20) PRIMARY KEY, email VARCHAR(254) NOT NULL UNIQUE, name VARCHAR(220) NOT NULL, role ENUM("practitioner", "student") NOT NULL, placement_start CHAR(10), target_minutes INT UNSIGNED, disabled BOOLEAN NOT NULL DEFAULT FALSE, invite CHAR(64) UNIQUE, invite_expires BIGINT UNSIGNED, salt CHAR(32), password CHAR(128), factor VARCHAR(128) NOT NULL',
   practitioner_portal_sessions: 'token CHAR(64) PRIMARY KEY, practitioner VARCHAR(20) NOT NULL, expires BIGINT UNSIGNED NOT NULL, INDEX (practitioner), INDEX (expires)',

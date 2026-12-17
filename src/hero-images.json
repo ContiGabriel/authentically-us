@@ -1,5 +1,5 @@
 {
-  "sizes": "(max-width: 660px) min(100vw, 560px), (max-width: 1280px) 53vw, min(56.4vw, 866px)",
+  "sizes": "(max-width: 760px) 100vw, 58vw",
   "photos": [
     {
       "alt": "home.heroCounsellingAlt",

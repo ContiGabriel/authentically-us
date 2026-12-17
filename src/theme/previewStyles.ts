@@ -13,7 +13,7 @@ export const PreviewRecords = styled('ul')({
     justifyContent: 'space-between',
     gap: '.45rem 1rem',
     padding: '.8rem 0',
-    borderBottom: '1px solid #0b35372b',
+    borderBottom: `1px solid ${brand.previewBorder}`,
   },
 });
 
@@ -40,7 +40,7 @@ export const ReportMetrics = styled('dl')({
 
 export const ReportTableWrap = styled(Box)({
   overflowX: 'auto',
-  border: '1px solid #0b35372b',
+  border: `1px solid ${brand.previewBorder}`,
   borderRadius: '.75rem',
 });
 
@@ -49,7 +49,7 @@ export const ReportTable = styled('table')({
   minWidth: '30rem',
   borderCollapse: 'collapse',
   '& caption, & th, & td': { padding: '.85rem', textAlign: 'left' },
-  '& caption': { fontWeight: '750', background: '#e9efdf' },
-  '& tr': { borderTop: '1px solid #0b35372b' },
+  '& caption': { fontWeight: '750', background: brand.previewHeadingSurface },
+  '& tr': { borderTop: `1px solid ${brand.previewBorder}` },
   '& td, & th:not(:first-of-type)': { textAlign: 'right' },
 });

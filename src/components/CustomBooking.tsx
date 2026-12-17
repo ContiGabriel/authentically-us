@@ -8,33 +8,24 @@ import { accountAlertSx, accountCardSx, accountIconSx } from '../theme/accountSt
 import {
   bookingBodySx,
   bookingConfirmSx,
-  bookingDetailsFieldsSx,
-  bookingDetailsSx,
-  bookingFieldSx,
-  bookingFormSx,
   bookingHeaderSx,
   bookingReviewSx,
-  bookingSearchSx,
   bookingSlotsSx,
   bookingSlotSx,
   customBookingSx,
 } from '../theme/bookingStyles';
 import { brand } from '../theme/tokens';
+import { BookingContactFields } from './booking/BookingContactFields';
+import { BookingSearchForm } from './booking/BookingSearchForm';
 import { ClinikoBookingFrame } from './ClinikoBookingFrame';
-import { DatePickerField } from './DatePickerField';
-import { SelectField } from './SelectField';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import East from '@mui/icons-material/East';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Checkbox from '@mui/material/Checkbox';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import MenuItem from '@mui/material/MenuItem';
-import TextField from '@mui/material/TextField';
-import { Link } from '@tanstack/react-router';
-import { type SubmitEvent, useId, useRef, useState } from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import Radio from '@mui/material/Radio';
+import { type SubmitEvent, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { BookingMode, BookingSelection } from '../services/bookingService/interfaces';
 
 const london = { timeZone: 'Europe/London' };
@@ -50,7 +41,6 @@ export const CustomBooking = ({ fallbackUrl, mode }: CustomBookingProps) => {
   const date = new Intl.DateTimeFormat(i18n.language, { ...london, dateStyle: 'full' });
   const time = new Intl.DateTimeFormat(i18n.language, { ...london, timeStyle: 'short' });
 
-  const fieldId = useId();
   const needsDetails = mode === 'initial';
   const { data: options, error: optionsError, isPending: loading } = useBookingOptionsQuery(mode);
   const findBookingTimes = useFindBookingTimes();
@@ -179,7 +169,7 @@ export const CustomBooking = ({ fallbackUrl, mode }: CustomBookingProps) => {
       sx={{ ...accountCardSx, ...customBookingSx }}
     >
       <Box component="header" sx={bookingHeaderSx}>
-        <Box component="span" sx={{ ...accountIconSx, background: '#dce8db' }}>
+        <Box component="span" sx={{ ...accountIconSx, background: brand.bookingAccountIcon }}>
           <CalendarMonthOutlined aria-hidden="true" />
         </Box>
         <h2>{title}</h2>
@@ -187,77 +177,14 @@ export const CustomBooking = ({ fallbackUrl, mode }: CustomBookingProps) => {
       <Box sx={bookingBodySx}>
         {loading && <p role="status">{t('customBooking.loadingBookingOptions')}</p>}
         {ready && (
-          <Box component="form" onSubmit={findTimes} sx={bookingFormSx}>
-            <Box component="fieldset" disabled={busy} sx={bookingSearchSx}>
-              <SelectField
-                defaultValue={options.services[0].id}
-                disabled={busy}
-                label={t('customBooking.service')}
-                name="service"
-                onChange={clearTimes}
-                required
-              >
-                {options.services.map(option => (
-                  <MenuItem key={option.id} value={option.id}>
-                    {t('customBooking.serviceDuration', {
-                      duration: option.duration,
-                      service: option.name,
-                    })}
-                  </MenuItem>
-                ))}
-              </SelectField>
-              <SelectField
-                defaultValue={options.practitioners[0].id}
-                disabled={busy}
-                label={t('customBooking.practitioner')}
-                name="practitioner"
-                onChange={clearTimes}
-                required
-              >
-                {options.practitioners.map(option => (
-                  <MenuItem key={option.id} value={option.id}>
-                    {option.name}
-                  </MenuItem>
-                ))}
-              </SelectField>
-              {options.locations.length > 1 && (
-                <SelectField
-                  defaultValue={options.locations[0].id}
-                  disabled={busy}
-                  label={t('customBooking.location')}
-                  name="location"
-                  onChange={clearTimes}
-                  required
-                >
-                  {options.locations.map(option => (
-                    <MenuItem key={option.id} value={option.id}>
-                      {option.name}
-                    </MenuItem>
-                  ))}
-                </SelectField>
-              )}
-              <DatePickerField
-                defaultDay={options.today}
-                disabled={busy}
-                label={t('customBooking.date')}
-                minDay={options.today}
-                onChange={value => {
-                  setDay(value);
-                  clearTimes();
-                }}
-              />
-            </Box>
-            <div>
-              <Button
-                disabled={busy || !bookingDay}
-                endIcon={<East />}
-                type="submit"
-                variant="contained"
-              >
-                {t('customBooking.findAvailableTimes')}
-              </Button>
-            </div>
-          </Box>
+          <BookingSearchForm
+            bookingDay={bookingDay}
+            busy={busy}
+            clearTimes={clearTimes}
+            findTimes={findTimes}
+            options={options}
+            setDay={setDay}
+          />
         )}
         {slots &&
           (slots.length ? (
@@ -267,83 +194,27 @@ export const CustomBooking = ({ fallbackUrl, mode }: CustomBookingProps) => {
                   {t('customBooking.chooseATime')}{' '}
                   <span>{selection && date.format(new Date(selection.day + 'T12:00:00Z'))}</span>
                 </legend>
-                {slots.map(slot => (
-                  <Box component="label" key={slot} sx={bookingSlotSx}>
-                    <input
+                {slots.map(slot => {
+                  const label = time.format(new Date(slot));
+                  return (
+                    <Radio
                       checked={start === slot}
+                      checkedIcon={<span>{label}</span>}
+                      disabled={busy}
+                      icon={<span>{label}</span>}
+                      key={slot}
                       name="slot"
                       onChange={() => setStart(slot)}
-                      required
-                      type="radio"
+                      slotProps={{ input: { 'aria-label': label, required: true } }}
+                      sx={bookingSlotSx}
                       value={slot}
                     />
-                    <span>{time.format(new Date(slot))}</span>
-                  </Box>
-                ))}
+                  );
+                })}
               </Box>
               {start && (
                 <>
-                  {needsDetails && (
-                    <Box component="fieldset" disabled={busy} sx={bookingDetailsSx}>
-                      <legend>{t('customBooking.yourDetails')}</legend>
-                      <Box sx={bookingDetailsFieldsSx}>
-                        <Box sx={bookingFieldSx}>
-                          <label htmlFor={`${fieldId}-first-name`}>
-                            {t('customBooking.firstName')}
-                          </label>
-                          <TextField
-                            autoComplete="given-name"
-                            id={`${fieldId}-first-name`}
-                            name="firstName"
-                            required
-                            slotProps={{ htmlInput: { maxLength: 50 } }}
-                          />
-                        </Box>
-                        <Box sx={bookingFieldSx}>
-                          <label htmlFor={`${fieldId}-last-name`}>
-                            {t('customBooking.lastName')}
-                          </label>
-                          <TextField
-                            autoComplete="family-name"
-                            id={`${fieldId}-last-name`}
-                            name="lastName"
-                            required
-                            slotProps={{ htmlInput: { maxLength: 255 } }}
-                          />
-                        </Box>
-                        <Box sx={bookingFieldSx}>
-                          <label htmlFor={`${fieldId}-email`}>
-                            {t('customBooking.emailAddress')}
-                          </label>
-                          <TextField
-                            autoComplete="email"
-                            id={`${fieldId}-email`}
-                            name="email"
-                            required
-                            slotProps={{ htmlInput: { maxLength: 254 } }}
-                            type="email"
-                          />
-                        </Box>
-                        <FormControlLabel
-                          control={<Checkbox name="privacy" required />}
-                          label={
-                            <Trans
-                              components={{
-                                privacy: <Link target="_blank" to={routePaths.privacy} />,
-                              }}
-                              i18nKey="customBooking.privacyConsent"
-                            />
-                          }
-                          sx={{
-                            '& .MuiCheckbox-root': { paddingInlineStart: 0 },
-                            alignSelf: 'end',
-                            m: 0,
-                            minHeight: '3rem',
-                          }}
-                        />
-                      </Box>
-                    </Box>
-                  )}
+                  {needsDetails && <BookingContactFields busy={busy} />}
                   <Box sx={bookingReviewSx}>
                     <div>
                       <strong>
@@ -397,4 +268,3 @@ export const CustomBooking = ({ fallbackUrl, mode }: CustomBookingProps) => {
     </Box>
   );
 };
-import { routePaths } from '../routes/routePaths';

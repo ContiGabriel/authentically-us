@@ -13,9 +13,9 @@ const portalPageSx: CSSObject = {
 
 const portalCardSx: CSSObject = {
   padding: 'clamp(1.15rem, 2.8vw, 2.65rem)',
-  background: '#e9f0e7',
+  background: brand.supportSage,
   borderRadius: '1.4rem',
-  '&:nth-of-type(2)': { background: '#e5edf3' },
+  '&:nth-of-type(2)': { background: brand.supportBlue },
   '@media (max-width: 660px)': { borderRadius: '1rem' },
 };
 
@@ -30,7 +30,7 @@ export const customBookingSx: CSSObject = {
   '& .MuiOutlinedInput-root, & .MuiPickersOutlinedInput-root': {
     minHeight: '3rem',
     borderRadius: '.55rem',
-    background: '#fff',
+    background: brand.white,
     color: brand.ink,
   },
   '& .MuiOutlinedInput-input, & .MuiPickersInputBase-sectionsContainer': { paddingBlock: '.7rem' },
@@ -108,26 +108,24 @@ export const bookingSlotsSx: CSSObject = {
 };
 
 export const bookingSlotSx: CSSObject = {
-  position: 'relative',
-  '& input': { position: 'absolute', width: '1px', height: '1px', opacity: 0 },
-  '& span': {
-    display: 'grid',
-    minHeight: '2.75rem',
-    placeItems: 'center',
-    border: `1px solid ${brand.bookingControlBorder}`,
-    borderRadius: '.65rem',
-    background: '#fff',
-    color: brand.ink,
-    fontWeight: '700',
-    cursor: 'pointer',
-  },
-  '&:hover input:not(:disabled, :checked) + span': {
+  minHeight: '2.75rem',
+  padding: 0,
+  border: `1px solid ${brand.bookingControlBorder}`,
+  borderRadius: '.65rem',
+  background: brand.white,
+  color: brand.ink,
+  fontWeight: 700,
+  '&:hover:not(.Mui-disabled, .Mui-checked)': {
     background: brand.tint,
     borderColor: brand.action,
   },
-  '& input:checked + span': { borderColor: brand.action, background: brand.action, color: '#fff' },
-  '& input:focus-visible + span': { outline: `3px solid ${brand.focus}`, outlineOffset: '2px' },
-  '& input:disabled + span': { opacity: '.65', cursor: 'default' },
+  '&.Mui-checked': {
+    borderColor: brand.action,
+    background: brand.action,
+    color: brand.white,
+  },
+  '&:has(input:focus-visible)': { outline: `3px solid ${brand.focus}`, outlineOffset: '2px' },
+  '&.Mui-disabled': { opacity: '.65' },
 };
 
 export const bookingDetailsSx: CSSObject = {
