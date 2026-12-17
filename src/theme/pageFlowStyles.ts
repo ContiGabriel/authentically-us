@@ -59,6 +59,14 @@ export const publicPagePhotos: Readonly<Partial<Record<string, string>>> = {
   '/resources/somatic-reset': 'guide-somatic',
 };
 
+export const portalPageFlow: CSSObject = {
+  ...publicPageFlow,
+  '&::after': { display: 'none' },
+  display: 'flex',
+  flexDirection: 'column',
+  paddingBottom: 'clamp(1rem, 3vw, 3rem)',
+};
+
 const desktopPhotoFraming: Partial<
   Record<string, { height?: string; position: string; size: string; stops: string }>
 > = {

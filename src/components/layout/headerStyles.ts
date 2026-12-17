@@ -19,6 +19,7 @@ export const HeaderSurface = styled('div', { shouldForwardProp: prop => prop !==
 
 export const HeaderFrame = styled('header')({
   '@media (max-width: 1280px)': { height: '5.1rem', paddingInlineEnd: '1rem' },
+  '@media (max-width: 360px)': { paddingInline: '.65rem' },
   '@media (max-width: 660px)': { height: '4.8rem' },
   alignItems: 'center',
   display: 'flex',
@@ -87,6 +88,14 @@ export const MobileToggle = styled(Button)({
     padding: 0,
   },
   display: 'none',
+});
+
+export const HeaderControls = styled('div')({
+  '@media (max-width: 1280px)': { display: 'flex', gap: '.35rem' },
+  '&:has([aria-controls="account-links"])': { display: 'flex' },
+  alignItems: 'center',
+  display: 'none',
+  flexShrink: 0,
 });
 
 export const PrimaryNav = styled('nav', { shouldForwardProp: prop => prop !== 'open' })<{

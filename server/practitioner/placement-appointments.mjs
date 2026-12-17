@@ -1,6 +1,6 @@
 import { linkId, londonDay } from '../appointment-availability.mjs';
-import { clinikoId } from '../practitioner-store.mjs';
-import { recordId } from './cliniko-records.mjs';
+import { approvedHours, clinikoId, placementOverview } from '../practitioner-store.mjs';
+import { appointments, recordId } from './cliniko-records.mjs';
 
 export const day = 86_400_000;
 export const bounds = (from, to) => [
@@ -33,4 +33,30 @@ export const eligible = (row, id, placementStart) => {
     minutes,
     starts: new Date(start).toISOString(),
   };
+};
+
+export const placementTasks = async (from, to) => {
+  const students = await placementOverview();
+  const [start, end] = bounds(from, to);
+  const studentIds = [];
+  for (const student of students) {
+    if (!student.active || student.disabled || student.placementStart > to) continue;
+    const approved = new Set(
+      (await approvedHours(student.id, start, end)).map(row => row.appointment),
+    );
+    for (let page = 1; page <= 200; page++) {
+      const { hasNext, rows } = await appointments(student.id, String(page), start, end);
+      const pending = rows.some(row => {
+        const entry = eligible(row, student.id, student.placementStart);
+        return entry && !approved.has(entry.id) && isInRange(entry.starts, from, to);
+      });
+      if (pending) {
+        studentIds.push(student.id);
+        break;
+      }
+      if (!hasNext) break;
+      if (page === 200) throw new Error('Placement task range exceeds paging limit.');
+    }
+  }
+  return { studentCount: studentIds.length, studentIds };
 };

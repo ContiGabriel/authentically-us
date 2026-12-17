@@ -4,7 +4,9 @@ import {
   clinikoId,
   deletePractitionerAccount,
   invitePractitioner,
+  issuePractitionerReset,
   removeHours,
+  setPractitionerAdmin,
   setPractitionerDisabled,
   studentAccount,
   validDate,
@@ -13,10 +15,49 @@ import { fromCliniko, practitionerName, recordId } from './cliniko-records.mjs';
 import { eligible } from './placement-appointments.mjs';
 import { readInput } from './read-input.mjs';
 
-export const mutatePractitioner = async ({ admin, management, origin, reply, req }) => {
+export const mutatePractitioner = async ({
+  actorId,
+  admin,
+  authoriseAdmin,
+  management,
+  origin,
+  reply,
+  req,
+}) => {
   const input = await readInput(req);
   if (typeof input?.id !== 'string' || !clinikoId.test(input.id))
     return reply(400, { error: 'Choose a practitioner.' });
+  if (
+    management &&
+    input.id === actorId &&
+    (input.action === 'delete' ||
+      input.action === 'suspend' ||
+      (input.action === 'set-admin' && input.enabled === false))
+  )
+    return reply(403, {
+      error: 'You cannot remove admin access, suspend, or delete your own account.',
+    });
+  if (management && ['issue-password-reset', 'issue-authenticator-reset'].includes(input.action)) {
+    const authenticator = input.action === 'issue-authenticator-reset';
+    if (authenticator && input.id === actorId)
+      return reply(403, { error: 'Ask another admin to reset your authenticator.' });
+    const token = await issuePractitionerReset(input.id, authoriseAdmin, authenticator);
+    if (token === 'forbidden') return reply(403, { error: 'Admin sign-in required.' });
+    if (!token) return reply(409, { error: 'Choose an active account with a password.' });
+    const link = new URL('/sign-in', origin);
+    link.hash = (authenticator ? 'reset-authenticator=' : 'reset=') + token;
+    return reply(201, { resetLink: link.href });
+  }
+  if (management && input.action === 'set-admin') {
+    if (typeof input.enabled !== 'boolean') return reply(400, { error: 'Choose an access level.' });
+    const result = await setPractitionerAdmin(input.id, input.enabled, authoriseAdmin);
+    if (result === 'forbidden') return reply(403, { error: 'Admin sign-in required.' });
+    if (result === 'ineligible')
+      return reply(409, {
+        error: 'Admin access can only be granted to an active regular practitioner.',
+      });
+    return reply(200, { ok: true });
+  }
   if (management && input.action === 'invite') {
     const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
     const target = Number(input.targetHours);

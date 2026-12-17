@@ -29,6 +29,9 @@ export const pendingContactMessages = () =>
     'SELECT id, name, email, message, received FROM contact_messages WHERE handled IS NULL ORDER BY received, id LIMIT 50',
   );
 
+export const pendingContactCount = async () =>
+  Number((await one('SELECT COUNT(*) AS total FROM contact_messages WHERE handled IS NULL')).total);
+
 export const markContactHandled = id =>
   execute('UPDATE contact_messages SET handled = ? WHERE id = ? AND handled IS NULL', [now(), id]);
 

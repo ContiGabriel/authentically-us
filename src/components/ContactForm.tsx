@@ -13,6 +13,8 @@ import { Link } from '@tanstack/react-router';
 import { type SubmitEvent, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
+const messageLimit = 3000;
+
 export const ContactForm = () => {
   const { t } = useTranslation();
   const submissionRef = useRef<{ content: string; id: string } | null>(null);
@@ -20,6 +22,7 @@ export const ContactForm = () => {
   const busy = sendContact.isPending;
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
+  const [messageLength, setMessageLength] = useState(0);
 
   const submit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -37,6 +40,7 @@ export const ContactForm = () => {
         id: submissionRef.current.id,
       });
       form.reset();
+      setMessageLength(0);
       submissionRef.current = null;
       setSent(true);
     } catch (issue) {
@@ -83,13 +87,18 @@ export const ContactForm = () => {
       />
       <TextField
         disabled={busy}
+        helperText={t('contactForm.messageCharacterCount', {
+          limit: messageLimit,
+          used: messageLength,
+        })}
         label={t('contactForm.message')}
         multiline
         name="message"
         placeholder={t('contactForm.messageExample')}
         required
         rows={5}
-        slotProps={{ htmlInput: { maxLength: 3000 }, inputLabel: { shrink: true } }}
+        slotProps={{ htmlInput: { maxLength: messageLimit }, inputLabel: { shrink: true } }}
+        onChange={event => setMessageLength(event.target.value.length)}
       />
       <label hidden>
         {t('contactForm.website')}

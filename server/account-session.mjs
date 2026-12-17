@@ -53,6 +53,7 @@ export const accountSession = async (req, res, next) => {
         account
           ? {
               initials: initials(await resolvePractitionerName(account)) || 'P',
+              isAdmin: Boolean(account.isAdmin),
               role: account.role,
             }
           : { role: null },
@@ -113,7 +114,10 @@ export const accountSession = async (req, res, next) => {
             password: input.password,
           });
     if (!validAdmin && !practitioner)
-      return reply(401, { error: 'Sign-in failed. Check your details and authenticator code.' });
+      return reply(401, {
+        error:
+          'We couldn’t sign you in. Check your email and password, then try a fresh authenticator code. If you still can’t sign in, ask a practice admin to check your portal access.',
+      });
     await clearAuthLimit(identityBucket);
     await clearSessions();
     setAccountCookie(res, validAdmin ? createAdminSession() : '', origin);
@@ -122,6 +126,7 @@ export const accountSession = async (req, res, next) => {
       initials: practitioner
         ? initials(await resolvePractitionerName(practitioner)) || 'P'
         : adminInitials(),
+      isAdmin: Boolean(validAdmin || practitioner?.isAdmin),
       role: practitioner?.role ?? 'admin',
     });
   } catch {

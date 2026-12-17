@@ -1,11 +1,18 @@
 import { useChangeSessionMutation, useSessionQuery } from '../../queries/accountQueries';
-import { isResourceGuidePath, resourceGuidePaths } from '../../routes/resourceGuides';
+import { resourceGuidePaths } from '../../routes/resourceGuides';
 import { routePaths } from '../../routes/routePaths';
 import routeTitles from '../../routes/site-routes.json';
-import { AccountDropdown, AccountTrigger } from './accountMenuStyles';
+import { AccountAttentionBadge, AccountDropdown, AccountTrigger } from './accountMenuStyles';
 import { Brand } from './Brand';
-import { HeaderFrame, HeaderSurface, MobileToggle, PrimaryNav } from './headerStyles';
+import {
+  HeaderControls,
+  HeaderFrame,
+  HeaderSurface,
+  MobileToggle,
+  PrimaryNav,
+} from './headerStyles';
 import { BookingNavLink, Dropdown, NavGroup, NavLink, NavTrigger } from './menuStyles';
+import { useAccountAttention } from './useAccountAttention';
 import Close from '@mui/icons-material/Close';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import HomeWorkOutlined from '@mui/icons-material/HomeWorkOutlined';
@@ -16,21 +23,60 @@ import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export const SiteHeader = ({ path }: { path: string }) => {
+export const SiteHeader = ({ hash, path }: { hash: string; path: string }) => {
   const { t } = useTranslation();
   const { data: session } = useSessionQuery();
+  const attentionCount = useAccountAttention(session?.role);
   const signOut = useChangeSessionMutation();
   const headerRef = useRef<HTMLElement>(null);
+  const navRef = useRef<HTMLElement>(null);
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdown, setDropdown] = useState<null | string>(null);
   const [scrolled, setScrolled] = useState(() => window.scrollY > 8);
+
+  const currentHref =
+    path === routePaths.whoWeAre && hash.replace(/^#/, '') === 'founders'
+      ? path + '#founders'
+      : path;
+  const aboutLinks: [string, string][] = [
+    [t('siteLayout.whoWeAre'), routePaths.whoWeAre],
+    [t('siteLayout.meetTheFounders'), `${routePaths.whoWeAre}#founders`],
+  ];
+  const supportLinks: [string, string][] = [
+    [t('siteLayout.exploreOurSupport'), routePaths.whatWeDo],
+    [t('siteLayout.therapy'), routePaths.therapy],
+    [t('siteLayout.practicalSupport'), routePaths.practicalSupport],
+    [t('siteLayout.workplaceWellbeing'), routePaths.workplaceWellbeing],
+  ];
+  const resourceLinks: [string, string][] = [
+    [t('resourceGuides.allResources'), routePaths.resources],
+    ...resourceGuidePaths.map((guide): [string, string] => [t(routeTitles[guide]), guide]),
+  ];
+  const activeGroup = Object.entries({
+    about: aboutLinks,
+    resources: resourceLinks,
+    support: supportLinks,
+  }).find(([, links]) => links.some(([, href]) => href === currentHref))?.[0];
 
   useEffect(() => {
     const updateScroll = () => setScrolled(window.scrollY > 8);
     window.addEventListener('scroll', updateScroll, { passive: true });
     return () => window.removeEventListener('scroll', updateScroll);
   }, []);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!mobileOpen || !nav) return;
+    const current = Array.from(nav.querySelectorAll<HTMLElement>('[aria-current="page"]')).find(
+      link => link.getClientRects().length > 0,
+    );
+    if (!current) return;
+    const item = current.getBoundingClientRect();
+    const menu = nav.getBoundingClientRect();
+    if (item.top < menu.top || item.bottom > menu.bottom)
+      nav.scrollTop += item.top - menu.top - (menu.height - item.height) / 2;
+  }, [currentHref, mobileOpen]);
 
   const closeNav = () => {
     setDropdown(null);
@@ -51,16 +97,21 @@ export const SiteHeader = ({ path }: { path: string }) => {
   }, [dropdown, mobileOpen]);
 
   const bookingLink = (mobile = false) => (
-    <BookingNavLink mobile={mobile} onClick={closeNav} to={routePaths.clientPortal}>
+    <BookingNavLink
+      aria-current={path === routePaths.clientPortal ? 'page' : undefined}
+      mobile={mobile}
+      onClick={closeNav}
+      to={routePaths.clientPortal}
+    >
       {t('siteLayout.bookADiscoveryCall')}
     </BookingNavLink>
   );
 
-  const navGroup = (name: string, label: string, links: [string, string][], current = false) => (
+  const navGroup = (name: string, label: string, links: [string, string][]) => (
     <NavGroup>
       <NavTrigger
         aria-controls={`${name}-links`}
-        aria-current={current ? 'location' : undefined}
+        aria-current={activeGroup === name ? 'location' : undefined}
         aria-expanded={dropdown === name}
         onClick={() => setDropdown(dropdown === name ? null : name)}
         type="button"
@@ -73,6 +124,7 @@ export const SiteHeader = ({ path }: { path: string }) => {
           return (
             <Link
               activeOptions={{ exact: true, includeHash: true }}
+              aria-current={href === currentHref ? 'page' : undefined}
               hash={hash}
               key={href}
               onClick={closeNav}
@@ -107,46 +159,24 @@ export const SiteHeader = ({ path }: { path: string }) => {
         }}
       >
         <Brand />
-        <MobileToggle
-          aria-controls="primary-nav"
-          aria-expanded={mobileOpen}
-          aria-label={mobileOpen ? t('siteLayout.closeMenu') : t('siteLayout.openMenu')}
-          onClick={() => (mobileOpen ? closeNav() : setMobileOpen(true))}
-          type="button"
+        <PrimaryNav
+          aria-label={t('siteLayout.mainNavigation')}
+          id="primary-nav"
+          open={mobileOpen}
+          ref={navRef}
         >
-          {mobileOpen ? <Close aria-hidden="true" /> : <Menu aria-hidden="true" />}
-        </MobileToggle>
-        <PrimaryNav aria-label={t('siteLayout.mainNavigation')} id="primary-nav" open={mobileOpen}>
           {bookingLink(true)}
           <NavLink
+            activeOptions={{ exact: true }}
             aria-current={path === routePaths.home ? 'page' : undefined}
             onClick={closeNav}
             to={routePaths.home}
           >
             {t('siteLayout.home')}
           </NavLink>
-          {navGroup('about', t('siteLayout.about'), [
-            [t('siteLayout.whoWeAre'), routePaths.whoWeAre],
-            [t('siteLayout.meetTheFounders'), `${routePaths.whoWeAre}#founders`],
-          ])}
-          {navGroup('support', t('siteLayout.ourSupport'), [
-            [t('siteLayout.exploreOurSupport'), routePaths.whatWeDo],
-            [t('siteLayout.therapy'), routePaths.therapy],
-            [t('siteLayout.practicalSupport'), routePaths.practicalSupport],
-            [t('siteLayout.workplaceWellbeing'), routePaths.workplaceWellbeing],
-          ])}
-          {navGroup(
-            'resources',
-            t('siteLayout.resources'),
-            [
-              [t('resourceGuides.allResources'), routePaths.resources],
-              ...resourceGuidePaths.map((guide): [string, string] => [
-                t(routeTitles[guide]),
-                guide,
-              ]),
-            ],
-            path === routePaths.resources || isResourceGuidePath(path),
-          )}
+          {navGroup('about', t('siteLayout.about'), aboutLinks)}
+          {navGroup('support', t('siteLayout.ourSupport'), supportLinks)}
+          {navGroup('resources', t('siteLayout.resources'), resourceLinks)}
           <NavLink
             aria-current={path === routePaths.contact ? 'page' : undefined}
             onClick={closeNav}
@@ -155,16 +185,40 @@ export const SiteHeader = ({ path }: { path: string }) => {
             {t('siteLayout.contact')}
           </NavLink>
           {session?.role && bookingLink()}
+          {!session?.role && (
+            <NavLink
+              aria-current={path === routePaths.signIn ? 'page' : undefined}
+              onClick={closeNav}
+              to={routePaths.signIn}
+            >
+              {t('account.signIn')}
+            </NavLink>
+          )}
+          {!session?.role && bookingLink()}
+        </PrimaryNav>
+        <HeaderControls>
           {session?.role ? (
             <NavGroup>
               <AccountTrigger
                 aria-controls="account-links"
                 aria-expanded={dropdown === 'account'}
-                aria-label={t('siteLayout.myAccount')}
-                onClick={() => setDropdown(dropdown === 'account' ? null : 'account')}
+                aria-label={
+                  attentionCount > 0
+                    ? t('siteLayout.myAccountWithAttention', { count: attentionCount })
+                    : t('siteLayout.myAccount')
+                }
+                onClick={() => {
+                  setMobileOpen(false);
+                  setDropdown(dropdown === 'account' ? null : 'account');
+                }}
                 type="button"
               >
                 {session.initials || (session.role === 'admin' ? 'A' : 'P')}
+                {attentionCount > 0 && (
+                  <AccountAttentionBadge aria-hidden="true">
+                    {attentionCount > 99 ? '99+' : attentionCount}
+                  </AccountAttentionBadge>
+                )}
               </AccountTrigger>
               <AccountDropdown hidden={dropdown !== 'account'} id="account-links">
                 <Link
@@ -185,13 +239,20 @@ export const SiteHeader = ({ path }: { path: string }) => {
                 {signOut.error && <div role="alert">{signOut.error.message}</div>}
               </AccountDropdown>
             </NavGroup>
-          ) : (
-            <NavLink onClick={closeNav} to={routePaths.signIn}>
-              {t('account.signIn')}
-            </NavLink>
-          )}
-          {!session?.role && bookingLink()}
-        </PrimaryNav>
+          ) : null}
+          <MobileToggle
+            aria-controls="primary-nav"
+            aria-expanded={mobileOpen}
+            aria-label={mobileOpen ? t('siteLayout.closeMenu') : t('siteLayout.openMenu')}
+            onClick={() => {
+              setDropdown(mobileOpen ? null : (activeGroup ?? null));
+              setMobileOpen(!mobileOpen);
+            }}
+            type="button"
+          >
+            {mobileOpen ? <Close aria-hidden="true" /> : <Menu aria-hidden="true" />}
+          </MobileToggle>
+        </HeaderControls>
       </HeaderFrame>
     </HeaderSurface>
   );

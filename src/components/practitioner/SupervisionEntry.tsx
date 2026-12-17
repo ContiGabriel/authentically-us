@@ -22,6 +22,11 @@ import { useId, useState } from 'react';
 import 'dayjs/locale/en-gb';
 
 const ukDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+const compactDate = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
 const recordedDate = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'medium',
   timeStyle: 'short',
@@ -58,6 +63,8 @@ export const SupervisionEntry = ({
       component={featured ? 'section' : 'li'}
       variant="outlined"
       sx={{
+        bgcolor: brand.surface,
+        borderColor: brand.border,
         borderRadius: 2,
         px: { sm: 2, xs: 1.5 },
         py: 1,
@@ -86,13 +93,15 @@ export const SupervisionEntry = ({
             display: 'grid',
             gap: 1,
             gridTemplateColumns: {
-              md: 'minmax(0, 1fr) minmax(0, 1.25fr) auto',
+              md: needsAttention
+                ? 'minmax(0, 1fr) minmax(0, 1fr) 16.5rem'
+                : 'minmax(0, 1fr) minmax(0, 1fr) 13rem',
               xs: 'minmax(0, 1fr)',
             },
           }}
         >
           <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-            <Typography component="h3" noWrap sx={{ fontWeight: 700 }} title={supervisorName}>
+            <Typography component={featured ? 'h3' : 'h4'} sx={{ fontWeight: 700 }}>
               {supervisorName}
             </Typography>
             {row.contact && !legacySurname && (
@@ -108,22 +117,33 @@ export const SupervisionEntry = ({
           </Box>
           <Stack spacing={0.5} sx={{ alignItems: 'start' }}>
             <Typography component="time" dateTime={row.starts} variant="body2">
-              {slotLabel(row.starts)} (UK time)
-              {row.durationMinutes ? ' · ' + formatMinutes(row.durationMinutes) : ''}
+              {featured
+                ? slotLabel(row.starts)
+                : compactDate.format(new Date(row.starts.slice(0, 10)))}
             </Typography>
+            {(!featured || row.durationMinutes) && (
+              <Typography color="text.secondary" variant="body2">
+                {!featured && row.starts.slice(11)}
+                {!featured && row.durationMinutes ? ' · ' : ''}
+                {row.durationMinutes ? formatMinutes(row.durationMinutes) : ''}
+              </Typography>
+            )}
             {needsAttention && (
               <Chip color="warning" label="Needs confirmation" size="small" variant="outlined" />
             )}
           </Stack>
           {row.attendedAt ? (
-            <Stack spacing={0.25} sx={{ alignItems: 'start' }}>
+            <Stack spacing={0.25} sx={{ alignItems: 'start', justifySelf: { md: 'end' } }}>
               <Chip color="success" label="Confirmed" size="small" variant="outlined" />
               <Typography color="text.secondary" variant="caption">
-                {recordedDate.format(new Date(row.attendedAt))}
+                Recorded {recordedDate.format(new Date(row.attendedAt))}
               </Typography>
             </Stack>
           ) : (
-            <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.5 }}>
+            <Stack
+              direction="row"
+              sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.5, justifySelf: { md: 'end' } }}
+            >
               {needsAttention && (
                 <FormControlLabel
                   control={

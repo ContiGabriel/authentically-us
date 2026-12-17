@@ -1,5 +1,6 @@
 import { brand } from '../../theme/tokens';
 import { formatMinutes } from './hours';
+import PendingActionsOutlined from '@mui/icons-material/PendingActionsOutlined';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import LinearProgress from '@mui/material/LinearProgress';
@@ -11,10 +12,12 @@ import type { PlacementStudent } from '../../services/practitionerPortal';
 const placementDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
 
 export const PlacementStudentCard = ({
+  needsReview,
   onReview,
   selected,
   student,
 }: {
+  needsReview: boolean;
   onReview: () => void;
   selected: boolean;
   student: PlacementStudent;
@@ -28,6 +31,7 @@ export const PlacementStudentCard = ({
       variant="outlined"
       sx={{
         bgcolor: selected ? brand.tint : brand.surface,
+        borderColor: needsReview ? brand.attentionBorder : brand.border,
         borderRadius: 2,
         p: 2,
       }}
@@ -77,14 +81,23 @@ export const PlacementStudentCard = ({
             No target set
           </Typography>
         )}
-        <Button
-          aria-pressed={selected}
-          onClick={onReview}
-          sx={{ alignSelf: 'start' }}
-          variant={selected ? 'contained' : 'outlined'}
-        >
-          Review hours
-        </Button>
+        <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+          <Button
+            aria-pressed={selected}
+            onClick={onReview}
+            variant={selected ? 'contained' : 'outlined'}
+          >
+            Review hours
+          </Button>
+          {needsReview && (
+            <Chip
+              color="warning"
+              icon={<PendingActionsOutlined />}
+              label="Hours awaiting review"
+              size="small"
+            />
+          )}
+        </Stack>
       </Stack>
     </Paper>
   );

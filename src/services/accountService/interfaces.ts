@@ -3,4 +3,4 @@ export type AccountChange = {
   fields?: Record<string, FormDataEntryValue>;
 };
 export type Role = 'admin' | 'practitioner' | 'student';
-export type Session = { initials?: string; role: null | Role };
+export type Session = { initials?: string; isAdmin?: boolean; role: null | Role };

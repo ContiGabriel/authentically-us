@@ -1,3 +1,4 @@
+import { PortalFrame } from '../components/layout/PortalFrame';
 import { recentRange } from '../components/placement/hours';
 import { PlacementReport } from '../components/placement/PlacementReport';
 import { PlacementReview, usePlacementOverview } from '../components/placement/PlacementReview';
@@ -10,14 +11,17 @@ import {
 } from '../components/practitioner/PractitionerNav';
 import { PractitionerSupervision } from '../components/practitioner/PractitionerSupervision';
 import { PractitionerWorkHours } from '../components/practitioner/PractitionerWorkHours';
+import { useOneTimeLink } from '../components/practitioner/useOneTimeLink';
 import { usePractitionerActivity } from '../components/practitioner/usePractitionerActivity';
 import { useSupervisionRecords } from '../components/practitioner/useSupervisionRecords';
+import { PractitionerInbox } from '../components/staff/PractitionerInbox';
+import { PractitionerManagement } from '../components/staff/PractitionerManagement';
 import { practitionerSessionKey } from '../queries/accountQueries';
+import { usePlacementTasks } from '../queries/placementTaskQueries';
+import { useInboxTaskCount } from '../queries/staffQueries';
 import { routePaths } from '../routes/routePaths';
 import { practitionerPortal } from '../services/practitionerPortal';
-import { accountCardSx, accountPageSx } from '../theme/accountStyles';
 import Alert from '@mui/material/Alert';
-import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -31,13 +35,13 @@ const message = (error: unknown) => (error instanceof Error ? error.message : 'P
 
 export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) => {
   const hours = view === 'placement';
-  const [invite, setInvite] = useState(
-    () => new URLSearchParams(window.location.hash.slice(1)).get('invite') ?? '',
-  );
+  const [inviteLink, closeInvite] = useOneTimeLink('invite');
+  const invite = inviteLink?.token ?? '';
   const [enrolled, setEnrolled] = useState(false);
   const [page, setPage] = useState(1);
   const [range, setRange] = useState(recentRange);
   const cache = useQueryClient();
+
   const session = useQuery({
     queryFn: practitionerPortal.session,
     queryKey: sessionKey,
@@ -48,6 +52,9 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
   const signedIn = Boolean(account) && !invite;
   const placements = usePlacementOverview(signedIn && account?.role === 'practitioner');
   const hasStudents = Boolean(placements.data?.students.length);
+  const canReviewTasks = signedIn && account?.role === 'practitioner';
+  const inbox = useInboxTaskCount(canReviewTasks);
+  const placementTasks = usePlacementTasks(canReviewTasks && hasStudents);
   const supervision = useSupervisionRecords(
     signedIn && account?.role === 'practitioner' ? account.id : undefined,
   );
@@ -67,9 +74,8 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
     mutationFn: practitionerPortal.changeSession,
     onSuccess: async (_, input) => {
       if ('action' in input && input.action === 'enroll') {
-        setInvite('');
+        closeInvite();
         setEnrolled(true);
-        window.history.replaceState(window.history.state, '', window.location.pathname);
       }
       await cache.invalidateQueries({ queryKey: sessionKey });
     },
@@ -113,74 +119,83 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
   const tabs: View[] =
     account.role === 'student'
       ? ['appointments', 'placement']
-      : ['appointments', 'work', 'supervision'];
+      : ['appointments', 'work', 'supervision', 'inbox'];
   if (account.role === 'practitioner' && hasStudents) tabs.push('review');
+  const canManagePractitioners = account.role === 'practitioner' && Boolean(account.isAdmin);
+  if (canManagePractitioners) tabs.push('management');
   return (
-    <Box component="section" sx={{ ...accountPageSx, maxWidth: '68rem', mx: 'auto' }}>
-      <Stack
-        spacing={3}
-        sx={{
-          ...accountCardSx,
-          '& h1': {
-            fontSize: 'clamp(1.85rem, 4.5vw, 3rem)',
-            letterSpacing: '-.045em',
-            lineHeight: 1.08,
-            m: 0,
+    <PortalFrame labelledBy="practitioner-title">
+      <div>
+        <h1 id="practitioner-title">{portalPages[view].title}</h1>
+        <Typography color="text.secondary">{account.name}</Typography>
+      </div>
+      <PractitionerNav
+        attention={{
+          inbox: {
+            count: inbox.isError ? 0 : (inbox.data?.pendingCount ?? 0),
+            description: 'unresolved messages',
+          },
+          review: {
+            count: placementTasks.isError ? 0 : (placementTasks.data?.studentCount ?? 0),
+            description: 'students with hours to review',
+          },
+          supervision: {
+            count: supervision.schedule.isError ? 0 : attentionCount,
+            description: 'sessions awaiting confirmation',
           },
         }}
-      >
-        <div>
-          <h1>{portalPages[view].title}</h1>
-          <Typography color="text.secondary">{account.name}</Typography>
-        </div>
-        <PractitionerNav attentionCount={attentionCount} tabs={tabs} view={view} />
-        {error && <Alert severity="error">{message(error)}</Alert>}
-        {loading && <p role="status">Loading…</p>}
-        {view === 'review' && account.role === 'practitioner' && placements.isPending && (
-          <p role="status">Loading students…</p>
-        )}
-        {view === 'review' && account.role === 'practitioner' && placements.error && (
-          <Alert severity="error">{placements.error.message}</Alert>
-        )}
-        {!tabs.includes(view) && (view !== 'review' || account.role !== 'practitioner') && (
-          <Alert severity="info">This page is unavailable for your account type.</Alert>
-        )}
-        {view === 'review' &&
-          account.role === 'practitioner' &&
-          placements.data &&
-          !hasStudents && <Navigate replace to={routePaths.practitioner} />}
-        {view === 'review' && account.role === 'practitioner' && hasStudents && <PlacementReview />}
-        {tabs.includes(view) && hours && (
-          <PlacementReport
-            changeRange={setRange}
-            download={practitionerPortal.pdf(range)}
-            range={range}
-            report={report.data}
-            targetMinutes={account.targetMinutes}
-          />
-        )}
-        {account.role === 'practitioner' && view === 'work' && (
-          <PractitionerWorkHours key={account.id} accountId={account.id} />
-        )}
-        {account.role === 'practitioner' && view === 'supervision' && (
-          <PractitionerSupervision key={account.id} records={supervision} />
-        )}
-        {view === 'appointments' && appointments.data && (
-          <>
-            <AppointmentSchedule firstPage={page === 1} rows={appointments.data.rows} />
-            {(page > 1 || appointments.data.hasNext) && (
-              <Stack direction="row" spacing={1}>
-                <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
-                  Previous
-                </Button>
-                <Button disabled={!appointments.data.hasNext} onClick={() => setPage(page + 1)}>
-                  Next
-                </Button>
-              </Stack>
-            )}
-          </>
-        )}
-      </Stack>
-    </Box>
+        tabs={tabs}
+        view={view}
+      />
+      {error && <Alert severity="error">{message(error)}</Alert>}
+      {loading && <p role="status">Loading…</p>}
+      {view === 'review' && account.role === 'practitioner' && placements.isPending && (
+        <p role="status">Loading students…</p>
+      )}
+      {view === 'review' && account.role === 'practitioner' && placements.error && (
+        <Alert severity="error">{placements.error.message}</Alert>
+      )}
+      {!tabs.includes(view) && (view !== 'review' || account.role !== 'practitioner') && (
+        <Alert severity="info">This page is unavailable for your account type.</Alert>
+      )}
+      {view === 'review' && account.role === 'practitioner' && placements.data && !hasStudents && (
+        <Navigate replace to={routePaths.practitioner} />
+      )}
+      {view === 'review' && account.role === 'practitioner' && hasStudents && (
+        <PlacementReview canRemoveApproval={Boolean(account.isAdmin)} />
+      )}
+      {view === 'inbox' && account.role === 'practitioner' && <PractitionerInbox />}
+      {view === 'management' && canManagePractitioners && <PractitionerManagement />}
+      {tabs.includes(view) && hours && (
+        <PlacementReport
+          changeRange={setRange}
+          download={practitionerPortal.pdf(range)}
+          range={range}
+          report={report.data}
+          targetMinutes={account.targetMinutes}
+        />
+      )}
+      {account.role === 'practitioner' && view === 'work' && (
+        <PractitionerWorkHours key={account.id} accountId={account.id} />
+      )}
+      {account.role === 'practitioner' && view === 'supervision' && (
+        <PractitionerSupervision key={account.id} records={supervision} />
+      )}
+      {view === 'appointments' && appointments.data && (
+        <>
+          <AppointmentSchedule firstPage={page === 1} rows={appointments.data.rows} />
+          {(page > 1 || appointments.data.hasNext) && (
+            <Stack direction="row" spacing={1}>
+              <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
+                Previous
+              </Button>
+              <Button disabled={!appointments.data.hasNext} onClick={() => setPage(page + 1)}>
+                Next
+              </Button>
+            </Stack>
+          )}
+        </>
+      )}
+    </PortalFrame>
   );
 };

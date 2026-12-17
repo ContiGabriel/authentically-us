@@ -1,0 +1,32 @@
+import { practitionerSessionKey } from '../../queries/accountQueries';
+import { usePlacementTasks } from '../../queries/placementTaskQueries';
+import { useInboxTaskCount } from '../../queries/staffQueries';
+import { practitionerPortal } from '../../services/practitionerPortal';
+import { useSupervisionRecords } from '../practitioner/useSupervisionRecords';
+import { useQuery } from '@tanstack/react-query';
+import type { Role } from '../../services/accountService/interfaces';
+
+export const useAccountAttention = (role?: Role | null) => {
+  const enabled = role === 'admin' || role === 'practitioner';
+  const practitioner = useQuery({
+    enabled: role === 'practitioner',
+    queryFn: practitionerPortal.session,
+    queryKey: practitionerSessionKey,
+    retry: false,
+  });
+  const account = practitioner.data?.account;
+  const inbox = useInboxTaskCount(enabled);
+  const placement = usePlacementTasks(enabled);
+  const supervision = useSupervisionRecords(
+    role === 'practitioner' && account?.role === 'practitioner' ? account.id : undefined,
+  );
+  if (!enabled) return 0;
+  const supervisionCount = supervision.schedule.isError
+    ? 0
+    : (supervision.schedule.data?.rows.filter(supervision.needsAttention).length ?? 0);
+  return (
+    (inbox.isError ? 0 : (inbox.data?.pendingCount ?? 0)) +
+    (placement.isError ? 0 : (placement.data?.studentCount ?? 0)) +
+    supervisionCount
+  );
+};

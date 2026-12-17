@@ -4,6 +4,9 @@ import { translateError } from '../i18n/translateError';
 import { useChangeSessionMutation, useSessionQuery } from '../queries/accountQueries';
 import { routePaths } from '../routes/routePaths';
 import { accountAlertSx, accountCardSx, accountPageSx } from '../theme/accountStyles';
+import { AuthenticatorReset } from './practitioner/AuthenticatorReset';
+import { PasswordReset } from './practitioner/PasswordReset';
+import { useOneTimeLink } from './practitioner/useOneTimeLink';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
@@ -13,6 +16,16 @@ import { type SubmitEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export const SignIn = () => {
+  const [link, close] = useOneTimeLink('recovery');
+  if (!link) return <SignInForm />;
+  return link.key === 'reset-authenticator' ? (
+    <AuthenticatorReset token={link.token} onClose={close} />
+  ) : (
+    <PasswordReset token={link.token} onClose={close} />
+  );
+};
+
+const SignInForm = () => {
   const { t } = useTranslation();
   const session = useSessionQuery();
   const changeSession = useChangeSessionMutation();
@@ -91,6 +104,14 @@ export const SignIn = () => {
             <Button disabled={busy} type="submit" variant="contained">
               {t(busy ? 'account.pleaseWait' : 'account.signIn')}
             </Button>
+            <Box component="details">
+              <summary>{t('account.forgotPassword')}</summary>
+              <p>{t('account.passwordRecoveryHelp')}</p>
+              <p>
+                Lost access to your authenticator? Ask a practice admin for an authenticator reset
+                link.
+              </p>
+            </Box>
           </Stack>
         )}
       </Box>

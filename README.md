@@ -45,10 +45,10 @@ Run `pnpm dev` for local development or `pnpm build` followed by `pnpm start` fo
 
 ### Admin portal
 
-Open `/sign-in` to access the staff or practitioner portal. Set `STAFF_PORTAL_EMAIL`, a unique `STAFF_PORTAL_PASSWORD` of at least 16 characters, and `STAFF_PORTAL_TOTP_KEY` in the server environment. Set `STAFF_PORTAL_NAME` to display the administrator’s first-name and surname initials in the account menu. Without it, the menu derives initials from the email address.
+Open `/sign-in` to access the staff or practitioner portal. Set `STAFF_PORTAL_EMAIL`, a unique `STAFF_PORTAL_PASSWORD` of at least 13 characters, and `STAFF_PORTAL_TOTP_KEY` in the server environment. Set `STAFF_PORTAL_NAME` to display the administrator’s first-name and surname initials in the account menu. Without it, the menu derives initials from the email address.
 Generate an authenticator key with `pnpm auth:key`. Add the Base32 key to your authenticator app and configure the matching hex key on the server. Restart the app after changing the settings. Run `pnpm db:setup` to create the authentication tables if needed. MySQL stores sign-in rate limits.
 
-The admin portal manages the contact inbox and practitioner access.
+The admin portal manages the contact inbox, practitioner accounts and placement approvals. Run `pnpm db:setup` when deploying practitioner admin access to add the permissions table. In **Practitioners**, an admin can grant or remove full staff access for a regular practitioner with an active account. Practitioner admins keep their own sign-in and practitioner pages, and can open **Staff portal** from their account menu.
 
 ### Practitioner portal
 
@@ -56,19 +56,23 @@ Run `pnpm db:setup` to add the practitioner portal tables. Generate a stable, se
 
 In `/admin`, open **Practitioners**, choose an active Cliniko practitioner and enter their verified work email. Share the invitation privately with that address. The invitation expires in one hour. The recipient sets a password and enrolls an authenticator, then signs in at `/practitioner` to see their assigned upcoming individual appointments.
 
-Set a placement start date and optional target for student practitioners. In the admin tab, confirm attendance and eligibility before approving completed client-contact appointments. Cancelled, archived and no-show appointments are ineligible. Students can see approved time and download a PDF filtered by the dates they select. Reports omit patient names and clinical notes.
+To reset a practitioner or student password, open **Staff portal → Practitioners → Reset password**. Share the single-use link privately with the account’s verified work email. It expires after 30 minutes. The recipient needs their existing authenticator code. Completing the reset signs the account out on all devices.
+
+If a practitioner or student loses access to their authenticator, another admin can use **Practitioners → Reset authenticator** and share the single-use link privately. The recipient enters their current password and verifies a code from the new authenticator. Completing setup replaces the old key and ends all existing sessions. Either kind of reset link replaces any earlier reset link for that account.
+
+To reset the original environment-configured admin password, update `STAFF_PORTAL_PASSWORD` in the deployment environment and restart the app. The existing authenticator entry still applies. Practitioner admins use the practitioner reset flow.
+
+To rotate the original admin’s authenticator, run `pnpm auth:key`, set `STAFF_PORTAL_TOTP_KEY` to the new hex key in the deployment environment, and restart the app. Enrol the matching setup key in the authenticator app.
+
+Set a placement start date and optional target for student practitioners. Admins and regular practitioners can review placement hours. Confirm attendance and eligibility before approving completed client-contact appointments. Cancelled, archived and no-show appointments are ineligible. Students can see approved time and download a PDF filtered by the dates they select. Reports omit patient names and clinical notes. The portal task summary highlights students with unapproved sessions in the recent 30-day review range. Older sessions remain available through the date filters.
 
 ### Public booking
 
 Configure the initial consultation type with `CLINIKO_INITIAL_TYPE_ID`. To use the custom booking form, also set `CLINIKO_CUSTOM_BUSINESS_IDS`, `CLINIKO_CUSTOM_PRACTITIONER_IDS`, `PATIENT_PORTAL_ORIGIN`, and `CLINIKO_CUSTOM_BOOKING=true`. The Cliniko booking URL remains available as a fallback.
 
 
-## Logo concepts
-
-Open `/logo-concepts` on the local preview for the five concepts, their rationale and downloadable SVGs. A standalone comparison sheet is in `public/logos/concepts.svg`.
-
 ## Contact form
 
-The `/contact` form saves enquiries in MySQL. Open **Contact inbox** in the admin dashboard to find pending enquiries, reply by email and mark them as handled. The inbox shows up to 50 pending messages at a time, oldest first. Handled enquiries stay in the database. The form does not send email notifications.
+The `/contact` form saves enquiries in MySQL. Admins and regular practitioners can open **Contact inbox** to find pending enquiries, reply by email and mark them as handled. The inbox shows up to 50 pending messages at a time, oldest first. Handled enquiries stay in the database. The form does not send email notifications.
 
 The form uses `PATIENT_PORTAL_ORIGIN` for its same-origin check when configured. Set `CONTACT_FORM_ORIGIN` if the contact page uses a different origin.

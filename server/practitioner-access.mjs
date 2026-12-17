@@ -15,7 +15,13 @@ import {
 import { supervision } from './practitioner-supervision.mjs';
 import { appointments, fromCliniko, recordId } from './practitioner/cliniko-records.mjs';
 import { listPractitionerOptions, mutatePractitioner } from './practitioner/management.mjs';
-import { bounds, day, eligible, isInRange } from './practitioner/placement-appointments.mjs';
+import {
+  bounds,
+  day,
+  eligible,
+  isInRange,
+  placementTasks,
+} from './practitioner/placement-appointments.mjs';
 import { renderReport } from './practitioner/placement-report.mjs';
 import { readInput } from './practitioner/read-input.mjs';
 import { practitionerSessionRoute } from './practitioner/session-route.mjs';
@@ -59,24 +65,53 @@ export const practitionerAccess = async (req, res, next) => {
     const management = path === '/api/admin/practitioners';
     const sharedReview = path === '/api/placement-review';
     const reviewing = sharedReview || management;
-    const admin = reviewing && isAdminSession(accountToken(req));
     if (reviewing) {
-      if (!admin) {
-        if (management) return reply(401, { error: 'Admin sign-in required.' });
-        const reviewer = await practitionerSession(token, local);
-        if (!reviewer) return reply(401, { error: 'Sign in to continue.' });
-        if (reviewer.role !== 'practitioner')
-          return reply(403, {
-            error: 'Only regular practitioners and admins can approve placement hours.',
-          });
+      const rootAdmin = isAdminSession(accountToken(req));
+      const reviewer = rootAdmin ? null : await practitionerSession(token, local);
+      const admin = rootAdmin || Boolean(reviewer?.isAdmin);
+      if (!admin && !reviewer) return reply(401, { error: 'Sign in to continue.' });
+      if (!admin && (management || reviewer?.role !== 'practitioner'))
+        return reply(403, {
+          error: management
+            ? 'Admin sign-in required.'
+            : 'Only regular practitioners and admins can approve placement hours.',
+        });
+      if (post) {
+        const authoriseAdmin = async connection =>
+          rootAdmin
+            ? isAdminSession(accountToken(req))
+            : Boolean((await practitionerSession(token, local, connection))?.isAdmin);
+        return await mutatePractitioner({
+          actorId: reviewer?.id,
+          admin,
+          authoriseAdmin,
+          management,
+          origin,
+          reply,
+          req,
+        });
       }
-      if (post) return await mutatePractitioner({ admin, management, origin, reply, req });
       if (management && url.searchParams.get('view') === 'cliniko')
         return await listPractitionerOptions(reply);
       if (url.searchParams.get('view') === 'placement-overview')
         return reply(200, { students: await placementOverview() });
+      if (sharedReview && url.searchParams.get('view') === 'placement-tasks') {
+        const from = url.searchParams.get('from');
+        const to = url.searchParams.get('to');
+        if (
+          !validDate(from) ||
+          !validDate(to) ||
+          from > to ||
+          Date.parse(to) - Date.parse(from) > 31 * day
+        )
+          return reply(400, { error: 'Choose a date range of up to 31 days.' });
+        return reply(200, await placementTasks(from, to));
+      }
       if (management && url.searchParams.get('view') !== 'hours')
-        return reply(200, { accounts: await practitionerAccounts() });
+        return reply(200, {
+          accounts: await practitionerAccounts(),
+          ownAccountId: reviewer?.id ?? null,
+        });
     }
 
     if (post && path !== '/api/practitioner/supervision')

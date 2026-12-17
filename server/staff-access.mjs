@@ -1,7 +1,13 @@
 import { accountToken } from './account-cookie.mjs';
-import { adminConfigured, isAdminSession } from './admin-session.mjs';
+import { isAdminSession } from './admin-session.mjs';
+import { isDirectLocalRequest } from './auth-guards.mjs';
 import { publicBookingUrl } from './cliniko.mjs';
-import { markContactHandled, pendingContactMessages } from './patient-accounts.mjs';
+import {
+  markContactHandled,
+  pendingContactCount,
+  pendingContactMessages,
+} from './patient-accounts.mjs';
+import { practitionerSession } from './practitioner-store.mjs';
 
 export const staffAccess = async (req, res, next) => {
   if (req.url?.split('?')[0] !== '/api/staff') return next();
@@ -10,22 +16,34 @@ export const staffAccess = async (req, res, next) => {
   const reply = (status, data) => res.writeHead(status).end(JSON.stringify(data));
   const origin = process.env.PATIENT_PORTAL_ORIGIN;
   if (
-    !adminConfigured() ||
-    (!origin?.startsWith('https://') &&
-      !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin || ''))
+    !origin?.startsWith('https://') &&
+    !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin || '')
   ) {
     return reply(503, { error: 'Staff access has not been configured.' });
   }
-  const signedIn = isAdminSession(accountToken(req));
-  if (!signedIn) return reply(401, { error: 'Staff sign-in required.' });
   try {
+    if (!isAdminSession(accountToken(req))) {
+      const practitioner = await practitionerSession(
+        accountToken(req, true),
+        isDirectLocalRequest(req),
+      );
+      if (!practitioner) return reply(401, { error: 'Staff sign-in required.' });
+      if (practitioner.role !== 'practitioner')
+        return reply(403, { error: 'Staff access is required.' });
+    }
     if (req.method === 'GET') {
-      if (new URL(req.url, origin).searchParams.has('view'))
-        return reply(404, { error: 'Staff view not found.' });
+      const view = new URL(req.url, origin).searchParams.get('view');
+      if (view === 'attention') return reply(200, { pendingCount: await pendingContactCount() });
+      if (view !== null) return reply(404, { error: 'Staff view not found.' });
       const booking = publicBookingUrl();
+      const [messages, pendingCount] = await Promise.all([
+        pendingContactMessages(),
+        pendingContactCount(),
+      ]);
       return reply(200, {
         cliniko: booking ? new URL(booking).origin : '',
-        messages: await pendingContactMessages(),
+        messages,
+        pendingCount,
       });
     }
     if (req.method !== 'POST') return reply(405, { error: 'Method not allowed.' });

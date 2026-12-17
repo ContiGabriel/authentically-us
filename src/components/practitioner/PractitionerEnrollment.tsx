@@ -34,7 +34,7 @@ export const PractitionerEnrollment = ({
         </Alert>
       )}
       {!invite && enrolled && (
-        <Button component={Link} to={routePaths.signIn} variant="contained">
+        <Button component={Link} replace to={routePaths.signIn} variant="contained">
           Sign in
         </Button>
       )}
@@ -87,7 +87,7 @@ export const PractitionerEnrollment = ({
             label={invite ? 'New password' : 'Password'}
             name="password"
             required
-            slotProps={{ htmlInput: { maxLength: 128, minLength: 16 } }}
+            slotProps={{ htmlInput: { maxLength: 128, minLength: 13 } }}
             type="password"
           />
           <TextField

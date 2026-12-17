@@ -1,4 +1,5 @@
 node_modules/
 dist/
+/debug.log
 *.local
 .patient-portal.sqlite.local-*

@@ -7,6 +7,16 @@ export const useStaffDashboardQuery = () =>
   useQuery({
     queryFn: ({ signal }) => staffService.getDashboard(signal),
     queryKey: dashboardKey,
+    refetchInterval: 60_000,
+    retry: false,
+  });
+
+export const useInboxTaskCount = (enabled: boolean) =>
+  useQuery({
+    enabled,
+    queryFn: ({ signal }) => staffService.getAttention(signal),
+    queryKey: [...dashboardKey, 'attention'],
+    refetchInterval: 60_000,
     retry: false,
   });
 

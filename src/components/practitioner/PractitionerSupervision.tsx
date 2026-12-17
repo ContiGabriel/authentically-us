@@ -2,6 +2,9 @@ import { practitionerPortal, type SupervisionAppointment } from '../../services/
 import { brand } from '../../theme/tokens';
 import { SupervisionEntry } from './SupervisionEntry';
 import { SupervisionScheduleDialog } from './SupervisionScheduleDialog';
+import { SupervisionYears } from './SupervisionYears';
+import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
+import EventAvailableOutlined from '@mui/icons-material/EventAvailableOutlined';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -83,21 +86,42 @@ export const PractitionerSupervision = ({
         <Typography component="h2" variant="h6">
           Supervision record
         </Typography>
-        <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
-          <Button href={practitionerPortal.supervisionCsv} variant="outlined">
-            Download audit CSV
-          </Button>
+        <Box
+          sx={{
+            '& .MuiButton-root': {
+              lineHeight: 1.2,
+              minHeight: 44,
+              px: { sm: 2, xs: 1.25 },
+              textTransform: 'none',
+            },
+            display: 'grid',
+            gap: 1,
+            gridTemplateColumns: {
+              sm: 'auto auto',
+              xs: 'repeat(auto-fit, minmax(min(100%, 7.75rem), 1fr))',
+            },
+          }}
+        >
           <Button
             disabled={update.isPending}
             onClick={() => {
               update.reset();
               setScheduling(true);
             }}
+            startIcon={<EventAvailableOutlined />}
             variant="contained"
           >
             Schedule supervision
           </Button>
-        </Stack>
+          <Button
+            aria-label="Download supervision audit CSV"
+            href={practitionerPortal.supervisionCsv}
+            startIcon={<DownloadOutlined />}
+            variant="outlined"
+          >
+            Audit CSV
+          </Button>
+        </Box>
       </Stack>
       <Typography color="text.secondary">
         Confirm attendance after each appointment. Confirmed entries are locked and date changes are
@@ -160,17 +184,13 @@ export const PractitionerSupervision = ({
           </Typography>
         )}
         {visibleRows.length > 0 && (
-          <Stack component="ul" spacing={1.5} sx={{ listStyle: 'none', m: 0, p: 0 }}>
-            {visibleRows.map(row => (
-              <SupervisionEntry
-                key={row.id + row.starts}
-                busy={update.isPending}
-                needsAttention={needsAttention(row)}
-                row={row}
-                save={update.mutate}
-              />
-            ))}
-          </Stack>
+          <SupervisionYears
+            busy={update.isPending}
+            key={recordTab}
+            needsAttention={needsAttention}
+            rows={visibleRows}
+            save={update.mutate}
+          />
         )}
       </Box>
     </Stack>

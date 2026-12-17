@@ -1,6 +1,11 @@
 import { routePaths } from '../../routes/routePaths';
 import routes from '../../routes/site-routes.json';
-import { photoPageFlow, publicPageFlow, publicPagePhotos } from '../../theme/pageFlowStyles';
+import {
+  photoPageFlow,
+  portalPageFlow,
+  publicPageFlow,
+  publicPagePhotos,
+} from '../../theme/pageFlowStyles';
 import { brand } from '../../theme/tokens';
 import { SiteFooter } from './SiteFooter';
 import { SiteHeader } from './SiteHeader';
@@ -59,7 +64,7 @@ export const SiteLayout = () => {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
       <SkipLink href="#main-content">{t('siteLayout.skipToContent')}</SkipLink>
-      <SiteHeader path={path} />
+      <SiteHeader hash={location.hash} path={path} />
       <Box
         component="main"
         id="main-content"
@@ -69,6 +74,7 @@ export const SiteLayout = () => {
             ...(path === routePaths.signIn && { display: 'grid', placeItems: 'center' }),
           },
           usePageFlow && publicPageFlow,
+          portal && portalPageFlow,
           photo ? photoPageFlow(photo, path) : false,
         ]}
         tabIndex={-1}
