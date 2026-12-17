@@ -78,3 +78,5 @@ export const brand = {
   whiteHoverOverlay: '#ffffff18',
   wordmarkAccent: '#c41c77',
 } as const;
+
+export const mobilePhotoHeaderHeight = 'clamp(18rem, 60vw, 26rem)';
