@@ -69,7 +69,7 @@ export const SiteLayout = () => {
             ...(path === routePaths.signIn && { display: 'grid', placeItems: 'center' }),
           },
           usePageFlow && publicPageFlow,
-          photo ? photoPageFlow(photo, path === routePaths.contact) : false,
+          photo ? photoPageFlow(photo, path) : false,
         ]}
         tabIndex={-1}
       >

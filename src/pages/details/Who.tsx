@@ -10,18 +10,21 @@ import { useTranslation } from 'react-i18next';
 const founders = [
   {
     credentials: 'MBACP (Acc)',
-    image: 'carolyn.jpg',
+    flipWatercolour: true,
+    image: 'carolyn-portrait-6866.jpg',
     name: 'Carolyn Ley',
     paragraphs: [
       'detailPages.carolynIsARegisteredCounsellorAnd',
       'detailPages.sheWorksCollaborativelyAndDrawsOn',
     ],
+    watercolour: 'carolyn-watercolour.jpg',
   },
   {
     credentials: 'MNCPS (Acc)',
-    image: 'sarah.jpg',
+    image: 'sarah-portrait.jpg',
     name: 'Sarah Conti',
     paragraphs: ['detailPages.sarahIsACoFounderAnd', 'detailPages.sheHasWorkedInTheFields'],
+    watercolour: 'sarah-watercolour.jpg',
   },
 ];
 
@@ -39,26 +42,41 @@ export const Who = () => {
       <DetailBlock component="section" id="founders">
         <h2>{t('detailPages.meetTheFounders')}</h2>
         <SupportGrid>
-          {founders.map(({ credentials, image, name, paragraphs }) => (
-            <FounderCard component="article" key={name}>
-              <img
-                alt={name}
-                height="150"
-                loading="lazy"
-                src={`/images/team/${image}`}
-                width="160"
-              />
-              <h3>{name}</h3>
-              <p>
-                <strong>
-                  {t('detailPages.founderAndDirector') + ' '} {credentials}
-                </strong>
-              </p>
-              {paragraphs.map(paragraph => (
-                <p key={paragraph}>{t(paragraph)}</p>
-              ))}
-            </FounderCard>
-          ))}
+          {founders.map(
+            ({ credentials, flipWatercolour, image, name, paragraphs, watercolour }) => (
+              <FounderCard
+                component="article"
+                key={name}
+                sx={{
+                  '&::before': {
+                    backgroundImage: `url('/images/team/${watercolour}')`,
+                    ...(flipWatercolour && {
+                    backgroundPosition: 'left top',
+                    maskImage: 'radial-gradient(ellipse at 28% 25%, black 18%, transparent 70%)',
+                    transform: 'scaleX(-1)',
+                    }),
+                  },
+                }}
+              >
+                <img
+                  alt={name}
+                  height="200"
+                  loading="lazy"
+                  src={`/images/team/${image}`}
+                  width="160"
+                />
+                <h3>{name}</h3>
+                <p>
+                  <strong>
+                    {t('detailPages.founderAndDirector') + ' '} {credentials}
+                  </strong>
+                </p>
+                {paragraphs.map(paragraph => (
+                  <p key={paragraph}>{t(paragraph)}</p>
+                ))}
+              </FounderCard>
+            ),
+          )}
         </SupportGrid>
       </DetailBlock>
     </>

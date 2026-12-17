@@ -60,6 +60,24 @@ export const SupportGrid = styled('div')({
 });
 
 export const FounderCard = styled(DetailCard)({
+  isolation: 'isolate',
+  overflow: 'hidden',
+  position: 'relative',
+  '&::before': {
+    backgroundPosition: 'right top',
+    backgroundRepeat: 'no-repeat',
+    backgroundSize: 'contain',
+    content: '""',
+    height: 'min(25rem, 95%)',
+    insetInlineEnd: 0,
+    maskImage: 'radial-gradient(ellipse at 72% 25%, black 18%, transparent 70%)',
+    opacity: 0.24,
+    pointerEvents: 'none',
+    position: 'absolute',
+    top: 0,
+    width: 'min(80%, 23rem)',
+    zIndex: -1,
+  },
   '& img': {
     width: 'min(100%, 10rem)',
     height: 'auto',

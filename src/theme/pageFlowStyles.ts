@@ -46,29 +46,30 @@ export const publicPageFlow: CSSObject = {
 };
 
 export const publicPagePhotos: Readonly<Partial<Record<string, string>>> = {
-  [routePaths.contact]: 'contact',
-  [routePaths.practicalSupport]: 'practical-support',
+  [routePaths.contact]: 'contact-coach-house',
+  [routePaths.practicalSupport]: 'practical-support-tools',
   [routePaths.resources]: 'resources',
-  [routePaths.therapy]: 'therapy',
-  [routePaths.whatWeDo]: 'what-we-do',
-  [routePaths.whoWeAre]: 'who-we-are',
+  [routePaths.therapy]: 'therapy-room',
+  [routePaths.whatWeDo]: 'what-we-do-practice-room',
+  [routePaths.whoWeAre]: 'who-we-are-gateway-sunny',
   [routePaths.workplaceWellbeing]: 'workplace-wellbeing',
 };
 
-export const photoPageFlow = (photo: string, contact: boolean): CSSObject => ({
+export const photoPageFlow = (photo: string, path: string): CSSObject => ({
   '&::before': {
-    backgroundImage: `linear-gradient(90deg, ${brand.welcomeLeftWave} 37%, transparent 78%),
+    backgroundImage: `linear-gradient(90deg, ${brand.welcomeLeftWave} 37%, transparent ${path === routePaths.whoWeAre ? '64%' : '78%'}),
       url('/images/page-headers/${photo}-1040.jpg')`,
     backgroundPosition: 'center, right 58%',
     backgroundRepeat: 'no-repeat',
     backgroundSize: 'cover, 62% auto',
-    height: contact ? 'clamp(22rem, 34vw, 34rem)' : 'clamp(18rem, 26vw, 26rem)',
+    height: path === routePaths.contact ? 'clamp(22rem, 34vw, 34rem)' : 'clamp(18rem, 26vw, 26rem)',
     '@media (max-width: 899px)': {
       backgroundImage: `linear-gradient(180deg, ${brand.tint} 47%, transparent 87%),
         url('/images/page-headers/${photo}-800.jpg')`,
       backgroundPosition: 'center, center bottom',
       backgroundSize: 'cover, 100% auto',
-      height: contact ? 'clamp(24rem, 65vw, 30rem)' : 'clamp(14rem, 48vw, 20rem)',
+      height:
+        path === routePaths.contact ? 'clamp(24rem, 65vw, 30rem)' : 'clamp(14rem, 48vw, 20rem)',
     },
   },
 });
