@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Production readiness audit | Authentically Us</title>
+  <style>
+    :root { color-scheme: light; --ink: #20313a; --teal: #07566b; --muted: #4c636d;
+      --surface: #fcfefe; --paper: #f0f7f7; --border: #cbdde1; --pink: #a31662;
+      --rose: #f9eaf2; --amber: #fff4df; --brown: #754405; --green: #236140; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+    main { width: min(72rem, calc(100% - 2rem)); margin: 2rem auto 4rem; }
+    header, section { background: var(--surface); border: 1px solid var(--border); border-radius: 1.15rem; padding: clamp(1rem, 4vw, 2.5rem); }
+    header { background: linear-gradient(130deg, var(--surface), #def0f2); }
+    section { margin-block: 1.25rem; }
+    h1, h2, h3 { line-height: 1.15; color: var(--teal); }
+    h1 { margin: .5rem 0; font-size: clamp(2rem, 5.5vw, 4rem); letter-spacing: -.05em; }
+    h2 { margin: 0 0 1rem; font-size: clamp(1.35rem, 3vw, 2rem); }
+    h3 { margin: .4rem 0; font-size: 1.15rem; }
+    p { margin: .5rem 0 1rem; }
+    a { color: var(--pink); text-underline-offset: .2em; }
+    a:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; }
+    nav, .tiles { display: flex; flex-wrap: wrap; gap: .65rem 1.2rem; }
+    nav { padding-top: 1rem; border-top: 1px solid var(--border); }
+    .meta, .evidence { color: var(--muted); font-size: .9rem; }
+    .status { display: inline-block; padding: .15rem .6rem; border-radius: 1rem; background: var(--amber); color: var(--brown); font-size: .85rem; font-weight: 750; }
+    .pass { color: var(--green); font-weight: 750; }
+    .tiles { margin: 1.25rem 0; }
+    .tile { flex: 1 1 12rem; padding: .8rem 1rem; border: 1px solid var(--border); border-radius: .7rem; background: var(--surface); }
+    .tile strong { display: block; color: var(--teal); font-size: 1.65rem; }
+    article { padding: 1.15rem 0; border-top: 1px solid var(--border); scroll-margin-top: 1rem; }
+    article p:last-child, section > :last-child { margin-bottom: 0; }
+    .priority { background: var(--rose); color: var(--pink); }
+    li + li { margin-top: .5rem; }
+    code { border-radius: .25rem; background: var(--paper); padding: .05em .23em; overflow-wrap: anywhere; }
+    .table-wrap { overflow: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: .94rem; }
+    caption { text-align: left; color: var(--muted); margin-bottom: .6rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: .55rem .7rem; vertical-align: top; }
+    thead { background: var(--paper); }
+    @media print {
+      body, header, section { background: white; }
+      main { width: 100%; margin: 0; }
+      nav { display: none; }
+      article, tr { break-inside: avoid; }
+      h2, h3 { break-after: avoid; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="meta">Authentically Us CIC · 17 December 2026 · Repository revision <code>4b072d5</code></p>
+    <h1>Production readiness audit</h1>
+    <span class="status priority">Hold the live portal launch</span>
+    <p>The app builds successfully and the tested role boundaries held. Before going live with real clinic data, close the privileged-account and audit-trail gaps, agree access and retention rules, and verify the actual deployment controls. A public brochure release can be assessed separately if the portal and application-managed forms are isolated.</p>
+    <div class="tiles">
+      <div class="tile"><strong>33</strong>Local HTTP checks passed</div>
+      <div class="tile"><strong>0</strong>Advisories returned by the npm audit</div>
+      <div class="tile"><strong>5</strong>Release gates to close</div>
+    </div>
+    <nav aria-label="Report contents">
+      <a href="#gates">Release gates</a>
+      <a href="#hardening">Further findings</a>
+      <a href="#evidence">Checks and coverage</a>
+      <a href="#launch">Launch checklist</a>
+      <a href="#references">References</a>
+    </nav>
+  </header>
+
+  <section id="gates">
+    <h2>Release gates</h2>
+    <article id="privilege">
+      <span class="status priority">High · application</span>
+      <h3>1. Protect changes to privileged accounts and historical records</h3>
+      <p>Account promotion, suspension, deletion, invitations and reset link issuance rely on an existing admin session. They lack a recent-authentication check. Delegated admins can manage other delegated admins. Deleting an account preserves supervision and placement records keyed by its Cliniko ID, and a subsequent invitation can bind that ID to a new email. The intended re-enrolment path therefore needs a separate handover check to protect the historical record.</p>
+      <p><strong>Close when</strong> sensitive changes require fresh verification, privileged recovery and re-issue of previously used practitioner IDs require explicit identity verification, and management writes recheck actor authority in the same transaction where practical. Keep named admins and document who can grant admin access and how the original admin account is recovered.</p>
+      <p class="evidence">Code evidence · <code>server/practitioner-access.mjs</code>, <code>server/practitioner/management.mjs</code>, <code>server/practitioner-store.mjs</code>. The synthetic tests verified self-management restrictions, delegated access and session revocation on suspension. <a href="https://github.com/OWASP/ASVS/blob/master/5.0/en/0x16-V7-Session-Management.md">OWASP ASVS session management</a></p>
+    </article>
+    <article id="audit-trail">
+      <span class="status priority">High · application and operations</span>
+      <h3>2. Make sensitive actions attributable</h3>
+      <p>Supervision records retain attendance and date changes. Placement approvals and inbox handling record timestamps without the acting staff identity, and removing a placement approval deletes the row. The repository has no central audit trail for admin grants, account lifecycle actions, reset links, access to sensitive records or exports. Server handlers also commonly return generic errors without operational telemetry.</p>
+      <p><strong>Close when</strong> there is a protected, append-only record of security and accountability events, with named actor, target identifier, action, result and time. Include placement reversals and contact handling. Verify alerts for sustained sign-in failures and repeated application errors. Exclude message bodies, patient names, tokens, credentials and setup keys from logs.</p>
+      <p class="evidence">Code evidence · <code>server/database-schema.mjs</code>, <code>server/patient-accounts.mjs</code>, <code>server/practitioner-store.mjs</code>, <code>server/staff-access.mjs</code>. <a href="https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html">OWASP logging guidance</a></p>
+    </article>
+    <article id="privacy">
+      <span class="status priority">High · practice decision</span>
+      <h3>3. Confirm who needs access and how long records are kept</h3>
+      <p>All regular practitioners and admins can read the shared contact inbox. All regular practitioners can review eligible students’ placement records. Cliniko appointment responses show patient names to the assigned practitioner. Contact messages can still contain sensitive health information despite the form guidance, and handled messages remain in MySQL. Supervision exports include supervisor contact details and are downloaded to staff devices.</p>
+      <p><strong>Close when</strong> the practice confirms who needs inbox and placement access, narrows access wherever needed, and agrees deletion schedules for contact messages, booking references, supervision records, exports and backups. Review the public privacy notice, Cliniko and hosting processor arrangements, and the basis for handling any special category data. Assess whether the intended processing requires a DPIA.</p>
+      <p class="evidence">Code evidence · <code>server/staff-access.mjs</code>, <code>server/practitioner-access.mjs</code>, <code>server/practitioner-supervision.mjs</code>, <code>server/database-schema.mjs</code>. <a href="https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/lawful-basis/special-category-data/what-are-the-rules-on-special-category-data/">ICO special category data guidance</a></p>
+    </article>
+    <article id="edge">
+      <span class="status priority">High · deployment verification</span>
+      <h3>4. Validate the HTTPS edge, origin and proxy limits</h3>
+      <p>The loopback production build returned <code>X-Content-Type-Options: nosniff</code>. The application server itself supplies no CSP, HSTS, frame restriction, Referrer-Policy or Permissions-Policy. Hosting-edge controls may add these. A proxy can also make all visitors share one source address. Login has a trusted-proxy setting, whereas contact and custom booking use the direct socket address.</p>
+      <p><strong>Close when</strong> the final HTTPS domain redirects HTTP and enforces the expected cookie flags, <code>no-store</code> on private API responses, HSTS and an explicit frame policy. Roll out CSP in report-only mode first and check the actual Maps, Cliniko and QR-code flows before enforcing it. Set the exact HTTPS origin and verify that the public edge overwrites the trusted client-IP header. Keep the Node listener and MySQL off public interfaces.</p>
+      <p class="evidence">Code evidence · <code>server/index.mjs</code>, <code>server/account-cookie.mjs</code>, <code>server/auth-guards.mjs</code>, <code>server/contact-form.mjs</code>. <a href="https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html">OWASP HTTP security headers</a></p>
+    </article>
+    <article id="operations">
+      <span class="status priority">High · hosting and recovery</span>
+      <h3>5. Prove backup, restore and release safety</h3>
+      <p>The repository defines MySQL table setup and SQLite import. It has no checked-in backup/restore workflow, end-to-end test suite, CI release gate or readiness endpoint. The legacy admin session store lives in one Node process. Restarts terminate those sessions, and multiple replicas would need a shared store or another deliberate session strategy.</p>
+      <p><strong>Close when</strong> a staging restore has recovered an encrypted backup and the matching practitioner encryption key. Confirm recovery targets, managed retention, restricted database grants and secret rotation. Run schema setup using a deployment credential and run the app with only its runtime privileges. Pin supported Node and pnpm versions. Establish automated role, reset, build and advisory checks and a documented rollback.</p>
+      <p class="evidence">Code evidence · <code>server/admin-session.mjs</code>, <code>server/database.mjs</code>, <code>scripts/setup-database.mjs</code>, <code>package.json</code>. <a href="https://www.legislation.gov.uk/eur/2016/679/body/2026-02-05/data.xht">UK GDPR security of processing, Article 32</a></p>
+    </article>
+  </section>
+
+  <section id="hardening">
+    <h2>Further findings</h2>
+    <div class="table-wrap">
+      <table>
+        <caption>Priorities after the release gates, with custom booking treated separately</caption>
+        <thead><tr><th scope="col">Area</th><th scope="col">Evidence and next action</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Public booking · conditional high</th><td>Custom booking is opt-in. Availability reads can call Cliniko before application throttling, and booking concurrency and limits are process-local. The patient create and appointment create calls are separate, so a partial failure can leave a patient record and an unresolved request. Use hosted Cliniko booking for launch unless staging confirms abuse controls, race handling, timeout recovery and reconciliation. See <code>server/custom-booking.mjs</code>.</td></tr>
+          <tr><th scope="row">Authentication · medium</th><td>Practitioner passwords use salted scrypt, TOTP keys are encrypted with AES-GCM and reuse of a TOTP time step is rejected. The 13-character minimum fits NIST’s minimum for passwords used with MFA. Add a common/compromised-password blocklist and plan phishing-resistant MFA for privileged roles. The fallback admin password is stored as an environment secret. Protect deployment access and rotate credentials used outside production. <a href="https://pages.nist.gov/800-63-4/sp800-63b.html">NIST SP 800-63B-4</a></td></tr>
+          <tr><th scope="row">Sessions and recovery · medium</th><td>Practitioner sessions slide by one hour with no separately persisted absolute expiry. Set an absolute lifetime alongside idle expiry and a cleanup job for expired session rows. Maintain a documented identity-verified recovery path when both password and authenticator are lost. Verify browser Back/Forward and multi-device invalidation in staging. See <code>server/account-cookie.mjs</code> and <code>server/practitioner-store.mjs</code>.</td></tr>
+          <tr><th scope="row">Service reliability · medium</th><td>Cliniko calls time out after ten seconds and validate the API hostname. Placement counts may walk multiple pages per student, and signed-in navigation periodically fetches them. Exercise latency and quotas at expected staff volume. Add a shared short-lived cache or background aggregation if needed. Capture latency, database pool saturation and upstream failure metrics.</td></tr>
+          <tr><th scope="row">Maintainability · low</th><td>Lint and type checking passed. Formatting reported 11 files. The README still references earlier resource PDFs and the previous practitioner access route to the Staff portal. Refresh deployment instructions and add automated accessibility checks, especially for keyboard navigation, dialogs and mobile portal layouts.</td></tr>
+          <tr><th scope="row">Frontend performance · check in staging</th><td>The build produces split route bundles and immutable caching for hashed assets. The largest emitted JavaScript chunks were approximately 218 kB for the React runtime, 214 kB for translations and 187 kB for the shared mutation chunk, before compression. Emitted chunk sizes are distinct from the initial page’s transfer cost. Measure mobile Lighthouse, image loading and compressed delivery on the production proxy.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="evidence">
+    <h2>Checks and coverage</h2>
+    <ul>
+      <li><span class="pass">Passed</span> · ESLint and <code>pnpm build</code>, including the TypeScript check and static route generation. Local runtime was Node 26.15.0 with pnpm 12.29.0.</li>
+      <li><span class="pass">Passed</span> · 17 loopback checks against the built Node server. Covered public routes, anonymous session behaviour, protected API denial, cross-origin write rejection, API cache headers and custom booking disabled. Used no real booking writes.</li>
+      <li><span class="pass">Passed</span> · 16 synthetic HTTP checks against the portal middleware and local MySQL. Covered student restrictions, practitioner inbox and placement access, admin-only management and approval removal, self-management restrictions, reset link issuance and session rejection after suspension. Fixtures were removed. Test sessions were seeded, so this matrix does not exercise the sign-in ceremony itself.</li>
+      <li><span class="pass">Passed</span> · <code>pnpm audit --json</code> against the npm registry returned zero advisories across 367 resolved dependencies, including development dependencies. This is a point-in-time known-advisory check.</li>
+      <li><span class="status">Action</span> · Formatting reported 11 files. No automated unit or browser test command was present in the manifest.</li>
+    </ul>
+    <p>Source review also covered parameterised MySQL statements, origin checks, API cache controls, scoped and expiring reset tokens, role-based API access, Cliniko integration, CSV formula neutralisation and cookie settings. The current tracked paths contain no live <code>.local</code> configuration, database dumps or private-key file extensions. A dedicated full-history secret scan remains part of release verification.</p>
+    <p>The evidence covers repository code and local execution. Production proxy, DNS, TLS, firewall, database grants, actual integration credentials, backup restore, browser behaviour, privacy governance and a full ASVS assessment require separate verification.</p>
+  </section>
+
+  <section id="launch">
+    <h2>Launch checklist</h2>
+    <ol>
+      <li><strong>Application owner.</strong> Implement privileged re-verification and attributable audit records. Decide who can see inbox messages and who can approve placement hours.</li>
+      <li><strong>Practice owner.</strong> Approve retention periods, privacy text, processor arrangements, recovery procedures and the business decision on custom booking.</li>
+      <li><strong>Hosting owner.</strong> Set up HTTPS, verify the response headers and trusted proxy boundary, protect the database and secrets, and complete a restore drill on synthetic data.</li>
+      <li><strong>Release owner.</strong> Run a frozen install, build, lint, dependency and secret scans, then test sign-in, reset links, suspension, role boundaries and the public booking/contact flows in staging with synthetic accounts.</li>
+      <li><strong>Launch owner.</strong> Record evidence for all five release gates, approve the deployment and rollback plan, and confirm who monitors alerts after launch.</li>
+    </ol>
+  </section>
+
+  <section id="references">
+    <h2>References</h2>
+    <p>The review used these resources as guidance for interpreting repository and local-test evidence.</p>
+    <ul>
+      <li><a href="https://asvs.owasp.org/">OWASP Application Security Verification Standard 5.0</a></li>
+      <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html">OWASP authentication guidance</a></li>
+      <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html">OWASP password storage guidance</a></li>
+      <li><a href="https://pages.nist.gov/800-63-4/sp800-63b.html">NIST authentication and authenticator management</a></li>
+      <li><a href="https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/lawful-basis/special-category-data/what-are-the-rules-on-special-category-data/">ICO special category data guidance</a></li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>
