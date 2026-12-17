@@ -16,7 +16,7 @@ const linkStyle = {
 const navLinkStyle = {
   ...linkStyle,
   '@media (max-width: 1280px)': {
-    '&:hover, &[aria-current="page"], &[aria-expanded="true"]': {
+    '&:hover, &[aria-current], &[aria-expanded="true"]': {
       background: brand.tint,
       color: brand.teal,
     },
@@ -31,7 +31,7 @@ const navLinkStyle = {
     whiteSpace: 'normal',
     width: '100%',
   },
-  '&[aria-current="page"]::after': {
+  '&[aria-current]::after': {
     '@media (max-width: 1280px)': { display: 'none' },
     background: brand.secondary,
     borderRadius: '1rem',

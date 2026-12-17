@@ -1,9 +1,11 @@
+import { isResourceGuidePath } from '../routes/resourceGuides';
 import { routePaths } from '../routes/routePaths';
 import routes from '../routes/site-routes.json';
 import { PageSection, PhotoPageHeading } from '../theme/contentStyles';
 import { publicPagePhotos } from '../theme/pageFlowStyles';
 import { ContactPage } from './ContactPage';
 import { PracticalSupport } from './details/PracticalSupport';
+import { ResourceGuide } from './details/ResourceGuide';
 import { ResourceHub } from './details/ResourceHub';
 import { Services } from './details/Services';
 import { Therapy } from './details/Therapy';
@@ -31,6 +33,13 @@ export const DetailPage = ({ path }: { path: string }) => {
   const { t } = useTranslation();
 
   if (path === routePaths.contact) return <ContactPage />;
+  if (isResourceGuidePath(path)) {
+    return (
+      <PageSection component="article">
+        <ResourceGuide path={path} />
+      </PageSection>
+    );
+  }
   const Page = pages[path];
   const heading = (
     <h1>{Page ? t(routes[path as keyof typeof routes]) : t('detailPages.pageNotFound')}</h1>

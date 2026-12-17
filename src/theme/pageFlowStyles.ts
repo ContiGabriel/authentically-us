@@ -53,15 +53,22 @@ export const publicPagePhotos: Readonly<Partial<Record<string, string>>> = {
   [routePaths.whatWeDo]: 'what-we-do-practice-room',
   [routePaths.whoWeAre]: 'who-we-are-gateway-sunny',
   [routePaths.workplaceWellbeing]: 'workplace-wellbeing',
+  '/resources/breathwork-basics': 'guide-breathwork',
+  '/resources/daily-grounding-techniques': 'guide-grounding-wide',
+  '/resources/sleep-hygiene-and-wind-down': 'guide-sleep',
+  '/resources/somatic-reset': 'guide-somatic',
 };
 
 export const photoPageFlow = (photo: string, path: string): CSSObject => ({
   '&::before': {
-    backgroundImage: `linear-gradient(90deg, ${brand.welcomeLeftWave} 37%, transparent ${path === routePaths.whoWeAre ? '64%' : '78%'}),
+    backgroundColor: brand.welcomeLeftWave,
+    backgroundImage: `linear-gradient(90deg, ${brand.welcomeLeftWave} ${path === '/resources/daily-grounding-techniques' ? 'calc(100% - clamp(26rem, 38vw, 38rem)), transparent calc(100% - 12rem)' : `37%, transparent ${path === routePaths.whoWeAre ? '64%' : '78%'}`}),
       url('/images/page-headers/${photo}-1040.jpg')`,
-    backgroundPosition: 'center, right 58%',
+    backgroundPosition:
+      path === '/resources/daily-grounding-techniques' ? 'center, right top' : 'center, right 58%',
     backgroundRepeat: 'no-repeat',
-    backgroundSize: 'cover, 62% auto',
+    backgroundSize:
+      path === '/resources/daily-grounding-techniques' ? 'cover, auto 80%' : 'cover, 62% auto',
     height: path === routePaths.contact ? 'clamp(22rem, 34vw, 34rem)' : 'clamp(18rem, 26vw, 26rem)',
     '@media (max-width: 899px)': {
       backgroundImage: `linear-gradient(180deg, ${brand.tint} ${path === routePaths.contact ? '47%, transparent 87%' : '6rem, transparent 10.5rem'}),

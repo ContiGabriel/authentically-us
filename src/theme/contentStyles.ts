@@ -117,9 +117,11 @@ export const GuideList = styled('ul')({
   padding: 0,
   listStyle: 'none',
   display: 'grid',
-  gap: '.7rem',
-  maxWidth: '51rem',
+  gap: '1rem',
+  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+  maxWidth: '58rem',
   marginTop: 'clamp(1.7rem, 4vw, 3.4rem)',
+  '@media (max-width: 660px)': { gridTemplateColumns: '1fr' },
   '& a': {
     display: 'grid',
     gridTemplateColumns: 'auto 1fr auto',
@@ -128,17 +130,22 @@ export const GuideList = styled('ul')({
     borderRadius: '.75rem',
     background: brand.surface,
     border: `1px solid ${brand.border}`,
-    padding: '.85rem 1rem',
+    padding: '1rem',
+    height: '100%',
     textDecoration: 'none',
     fontWeight: '680',
     '&:hover': { background: brand.contentActionHover },
-    '@media (max-width: 660px)': { gridTemplateColumns: 'auto 1fr' },
   },
-  '& small': {
-    textDecoration: 'underline',
-    textUnderlineOffset: '.18em',
-    '@media (max-width: 660px)': { gridColumn: '2' },
+  '& .guide-icon': {
+    background: brand.tint,
+    borderRadius: '.75rem',
+    color: brand.teal,
+    display: 'grid',
+    height: '2.75rem',
+    placeItems: 'center',
+    width: '2.75rem',
   },
+  '& a > svg:last-child': { color: brand.action, fontSize: '1.15rem' },
 });
 
 export const ContactAddress = styled('address')({
