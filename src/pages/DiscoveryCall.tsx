@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 export const DiscoveryCall = () => {
   const { t } = useTranslation();
 
-  const { data } = useBookingConfigQuery();
+  const { data, isPending } = useBookingConfigQuery();
   const [booked, setBooked] = useState(false);
 
   return (
@@ -28,11 +28,15 @@ export const DiscoveryCall = () => {
           </div>
         </PortalHeading>
       )}
-      <CustomBooking
-        fallbackUrl={data?.bookingUrl}
-        mode="initial"
-        onBooked={() => setBooked(true)}
-      />
+      {data?.bookingEnabled ? (
+        <CustomBooking mode="initial" onBooked={() => setBooked(true)} />
+      ) : (
+        <p>
+          {isPending
+            ? 'Checking availability…'
+            : 'Online discovery call booking is currently unavailable. Please contact us.'}
+        </p>
+      )}
     </PortalPage>
   );
 };

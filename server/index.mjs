@@ -1,5 +1,6 @@
 import { accountSession } from './account-session.mjs';
 import { bookingConfig } from './booking-config.mjs';
+import { clinikoSetup } from './cliniko-setup.mjs';
 import { contactForm } from './contact-form.mjs';
 import { customBooking } from './custom-booking.mjs';
 import { practitionerAccess } from './practitioner-access.mjs';
@@ -55,6 +56,7 @@ const host = process.env.HOST || (process.env.RAILWAY_ENVIRONMENT_ID ? '0.0.0.0'
 const handlers = [
   contactForm,
   accountSession,
+  clinikoSetup,
   bookingConfig,
   customBooking,
   practitionerAccess,

@@ -24,6 +24,7 @@
   "/practitioner/hours": "practitionerPortal.placementHours",
   "/practitioner/inbox": "staffPortal.contactInboxTab",
   "/practitioner/placement-review": "practitionerPortal.approvePlacementHours",
+  "/practitioner/cliniko-settings": "staffPortal.clinikoSettings",
   "/practitioner/practitioners": "practitionerPortal.practitioners",
   "/practitioner/supervision": "practitionerPortal.supervision",
   "/practitioner/work-hours": "practitionerPortal.workHours"

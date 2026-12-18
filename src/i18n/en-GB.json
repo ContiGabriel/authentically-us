@@ -164,7 +164,6 @@
     "loadingBookingOptions": "Loading booking options…",
     "location": "Location",
     "noTimesAvailableForThisSelection": "There are no available times on this date. Please choose another date.",
-    "openClinikoOnlineBooking": "Open Cliniko online booking",
     "orEmail": "or email",
     "pleaseCheckWithThePracticeBefore": "Please check with the practice before trying again.",
     "pleaseTryAgain": "Please try again.",
@@ -427,6 +426,7 @@
     "workHours": "Work hours"
   },
   "staffPortal": {
+    "clinikoSettings": "Cliniko settings",
     "contactInboxTab": "Contact inbox",
     "contactInbox": "Contact inbox",
     "loadingTheDashboard": "Loading the dashboard…",

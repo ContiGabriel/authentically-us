@@ -15,6 +15,7 @@ export const routePaths = {
   practitionerInbox: '/practitioner/inbox',
   practitionerManagement: '/practitioner/practitioners',
   practitionerPlacementReview: '/practitioner/placement-review',
+  practitionerSettings: '/practitioner/cliniko-settings',
   practitionerSupervision: '/practitioner/supervision',
   practitionerWorkHours: '/practitioner/work-hours',
   privacy: '/privacy',

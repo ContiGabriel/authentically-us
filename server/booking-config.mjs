@@ -1,25 +1,18 @@
-import { publicBookingUrl } from './cliniko.mjs';
-import { discoveryBooking } from './discovery-booking-config.mjs';
+import { discoveryEnabled, readClinikoSettings } from './discovery-booking-config.mjs';
 
-export const bookingConfig = (req, res, next) => {
+export const bookingConfig = async (req, res, next) => {
   if (req.url?.split('?')[0] !== '/api/booking-config') return next();
   if (req.method !== 'GET') {
     res.writeHead(405, { Allow: 'GET' }).end();
     return;
   }
   res.writeHead(200, { 'Cache-Control': 'no-store', 'Content-Type': 'application/json' });
-  let bookingUrl = publicBookingUrl();
-  const practiceUrl = bookingUrl ? new URL(bookingUrl).origin : '';
-  const type = discoveryBooking.service;
-  if (bookingUrl && type) {
-    if (!/^[1-9]\d{0,19}$/.test(type)) bookingUrl = '';
-    else {
-      const url = new URL(bookingUrl);
-      url.searchParams.set('appointment_type_id', type);
-      url.searchParams.set('practitioner_id', discoveryBooking.practitioner);
-      url.searchParams.set('business_id', discoveryBooking.business);
-      bookingUrl = url.href;
-    }
+  let config;
+  try {
+    config = await readClinikoSettings();
+  } catch {
+    return res.end(JSON.stringify({ bookingEnabled: false, configured: false }));
   }
-  res.end(JSON.stringify({ bookingUrl, practiceUrl }));
+  const bookingEnabled = discoveryEnabled(config);
+  res.end(JSON.stringify({ bookingEnabled, configured: config.setupComplete }));
 };

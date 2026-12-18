@@ -1,3 +1,4 @@
+import { closeDatabase } from '../server/database.mjs';
 try {
   const { checkCliniko } = await import('../server/cliniko.mjs');
   const status = await checkCliniko();
@@ -39,4 +40,6 @@ try {
     );
   }
   process.exitCode = 1;
+} finally {
+  await closeDatabase();
 }

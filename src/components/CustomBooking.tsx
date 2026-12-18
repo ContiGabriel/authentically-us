@@ -37,12 +37,11 @@ import type {
 const london = { timeZone: 'Europe/London' };
 
 type CustomBookingProps = {
-  fallbackUrl?: string;
   mode: BookingMode;
   onBooked: () => void;
 };
 
-export const CustomBooking = ({ fallbackUrl, mode, onBooked }: CustomBookingProps) => {
+export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
   const { i18n, t } = useTranslation();
 
   const date = new Intl.DateTimeFormat(i18n.language, { ...london, dateStyle: 'full' });
@@ -127,24 +126,6 @@ export const CustomBooking = ({ fallbackUrl, mode, onBooked }: CustomBookingProp
     await sendBooking({ ...body, requestId: submissionRef.current.id });
   };
 
-  const fallback = fallbackUrl && (
-    <Box
-      component="a"
-      href={fallbackUrl}
-      rel="noopener noreferrer"
-      sx={{
-        '&:hover': { color: brand.action },
-        color: brand.teal,
-        display: 'inline-block',
-        fontWeight: 700,
-        mt: '1rem',
-        textDecoration: 'underline',
-      }}
-      target="_blank"
-    >
-      {t('customBooking.openClinikoOnlineBooking')}
-    </Box>
-  );
   const ready =
     options &&
     options.services.length > 0 &&
@@ -273,11 +254,6 @@ export const CustomBooking = ({ fallbackUrl, mode, onBooked }: CustomBookingProp
         )}
         {times.isError && selection && (
           <Button onClick={() => void times.refetch()}>{t('customBooking.pleaseTryAgain')}</Button>
-        )}
-        {!ready && !loading && fallback && (
-          <Box component="p" sx={{ mt: '1rem' }}>
-            {fallback}
-          </Box>
         )}
         {!loading && !ready && (
           <p>

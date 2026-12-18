@@ -11,7 +11,10 @@ const bookingService = {
   confirm: (body: BookingConfirmation) =>
     request<{ reference: string; start: string }>('/api/booking/confirm', { body, fallback }),
   getConfig: (signal?: AbortSignal) =>
-    request<{ bookingUrl: string }>('/api/booking-config', { signal }),
+    request<{
+      bookingEnabled: boolean;
+      configured: boolean;
+    }>('/api/booking-config', { signal }),
   getDates: (month: string, signal?: AbortSignal) =>
     request<{ dates: string[] }>(
       '/api/booking/dates?' + new URLSearchParams({ mode: 'initial', month }),

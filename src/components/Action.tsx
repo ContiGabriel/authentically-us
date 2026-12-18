@@ -1,3 +1,4 @@
+import { useBookingConfigQuery } from '../queries/bookingQueries';
 import { routePaths } from '../routes/routePaths';
 import { consultationLink } from '../site';
 import ArrowForward from '@mui/icons-material/ArrowForward';
@@ -18,6 +19,8 @@ export const Action = ({ calendar = false, children, href, outline = false }: Ac
     onTouchStart: onBookingTouch,
   } = useLinkProps({ to: routePaths.discoveryCall });
 
+  const config = useBookingConfigQuery();
+  if (href === consultationLink && !config.data?.bookingEnabled) return null;
   const content = (
     <Box sx={{ alignItems: 'center', display: 'inline-flex', gap: 1 }}>
       {calendar && <CalendarMonth aria-hidden="true" />}

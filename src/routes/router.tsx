@@ -60,6 +60,7 @@ const practitionerViews = {
   [routePaths.practitionerInbox]: practitionerPage('inbox'),
   [routePaths.practitionerManagement]: practitionerPage('management'),
   [routePaths.practitionerPlacementReview]: practitionerPage('review'),
+  [routePaths.practitionerSettings]: practitionerPage('settings'),
   [routePaths.practitionerSupervision]: practitionerPage('supervision'),
   [routePaths.practitionerWorkHours]: practitionerPage('work'),
 };

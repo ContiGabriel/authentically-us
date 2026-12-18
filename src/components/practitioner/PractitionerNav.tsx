@@ -17,6 +17,7 @@ export type View =
   | 'management'
   | 'placement'
   | 'review'
+  | 'settings'
   | 'supervision'
   | 'work';
 export const portalPages = {
@@ -40,6 +41,11 @@ export const portalPages = {
     path: routePaths.practitionerPlacementReview,
     tab: 'Approve placement hours',
     title: 'Approve placement hours',
+  },
+  settings: {
+    path: routePaths.practitionerSettings,
+    tab: 'Cliniko settings',
+    title: 'Cliniko settings',
   },
   supervision: {
     path: routePaths.practitionerSupervision,

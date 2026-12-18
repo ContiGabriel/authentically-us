@@ -1,7 +1,31 @@
-import { customBooking } from '../server/custom-booking.mjs';
+test('Unconfigured Cliniko cannot be used for discovery booking', async () => {
+  const handler = createCustomBookingHandler(async () => ({
+    ...discoveryBooking,
+    setupComplete: false,
+  }));
+  const server = createServer((req, res) => void handler(req, res, () => res.writeHead(404).end()));
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const base = 'http://127.0.0.1:' + server.address().port;
+    const response = await fetch(base + '/api/booking/options?mode=initial');
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error, /unavailable/i);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+import { createCustomBookingHandler } from '../server/custom-booking.mjs';
 import { initialiseDatabase } from '../server/database-schema.mjs';
 import { closeDatabase, database } from '../server/database.mjs';
-import { discoveryBooking } from '../server/discovery-booking-config.mjs';
+import {
+  discoveryEnabled,
+  emptyClinikoSettings,
+  readClinikoSettings,
+  safeBookingUrl,
+  saveClinikoSettings,
+} from '../server/discovery-booking-config.mjs';
 import { bookingReviewRows, markBookingReviewed } from '../server/discovery-booking-store.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -9,6 +33,68 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
 
+test('Cliniko practice addresses are normalised to the bookings suffix', () => {
+  const canonical = 'https://example.uk3.cliniko.com/bookings';
+  assert.equal(safeBookingUrl('example.uk3.cliniko.com'), canonical);
+  assert.equal(safeBookingUrl('https://example.uk3.cliniko.com/'), canonical);
+  assert.equal(safeBookingUrl(canonical + '?appointment_type_id=123'), canonical);
+  assert.equal(safeBookingUrl('http://example.uk3.cliniko.com'), '');
+  assert.equal(safeBookingUrl('https://example.uk3.cliniko.com.evil.example'), '');
+  assert.equal(safeBookingUrl('https://user@example.uk3.cliniko.com'), '');
+  assert.equal(safeBookingUrl('https://example.uk3.cliniko.com/settings'), '');
+});
+
+const discoveryBooking = {
+  adminMinutes: 10,
+  apiKey: 'synthetic-uk1',
+  bookingUrl: '',
+  business: '1001',
+  callMinutes: 15,
+  enabled: true,
+  practitioner: '1002',
+  revision: 'fixture',
+  service: '1003',
+  setupComplete: true,
+};
+const customBooking = createCustomBookingHandler(async () => discoveryBooking);
+test('Removing the API key clears the stored credential and disables booking', async () => {
+  let row;
+  const connection = {
+    execute: async (sql, values) => {
+      if (sql.startsWith('INSERT')) {
+        const [settings, encrypted_key, revision] = values;
+        row = { encrypted_key, revision, settings };
+        return [];
+      }
+      return [[row]];
+    },
+  };
+  const saved = await saveClinikoSettings(connection, discoveryBooking);
+  assert.equal((await readClinikoSettings(connection)).apiKey, discoveryBooking.apiKey);
+  assert.notEqual(row.encrypted_key, discoveryBooking.apiKey);
+  await saveClinikoSettings(connection, { ...saved, enabled: false });
+  const disabled = await readClinikoSettings(connection);
+  assert.equal(disabled.setupComplete, true);
+  assert.equal(disabled.apiKey, discoveryBooking.apiKey);
+  assert.equal(disabled.practitioner, discoveryBooking.practitioner);
+  assert.equal(discoveryEnabled(disabled), false);
+  await saveClinikoSettings(connection, { ...saved, apiKey: '' });
+  const removed = await readClinikoSettings(connection);
+  assert.equal(row.encrypted_key, '');
+  assert.equal(removed.apiKey, '');
+  assert.equal(removed.setupComplete, false);
+  assert.equal(removed.business, discoveryBooking.business);
+  assert.equal(discoveryEnabled(removed), false);
+  await saveClinikoSettings(connection, emptyClinikoSettings());
+  const cleared = await readClinikoSettings(connection);
+  assert.equal(cleared.bookingUrl, '');
+  assert.equal(cleared.business, '');
+  assert.equal(cleared.practitioner, '');
+  assert.equal(cleared.service, '');
+  assert.equal(cleared.apiKey, '');
+  assert.equal(cleared.setupComplete, false);
+  assert.equal(cleared.enabled, false);
+});
 const { business, practitioner, service } = discoveryBooking;
 const day = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
 const startAt = hour => day + 'T' + hour + ':00:00.000Z';

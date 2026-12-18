@@ -1,4 +1,5 @@
 import { useChangeSessionMutation, useSessionQuery } from '../../queries/accountQueries';
+import { useBookingConfigQuery } from '../../queries/bookingQueries';
 import { resourceGuidePaths } from '../../routes/resourceGuides';
 import { routePaths } from '../../routes/routePaths';
 import routeTitles from '../../routes/site-routes.json';
@@ -96,16 +97,18 @@ export const SiteHeader = ({ hash, path }: { hash: string; path: string }) => {
     return () => document.removeEventListener('pointerdown', closeOnOutsidePress);
   }, [dropdown, mobileOpen]);
 
-  const bookingLink = (mobile = false) => (
-    <BookingNavLink
-      aria-current={path === routePaths.discoveryCall ? 'page' : undefined}
-      mobile={mobile}
-      onClick={closeNav}
-      to={routePaths.discoveryCall}
-    >
-      {t('siteLayout.bookADiscoveryCall')}
-    </BookingNavLink>
-  );
+  const bookingConfig = useBookingConfigQuery();
+  const bookingLink = (mobile = false) =>
+    bookingConfig.data?.bookingEnabled && (
+      <BookingNavLink
+        aria-current={path === routePaths.discoveryCall ? 'page' : undefined}
+        mobile={mobile}
+        onClick={closeNav}
+        to={routePaths.discoveryCall}
+      >
+        {t('siteLayout.bookADiscoveryCall')}
+      </BookingNavLink>
+    );
 
   const navGroup = (name: string, label: string, links: [string, string][]) => (
     <NavGroup>

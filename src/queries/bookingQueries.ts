@@ -16,7 +16,9 @@ export const useBookingConfigQuery = () =>
   useQuery({
     queryFn: ({ signal }) => bookingService.getConfig(signal),
     queryKey: ['booking', 'config'],
+    refetchInterval: 60_000,
     retry: false,
+    staleTime: 30_000,
   });
 
 export const useBookingOptionsQuery = (mode: BookingMode) =>
