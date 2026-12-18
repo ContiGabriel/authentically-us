@@ -59,7 +59,7 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
     setConfirm(action);
   };
   const savedOptions = useQuery({
-    enabled: settings.hasApiKey && draft.enabled && !apiKey,
+    enabled: settings.hasApiKey && !apiKey,
     queryFn: ({ signal }) => request<{ options: Options }>(url + '?view=options', { signal }),
     queryKey: [...queryKey, 'options', settings.revision],
     retry: false,
@@ -70,6 +70,9 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
     : apiKey
       ? undefined
       : savedOptions.data?.options;
+  const connectionValid = apiKey
+    ? Boolean(check?.connected)
+    : savedOptions.isSuccess && !savedOptions.isError;
   const change = <K extends keyof Settings>(key: K, value: Settings[K]) => {
     setDraft(previous => ({ ...previous, [key]: value }));
     setTested(false);
@@ -78,6 +81,7 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
     setBusy(true);
     setError('');
     setTested(false);
+    setCheck(undefined);
     try {
       const result = await request<Check>(url, { body: { ...draft, action: 'test', apiKey } });
       setCheck(result);
@@ -225,15 +229,24 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
           <FormControlLabel
             control={
               <Switch
-                checked={draft.enabled}
-                disabled={busy || (!apiKey && !settings.hasApiKey)}
+                checked={draft.enabled && connectionValid}
+                disabled={busy || !connectionValid}
                 onChange={event => change('enabled', event.target.checked)}
               />
             }
             label="Enable online discovery call booking"
           />
         )}
-        {draft.enabled && (
+        {!discoveryActive && !connectionValid && (
+          <Typography color="text.secondary" variant="body2" role="status">
+            {!settings.hasApiKey && !apiKey
+              ? 'Add an API key and test the connection to enable discovery calls.'
+              : savedOptions.isFetching && !apiKey
+                ? 'Checking the saved Cliniko connection…'
+                : 'Test the Cliniko connection successfully to enable discovery calls.'}
+          </Typography>
+        )}
+        {draft.enabled && connectionValid && (
           <>
             <Typography color="text.secondary">
               Choose the dedicated business, practitioner and appointment type. The appointment type
