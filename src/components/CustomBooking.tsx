@@ -22,6 +22,7 @@ import { BookingSearchForm } from './booking/BookingSearchForm';
 import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import East from '@mui/icons-material/East';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -71,6 +72,7 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
   const [start, setStart] = useState('');
   const [confirmed, setConfirmed] = useState<BookingReceiptDetails | null>(null);
   const [uncertain, setUncertain] = useState<BookingConfirmation | null>(null);
+  const [replacement, setReplacement] = useState<BookingConfirmation | null>(null);
   const submissionRef = useRef<{ content: string; id: string } | null>(null);
   const submittingRef = useRef(false);
 
@@ -78,6 +80,7 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
     setDay(value);
     setStart('');
     setActionError('');
+    setReplacement(null);
   };
 
   const sendBooking = async (body: BookingConfirmation) => {
@@ -89,13 +92,20 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
       setConfirmed({
         duration: options?.services[0]?.duration ?? 15,
         reference: data.reference,
+        replacementNeedsAttention: data.replacementNeedsAttention,
         start: data.start,
         submitted: body,
       });
       setUncertain(null);
+      setReplacement(null);
       submissionRef.current = null;
       onBooked();
     } catch (issue) {
+      if (issue instanceof ApiError && issue.code === 'existing_discovery_booking') {
+        setReplacement(body);
+        setActionError('');
+        return;
+      }
       if (!(issue instanceof ApiError) || issue.status >= 500) setUncertain(body);
       setActionError(
         issue instanceof Error
@@ -108,6 +118,7 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
         issue.message.includes('no longer available')
       ) {
         setStart('');
+        setReplacement(null);
         void times.refetch();
       }
     } finally {
@@ -118,7 +129,17 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
   const confirm = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selection || !start || !slots?.includes(start) || busy) return;
-    const details = needsDetails ? Object.fromEntries(new FormData(event.currentTarget)) : {};
+    const formData = new FormData(event.currentTarget);
+    const details = needsDetails ? Object.fromEntries(formData) : {};
+    const phone = String(formData.get('phone') ?? '').trim();
+    const phoneDigits = phone.replace(/\D/g, '');
+    if (
+      needsDetails &&
+      (!/^[+\d\s().-]{7,40}$/.test(phone) || phoneDigits.length < 7 || phoneDigits.length > 15)
+    ) {
+      setActionError(t('customBooking.phoneNumberLengthError'));
+      return;
+    }
     const body = { ...selection, ...details, mode, privacy: details.privacy === 'on', start };
     const content = JSON.stringify(body);
     if (submissionRef.current?.content !== content)
@@ -200,7 +221,7 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
         {slots &&
           (slots.length ? (
             <Box component="form" onSubmit={confirm} sx={bookingConfirmSx}>
-              <Box component="fieldset" disabled={busy} sx={bookingSlotsSx}>
+              <Box component="fieldset" disabled={busy || Boolean(replacement)} sx={bookingSlotsSx}>
                 <legend>
                   {t('customBooking.chooseATime')}{' '}
                   <span>{selection && date.format(new Date(selection.day + 'T12:00:00Z'))}</span>
@@ -225,7 +246,7 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
               </Box>
               {start && slots.includes(start) && (
                 <>
-                  {needsDetails && <BookingContactFields busy={busy} />}
+                  {needsDetails && <BookingContactFields busy={busy || Boolean(replacement)} />}
                   <Box sx={bookingReviewSx}>
                     <div>
                       <strong>{selectedService?.name}</strong>
@@ -236,10 +257,41 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
                         })}
                       </p>
                     </div>
-                    <Button disabled={busy} endIcon={<East />} type="submit" variant="contained">
+                    <Button
+                      disabled={busy || Boolean(replacement)}
+                      endIcon={<East />}
+                      type="submit"
+                      variant="contained"
+                    >
                       {t('customBooking.confirmBooking')}
                     </Button>
                   </Box>
+                  {replacement && (
+                    <Alert severity="warning">
+                      <Box>
+                        <Box>{t('customBooking.existingDiscoveryBooking')}</Box>
+                        <Button
+                          disabled={busy}
+                          onClick={() =>
+                            void sendBooking({ ...replacement, replaceExisting: true })
+                          }
+                          type="button"
+                        >
+                          {t('customBooking.replaceExistingBooking')}
+                        </Button>
+                        <Button
+                          disabled={busy}
+                          onClick={() => {
+                            setReplacement(null);
+                            setStart('');
+                          }}
+                          type="button"
+                        >
+                          {t('customBooking.keepExistingBooking')}
+                        </Button>
+                      </Box>
+                    </Alert>
+                  )}
                 </>
               )}
             </Box>

@@ -82,11 +82,28 @@ export const DatePickerField = ({
             availableDays ? value => !availableDays.includes(value.format('YYYY-MM-DD')) : undefined
           }
           slotProps={{
+            field: { readOnly: true },
             textField: {
               fullWidth: true,
               helperText: error,
               required: true,
               slotProps: { input: { 'aria-labelledby': labelId } },
+              sx: date
+                ? undefined
+                : {
+                    '& .MuiPickersInputBase-sectionsContainer': {
+                      '&::before': {
+                        color: 'text.secondary',
+                        content: `"${t('datePickerField.pleaseSelectADate')}"`,
+                        left: 0,
+                        pointerEvents: 'none',
+                        position: 'absolute',
+                        whiteSpace: 'nowrap',
+                      },
+                      '& > *': { visibility: 'hidden' },
+                      position: 'relative',
+                    },
+                  },
             },
           }}
           value={date}

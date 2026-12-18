@@ -156,11 +156,15 @@
     "discoveryDetails": "Choose a date and time that suits you, then enter your contact details to confirm your call.",
     "discoveryDuration": "{{duration, number}}-minute discovery call",
     "emailAddress": "Email address",
+    "existingDiscoveryBooking": "It looks like this email already has an upcoming discovery call. If you continue, we'll book this time and cancel the existing call only after the new booking succeeds.",
     "findAConsultation": "Choose your appointment",
     "findAFollowUp": "Find a follow-up",
     "firstName": "First name",
+    "firstNamePlaceholder": "e.g. Alex",
     "followUpBooking": "Follow-up booking",
+    "keepExistingBooking": "Keep existing booking",
     "lastName": "Last name",
+    "lastNamePlaceholder": "e.g. Smith",
     "loadingBookingOptions": "Loading booking options…",
     "location": "Location",
     "noTimesAvailableForThisSelection": "There are no available times on this date. Please choose another date.",
@@ -169,8 +173,12 @@
     "pleaseTryAgain": "Please try again.",
     "pleaseWait": "Please wait…",
     "phone": "Telephone number",
+    "phoneNumberLengthError": "Enter a telephone number containing 7–15 digits.",
+    "phoneNumberPlaceholder": "7–15 digits",
     "practitioner": "Practitioner",
     "privacyConsent": "I've read the <privacy>privacy policy</privacy>",
+    "replaceExistingBooking": "Replace existing booking",
+    "replacementNeedsAttention": "Your new call is booked, but we couldn't confirm cancellation of the previous call. Please contact the practice before booking again.",
     "service": "Service",
     "serviceDuration": "{{service}} · {{duration, number}} min",
     "toBook": "to book.",
@@ -179,7 +187,8 @@
   "datePickerField": {
     "chooseAvailableDate": "Choose an available date.",
     "chooseTodayOrALaterDate": "Choose today or a later date.",
-    "enterAValidDate": "Enter a valid date."
+    "enterAValidDate": "Enter a valid date.",
+    "pleaseSelectADate": "Please select a date"
   },
   "siteLayout": {
     "about": "About",

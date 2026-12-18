@@ -101,6 +101,7 @@ const startAt = hour => day + 'T' + hour + ':00:00.000Z';
 const link = (resource, id) => ({
   links: { self: 'https://api.uk1.cliniko.com/v1/' + resource + '/' + id },
 });
+const linkId = value => value?.links?.self?.split('/').at(-1);
 const json = (value, status = 200) => Response.json(value, { status });
 const type = {
   duration_in_minutes: 25,
@@ -117,6 +118,7 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
     'These integration tests require a local MySQL database.',
   );
   const realFetch = globalThis.fetch;
+  const trustedProxyAddressBefore = process.env.AUTH_TRUSTED_PROXY_IP;
   const ids = [];
   const patients = [];
   const appointments = [];
@@ -126,6 +128,7 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
   let conflict = false;
   let appointmentRejected = false;
   let patientRejected = false;
+  let cancellationFails = false;
   const server = createServer(
     (req, res) => void customBooking(req, res, () => res.writeHead(404).end()),
   );
@@ -135,6 +138,8 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
   process.env.PATIENT_PORTAL_ORIGIN = origin;
   process.env.CLINIKO_CUSTOM_BOOKING = 'true';
   process.env.CLINIKO_API_KEY = 'synthetic-uk1';
+  process.env.AUTH_TRUSTED_PROXY_IP = '127.0.0.1';
+  let clientAddress = 0;
   globalThis.fetch = async (url, options = {}) => {
     const request = new URL(url);
     assert.equal(request.origin, 'https://api.uk1.cliniko.com');
@@ -177,8 +182,13 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
     }
     if (path === 'patients') {
       const query = request.searchParams.get('q[]');
+      const email = query?.startsWith('email:~') ? query.slice('email:~'.length) : '';
       return json({
-        patients: patients.filter(p => query === 'old_reference_id:=' + p.old_reference_id),
+        patients: patients.filter(
+          p =>
+            query === 'old_reference_id:=' + p.old_reference_id ||
+            (email && p.email.toLowerCase() === email),
+        ),
       });
     }
     if (path === 'individual_appointments' && options.method === 'POST') {
@@ -202,8 +212,28 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
       if (appointmentTimeout) throw new Error('Synthetic timeout after appointment creation');
       return json(record, 201);
     }
-    if (path === 'individual_appointments') return json({ individual_appointments: appointments });
+    if (path === 'individual_appointments') {
+      const patientFilter = request.searchParams
+        .getAll('q[]')
+        .find(filter => filter.startsWith('patient_id:='));
+      const patientIds = patientFilter ? patientFilter.slice('patient_id:='.length).split(',') : [];
+      return json({
+        individual_appointments: patientFilter
+          ? appointments.filter(
+              row => patientIds.includes(linkId(row.patient)) && !row.cancelled_at,
+            )
+          : appointments,
+      });
+    }
     if (path.endsWith('/conflicts')) return json({ conflicts: { exist: conflict } });
+    const cancellation = path.match(/^individual_appointments\/(\d+)\/cancel$/);
+    if (cancellation && options.method === 'PATCH') {
+      if (cancellationFails) return json({}, 403);
+      const record = appointments.find(appointment => appointment.id === cancellation[1]);
+      if (!record) return json({}, 404);
+      record.cancelled_at = new Date().toISOString();
+      return new Response(null, { status: 204 });
+    }
     const record = appointments.find(a => path === 'individual_appointments/' + a.id);
     if (record) return json(record);
     throw new Error('Unexpected mocked Cliniko route: ' + path);
@@ -213,7 +243,7 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
     ids.push(requestId);
     return {
       day,
-      email: 'fixture@example.invalid',
+      email: 'fixture+' + requestId + '@example.invalid',
       firstName: 'Synthetic',
       lastName: 'Test',
       location: business,
@@ -229,7 +259,11 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
   const post = body =>
     realFetch(origin + '/api/booking/confirm', {
       body: JSON.stringify(body),
-      headers: { 'Content-Type': 'application/json', Origin: origin },
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: origin,
+        'X-Real-IP': '192.0.2.' + ++clientAddress,
+      },
       method: 'POST',
     });
   const check = async (body, status) => {
@@ -325,9 +359,34 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
     assert.ok(!(await bookingReviewRows()).some(row => row.id === rejected.requestId));
     await check(rejected, 502);
     assert.equal(appointments.length, 4);
+
+    patientRejected = false;
+    const previousBooking = request('16');
+    await check(previousBooking, 201);
+    const previousAppointment = appointments.at(-1);
+    const replacementBooking = request('15');
+    replacementBooking.email = previousBooking.email;
+    const prompt = await check(replacementBooking, 409);
+    assert.equal(prompt.code, 'existing_discovery_booking');
+    const replaced = await check({ ...replacementBooking, replaceExisting: true }, 201);
+    assert.equal(replaced.replacementNeedsAttention, false);
+    assert.ok(previousAppointment.cancelled_at);
+
+    slots.push(startAt('17'));
+    const previousBookingWithFailedCancellation = request('16');
+    await check(previousBookingWithFailedCancellation, 201);
+    const failedReplacement = request('17');
+    failedReplacement.email = previousBookingWithFailedCancellation.email;
+    await check(failedReplacement, 409);
+    cancellationFails = true;
+    const incompleteReplacement = await check({ ...failedReplacement, replaceExisting: true }, 201);
+    cancellationFails = false;
+    assert.equal(incompleteReplacement.replacementNeedsAttention, true);
+
+    const patientCountBeforeRejection = patients.length;
     patientRejected = true;
     await check(request('16'), 422);
-    assert.equal(patients.length, 5);
+    assert.equal(patients.length, patientCountBeforeRejection);
   } finally {
     for (const id of ids) {
       await database().execute('DELETE FROM portal_audit_events WHERE target_id=? AND actor=?', [
@@ -337,6 +396,8 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
       await database().execute('DELETE FROM discovery_booking_requests WHERE id=?', [id]);
     }
     globalThis.fetch = realFetch;
+    if (trustedProxyAddressBefore === undefined) delete process.env.AUTH_TRUSTED_PROXY_IP;
+    else process.env.AUTH_TRUSTED_PROXY_IP = trustedProxyAddressBefore;
     await closeDatabase();
     await new Promise(resolve => server.close(resolve));
   }
