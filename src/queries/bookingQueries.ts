@@ -1,8 +1,16 @@
 import bookingService from '../services/bookingService';
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BookingMode, BookingSelection } from '../services/bookingService/interfaces';
 
 const bookingKey = (mode: BookingMode) => ['booking', mode] as const;
+
+export const useBookingDatesQuery = (month: string) =>
+  useQuery({
+    queryFn: ({ signal }) => bookingService.getDates(month, signal),
+    queryKey: [...bookingKey('initial'), 'dates', month],
+    retry: false,
+    staleTime: 30_000,
+  });
 
 export const useBookingConfigQuery = () =>
   useQuery({
@@ -18,20 +26,22 @@ export const useBookingOptionsQuery = (mode: BookingMode) =>
     retry: false,
   });
 
-const bookingTimesOptions = (selection: BookingSelection) =>
-  queryOptions({
-    queryFn: ({ signal }) => bookingService.getTimes(selection, signal),
-    queryKey: [...bookingKey(selection.mode), 'times', selection],
+export const useBookingTimesQuery = (selection: BookingSelection | null) =>
+  useQuery({
+    enabled: Boolean(selection),
+    queryFn: ({ signal }) => {
+      if (!selection) throw new Error('Choose a date.');
+      return bookingService.getTimes(selection, signal);
+    },
+    queryKey: [...bookingKey('initial'), 'times', selection],
     retry: false,
   });
 
-export const useFindBookingTimes = () => {
+export const useConfirmBookingMutation = () => {
   const client = useQueryClient();
-  return (selection: BookingSelection) => client.fetchQuery(bookingTimesOptions(selection));
-};
-
-export const useConfirmBookingMutation = () =>
-  useMutation({
+  return useMutation({
     gcTime: 0,
     mutationFn: bookingService.confirm,
+    onSuccess: () => client.invalidateQueries({ queryKey: bookingKey('initial') }),
   });
+};

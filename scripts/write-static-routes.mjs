@@ -29,7 +29,7 @@ for (const [path, titleKey] of Object.entries(routes)) {
       ? `<title>Authentically Us CIC | ${safeTitle}</title>`
       : `<title>${safeTitle} | Authentically Us CIC</title>`;
   const robots =
-    ['/admin', '/practitioner', '/sign-in'].includes(path) ||
+    ['/admin', '/practitioner', '/sign-in', '/client-portal'].includes(path) ||
     path.startsWith('/admin/') ||
     path.startsWith('/practitioner/')
       ? '<meta name="robots" content="noindex" />'

@@ -1,88 +1,321 @@
-import { bookingTimes, londonDay } from './appointment-availability.mjs';
+import { bookingTimes, linkId, londonDay } from './appointment-availability.mjs';
 import { clinikoRequest } from './cliniko.mjs';
+import { discoveryBooking, discoveryEnabled } from './discovery-booking-config.mjs';
 import {
-  claimBooking,
-  clearUnstartedBooking,
-  finishBooking,
-} from './patient-accounts.mjs';
+  beginBooking,
+  findBooking,
+  hasUncertainAppointment,
+  legacyBooking,
+  uncertainBookingIntervals,
+  updateBooking,
+  withBookingLock,
+} from './discovery-booking-store.mjs';
 import { createHash } from 'node:crypto';
+import { isIP } from 'node:net';
 
 const idPattern = /^[1-9]\d{0,19}$/;
-const activePractitioners = new Set();
-const requestsByAddress = new Map();
-let windowEnd = 0;
-let attempts = 0;
-
-const ids = value => [
-  ...new Set(
-    (value || '')
-      .split(',')
-      .map(id => id.trim())
-      .filter(id => idPattern.test(id)),
-  ),
-];
+const referencePattern = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
+const { adminMinutes, business, callMinutes, practitioner, service } = discoveryBooking;
+const reservedMinutes = callMinutes + adminMinutes;
+const limits = new Map();
 
 const cliniko = async (path, options) => {
   const response = await clinikoRequest(path, options);
   if (!response.ok) {
     await response.body?.cancel();
-    throw new Error('Cliniko request failed');
+    throw Object.assign(new Error('Cliniko request failed'), { status: response.status });
   }
   return response.json();
 };
 
-const canBookDirectly = type =>
+const bookableType = type =>
+  String(type.id) === service &&
   type.show_in_online_bookings === true &&
   !type.archived_at &&
-  type.max_attendees <= 1 &&
+  type.max_attendees === 1 &&
+  type.duration_in_minutes === reservedMinutes &&
   !type.online_payments_enabled &&
   !['deposit_required', 'full_payment_required', 'payment_required'].includes(
     type.online_payments_mode,
   );
 
-const patientDetails = ({ email, firstName, lastName, privacy }) => {
-  if (![firstName, lastName, email].every(value => typeof value === 'string') || privacy !== true)
+const patientDetails = ({ email, firstName, lastName, phone, privacy }) => {
+  if (
+    ![firstName, lastName, email, phone].every(value => typeof value === 'string') ||
+    privacy !== true
+  )
     return null;
+  const number = phone.trim();
+  const digits = number.replace(/\D/g, '');
   const details = {
+    accepted_email_marketing: false,
+    accepted_privacy_policy: true,
     email: email.trim(),
     first_name: firstName.trim(),
     last_name: lastName.trim(),
+    patient_phone_numbers: [{ number, phone_type: 'Other' }],
     receives_confirmation_emails: true,
+    unsubscribe_sms_marketing: true,
   };
   return details.first_name &&
     details.first_name.length <= 50 &&
     details.last_name &&
     details.last_name.length <= 255 &&
     details.email.length <= 254 &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email)
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email) &&
+    /^[+\d\s().-]{7,40}$/.test(number) &&
+    digits.length >= 7 &&
+    digits.length <= 15
     ? details
     : null;
 };
 
-const allowSubmission = req => {
+const allowRequest = (req, confirming) => {
   const now = Date.now();
-  if (now >= windowEnd) {
-    windowEnd = now + 10 * 60_000;
-    attempts = 0;
-    requestsByAddress.clear();
+  const key = confirming ? 'confirm' : 'read';
+  let limit = limits.get(key);
+  if (!limit || now >= limit.expires) {
+    limit = { addresses: new Map(), expires: now + 10 * 60_000, total: 0 };
+    limits.set(key, limit);
   }
-  const address = req.socket.remoteAddress;
-  const count = requestsByAddress.get(address) || 0;
-  if (attempts >= 120 || count >= 20) return false;
-  attempts++;
-  requestsByAddress.set(address, count + 1);
+  const peer = req.socket.remoteAddress;
+  const forwarded = req.headers['x-real-ip'];
+  const address =
+    peer === process.env.AUTH_TRUSTED_PROXY_IP && typeof forwarded === 'string' && isIP(forwarded)
+      ? forwarded
+      : peer;
+  const count = limit.addresses.get(address) || 0;
+  if (limit.total >= (confirming ? 120 : 600) || count >= (confirming ? 20 : 90)) return false;
+  limit.total++;
+  limit.addresses.set(address, count + 1);
   return true;
 };
 
-export const optionsFor = () => ({
-  businesses: ids(process.env.CLINIKO_CUSTOM_BUSINESS_IDS),
-  practitioners: ids(process.env.CLINIKO_CUSTOM_PRACTITIONER_IDS),
-  types: ids(process.env.CLINIKO_INITIAL_TYPE_ID),
+const validDay = day =>
+  typeof day === 'string' &&
+  /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+  Number.isFinite(Date.parse(day)) &&
+  new Date(day).toISOString().slice(0, 10) === day;
+
+const shiftDay = (day, days) =>
+  new Date(Date.parse(day) + days * 86_400_000).toISOString().slice(0, 10);
+const bookingHorizon = today => {
+  const end = new Date(today);
+  end.setUTCFullYear(end.getUTCFullYear() + 2);
+  return end.toISOString().slice(0, 10);
+};
+
+const availableDiscoveryTimes = async (from, to = from) => {
+  const slots = [];
+  for (let start = from; start <= to; start = shiftDay(start, 7)) {
+    const end = shiftDay(start, 6);
+    slots.push(
+      ...(await bookingTimes(business, practitioner, service, start, end < to ? end : to)),
+    );
+  }
+  if (!slots.length) return slots;
+  const reservedEnd = slot => new Date(Date.parse(slot) + reservedMinutes * 60_000).toISOString();
+  const pending = await uncertainBookingIntervals(slots[0], reservedEnd(slots.at(-1)));
+  return slots.filter(
+    slot => !pending.some(interval => interval.starts < reservedEnd(slot) && interval.ends > slot),
+  );
+};
+
+const unavailable = 'Discovery call booking is currently unavailable. Please contact the practice.';
+const review = id => ({
+  error:
+    'We could not confirm your booking. Please contact the practice before trying again. Your reference is ' +
+    id +
+    '.',
 });
+const retryable = 'That time is no longer available. Please choose another time.';
+const sameStart = (slots, start) => slots.some(slot => Date.parse(slot) === Date.parse(start));
+const definitiveRejection = error => [400, 401, 403, 404, 422, 429].includes(error.status);
+const validAppointment = (row, patient, start, end) =>
+  idPattern.test(String(row.id)) &&
+  linkId(row.patient) === patient &&
+  linkId(row.business) === business &&
+  linkId(row.practitioner) === practitioner &&
+  linkId(row.appointment_type) === service &&
+  Date.parse(row.starts_at) === Date.parse(start) &&
+  Date.parse(row.ends_at) === Date.parse(end) &&
+  !row.cancelled_at &&
+  !row.archived_at &&
+  !row.deleted_at;
+
+const patientReference = id => 'AU discovery ' + id;
+const appointmentReference = id => 'Website discovery call reference: ' + id;
+
+const recoverPatient = async (id, details) => {
+  const data = await cliniko('patients', {
+    query: new URLSearchParams({
+      per_page: '2',
+      'q[]': 'old_reference_id:=' + patientReference(id),
+    }),
+  });
+  const matches = data.patients.filter(
+    row =>
+      row.old_reference_id === patientReference(id) &&
+      !row.archived_at &&
+      row.email === details.email &&
+      row.first_name === details.first_name &&
+      row.last_name === details.last_name &&
+      idPattern.test(String(row.id)),
+  );
+  return matches.length === 1 && !data.links?.next ? String(matches[0].id) : null;
+};
+
+const recoverAppointment = async (record, id) => {
+  if (record.appointment) return cliniko('individual_appointments/' + record.appointment);
+  const query = new URLSearchParams({ per_page: '50' });
+  query.append('q[]', 'practitioner_id:=' + practitioner);
+  query.append('q[]', 'starts_at:=' + record.starts);
+  const data = await cliniko('individual_appointments', { query });
+  const matches = data.individual_appointments.filter(
+    row =>
+      row.notes === appointmentReference(id) &&
+      validAppointment(row, record.patient, record.starts, record.ends),
+  );
+  return matches.length === 1 && !data.links?.next ? matches[0] : null;
+};
+
+const confirmAppointmentRecord = async (connection, id, row, patient, start, end) => {
+  if (!row || !validAppointment(row, patient, start, end)) return false;
+  const appointment = String(row.id);
+  await updateBooking(connection, id, 'appointment-pending', patient, appointment);
+  const result = await cliniko('individual_appointments/' + appointment + '/conflicts');
+  if (result.conflicts?.exist !== false) return false;
+  await updateBooking(connection, id, 'confirmed', patient, appointment);
+  return true;
+};
+
+const confirmDiscovery = async (input, details, reply) => {
+  const { day, requestId } = input;
+  const start = new Date(input.start).toISOString();
+  const fingerprint = createHash('sha256')
+    .update(JSON.stringify([requestId, business, practitioner, service, start, details]))
+    .digest('hex');
+  const result = await withBookingLock(async connection => {
+    const previous = await findBooking(connection, requestId);
+    if (previous?.fingerprint !== undefined && previous.fingerprint !== fingerprint)
+      return [409, { error: 'This booking reference has already been used.' }];
+    if (previous?.state === 'confirmed')
+      return [200, { reference: requestId, start: previous.starts }];
+    if (previous?.state === 'appointment-pending') {
+      const appointment = await recoverAppointment(previous, requestId);
+      const saved = await confirmAppointmentRecord(
+        connection,
+        requestId,
+        appointment,
+        previous.patient,
+        previous.starts,
+        previous.ends,
+      );
+      return saved
+        ? [200, { reference: requestId, start: previous.starts }]
+        : [502, review(requestId)];
+    }
+    if (
+      previous?.state === 'appointment-rejected' ||
+      previous?.state === 'reviewed' ||
+      (await legacyBooking(connection, requestId))
+    )
+      return [502, review(requestId)];
+    let patient = previous?.patient;
+    if (previous?.state === 'patient-pending') {
+      patient = await recoverPatient(requestId, details);
+      if (!patient) return [502, review(requestId)];
+      await updateBooking(connection, requestId, 'patient-created', patient);
+    }
+    const type = await cliniko('appointment_types/' + service);
+    if (!bookableType(type)) return [503, { error: unavailable }];
+    const end = new Date(Date.parse(start) + type.duration_in_minutes * 60_000).toISOString();
+    if (previous && previous.ends !== end) return [502, review(requestId)];
+    if (await hasUncertainAppointment(connection, requestId, start, end))
+      return patient ? [502, review(requestId)] : [409, { error: retryable }];
+    const slots = await bookingTimes(business, practitioner, service, day);
+    if (!sameStart(slots, start))
+      return patient ? [502, review(requestId)] : [409, { error: retryable }];
+    if (!previous) await beginBooking(connection, requestId, fingerprint, start, end);
+    if (!patient) {
+      await updateBooking(connection, requestId, 'patient-pending');
+      try {
+        const created = await cliniko('patients', {
+          body: { ...details, old_reference_id: patientReference(requestId) },
+          method: 'POST',
+        });
+        patient = String(created.id);
+        if (!idPattern.test(patient)) throw new Error('Missing patient identifier');
+        await updateBooking(connection, requestId, 'patient-created', patient);
+      } catch (error) {
+        if (definitiveRejection(error)) {
+          await updateBooking(connection, requestId, 'patient-rejected');
+          return [
+            422,
+            {
+              error:
+                'Your details could not be accepted. Please check them or contact the practice.',
+            },
+          ];
+        }
+        return [502, review(requestId)];
+      }
+    }
+    // Another Cliniko user could have booked the slot while the patient was being created.
+    if (!sameStart(await bookingTimes(business, practitioner, service, day), start)) {
+      await updateBooking(connection, requestId, 'appointment-rejected', patient);
+      return [502, review(requestId)];
+    }
+    await updateBooking(connection, requestId, 'appointment-pending', patient);
+    try {
+      const appointment = await cliniko('individual_appointments', {
+        body: {
+          appointment_type_id: service,
+          business_id: business,
+          ends_at: end,
+          notes: appointmentReference(requestId),
+          patient_id: patient,
+          practitioner_id: practitioner,
+          starts_at: start,
+        },
+        method: 'POST',
+      });
+      // Persist the returned ID before checking for conflicts. A failed read is uncertain,
+      // so a subsequent check must never send another appointment create request.
+      if (!idPattern.test(String(appointment.id))) return [502, review(requestId)];
+      await updateBooking(
+        connection,
+        requestId,
+        'appointment-pending',
+        patient,
+        String(appointment.id),
+      );
+      if (
+        !(await confirmAppointmentRecord(connection, requestId, appointment, patient, start, end))
+      )
+        return [502, review(requestId)];
+      return [201, { reference: requestId, start }];
+    } catch (error) {
+      if (definitiveRejection(error) && !(await findBooking(connection, requestId))?.appointment)
+        await updateBooking(connection, requestId, 'appointment-rejected', patient);
+      return [502, review(requestId)];
+    }
+  });
+  return result
+    ? reply(...result)
+    : reply(409, { error: 'Another booking is being processed. Please try again shortly.' });
+};
 
 export const customBooking = async (req, res, next) => {
   const path = req.url?.split('?')[0];
-  if (!['/api/booking/confirm', '/api/booking/options', '/api/booking/times'].includes(path))
+  if (
+    ![
+      '/api/booking/confirm',
+      '/api/booking/dates',
+      '/api/booking/options',
+      '/api/booking/times',
+    ].includes(path)
+  )
     return next();
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Content-Type', 'application/json');
@@ -91,161 +324,101 @@ export const customBooking = async (req, res, next) => {
   if (req.method !== (confirming ? 'POST' : 'GET'))
     return reply(405, { error: 'Method not allowed.' });
   const origin = process.env.PATIENT_PORTAL_ORIGIN;
-  if (confirming && (!origin || req.headers.origin !== origin))
+  if (
+    confirming &&
+    (req.headers.origin !== origin ||
+      !origin ||
+      req.headers['content-type']?.split(';')[0] !== 'application/json')
+  )
     return reply(403, { error: 'Book from the practice website.' });
-
+  if (!discoveryEnabled() || !origin) return reply(503, { error: unavailable });
+  if (!allowRequest(req, confirming)) {
+    res.setHeader('Retry-After', '600');
+    return reply(429, { error: 'Too many booking requests. Please try again in a few minutes.' });
+  }
+  let requestId;
   try {
     const params = new URL(req.url, 'http://localhost').searchParams;
     let input = Object.fromEntries(params);
     if (confirming) {
-      let raw = '';
-      for await (const chunk of req) {
-        raw += chunk;
-        if (raw.length > 4096) return reply(413, { error: 'Request is too large.' });
+      const chunks = [];
+      let bytes = 0;
+      for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+        bytes += chunk.length;
+        if (bytes > 4096) return reply(413, { error: 'Request is too large.' });
+        chunks.push(chunk);
       }
       try {
-        input = JSON.parse(raw);
+        input = JSON.parse(Buffer.concat(chunks).toString('utf8'));
       } catch {
         return reply(400, { error: 'Invalid booking details.' });
       }
     }
-
-    const mode = input?.mode;
-    if (mode !== 'initial') return reply(400, { error: 'Choose a booking type.' });
-    const { businesses, practitioners, types } = optionsFor();
-    if (
-      process.env.CLINIKO_CUSTOM_BOOKING !== 'true' ||
-      !origin ||
-      !types.length ||
-      !businesses.length ||
-      !practitioners.length
-    ) {
-      return reply(503, { error: 'Please use Cliniko online booking to choose a time.' });
-    }
+    if (input?.mode !== 'initial') return reply(400, { error: 'Choose a booking type.' });
     if (path.endsWith('/options')) {
-      const list = (resource, values) =>
-        Promise.all(values.map(id => cliniko(resource + '/' + id)));
-      const [services, locations, people] = await Promise.all([
-        list('appointment_types', types),
-        list('businesses', businesses),
-        list('practitioners', practitioners),
+      const [type, person, location] = await Promise.all([
+        cliniko('appointment_types/' + service),
+        cliniko('practitioners/' + practitioner),
+        cliniko('businesses/' + business),
       ]);
+      if (
+        !bookableType(type) ||
+        person.active !== true ||
+        person.show_in_online_bookings !== true ||
+        location.archived_at ||
+        location.show_in_online_bookings !== true
+      )
+        return reply(503, { error: unavailable });
       return reply(200, {
-        locations: locations
-          .filter(item => !item.archived_at && item.show_in_online_bookings !== false)
-          .map(({ business_name, id }) => ({ id: String(id), name: business_name })),
-        practitioners: people
-          .filter(item => item.active !== false && item.show_in_online_bookings !== false)
-          .map(({ display_name, first_name, id, last_name }) => ({
-            id: String(id),
-            name: display_name || [first_name, last_name].filter(Boolean).join(' '),
-          })),
-        services: services.filter(canBookDirectly).map(({ duration_in_minutes, id, name }) => ({
-          duration: duration_in_minutes,
-          id: String(id),
-          name,
-        })),
+        lastDay: bookingHorizon(londonDay.format()),
+        locations: [{ id: business, name: location.business_name }],
+        practitioners: [{ id: practitioner, name: person.display_name || 'Discovery' }],
+        services: [{ duration: callMinutes, id: service, name: type.name }],
         today: londonDay.format(),
       });
     }
-
-    const { day, location, practitioner, requestId, service, start } = input;
-    if (
-      !types.includes(service) ||
-      !businesses.includes(location) ||
-      !practitioners.includes(practitioner) ||
-      typeof day !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
-      !Number.isFinite(Date.parse(day)) ||
-      new Date(day).toISOString().slice(0, 10) !== day ||
-      day < londonDay.format()
-    ) {
-      return reply(400, { error: 'Choose a service, practitioner, location and valid date.' });
+    if (path.endsWith('/dates')) {
+      const first = input.month + '-01';
+      if (!validDay(first)) return reply(400, { error: 'Choose a valid month.' });
+      const today = londonDay.format();
+      const lastDay = bookingHorizon(today);
+      const next = new Date(first);
+      next.setUTCMonth(next.getUTCMonth() + 1);
+      const last = shiftDay(next.toISOString().slice(0, 10), -1);
+      const from = first < today ? today : first;
+      const to = last > lastDay ? lastDay : last;
+      if (from > to) return reply(200, { dates: [] });
+      const type = await cliniko('appointment_types/' + service);
+      if (!bookableType(type)) return reply(503, { error: unavailable });
+      const slots = await availableDiscoveryTimes(from, to);
+      return reply(200, {
+        dates: [...new Set(slots.map(slot => londonDay.format(new Date(slot))))],
+      });
     }
-
-    const type = await cliniko('appointment_types/' + service);
-    if (!canBookDirectly(type))
-      return reply(409, { error: 'Use Cliniko online booking for this service.' });
-    const getTimes = () => bookingTimes(location, practitioner, service, day);
-    if (!confirming) return reply(200, { slots: await getTimes() });
-
+    const { day, location, practitioner: person, service: type } = input;
+    if (location !== business || person !== practitioner || type !== service || !validDay(day))
+      return reply(400, { error: 'Choose a valid discovery call date.' });
+    if (!confirming) {
+      const today = londonDay.format();
+      if (day < today || day > bookingHorizon(today))
+        return reply(400, { error: 'Choose a date within the booking period.' });
+      const type = await cliniko('appointment_types/' + service);
+      if (!bookableType(type)) return reply(503, { error: unavailable });
+      return reply(200, { slots: await availableDiscoveryTimes(day) });
+    }
     const details = patientDetails(input);
     if (
       !details ||
-      typeof start !== 'string' ||
-      !Number.isFinite(Date.parse(start)) ||
-      typeof requestId !== 'string' ||
-      !/^[a-f0-9-]{36}$/.test(requestId)
-    ) {
+      typeof input.start !== 'string' ||
+      !Number.isFinite(Date.parse(input.start)) ||
+      londonDay.format(new Date(input.start)) !== day ||
+      typeof input.requestId !== 'string' ||
+      !referencePattern.test(input.requestId)
+    )
       return reply(400, { error: 'Choose a time and complete your booking details.' });
-    }
-    if (!allowSubmission(req))
-      return reply(429, { error: 'Too many booking attempts. Try again in a few minutes.' });
-    if (activePractitioners.has(practitioner))
-      return reply(409, {
-        error: 'Another booking is being processed. Please try again in a moment.',
-      });
-    activePractitioners.add(practitioner);
-    try {
-      const fingerprint = createHash('sha256')
-        .update(
-          JSON.stringify([
-            requestId,
-            mode,
-            service,
-            location,
-            practitioner,
-            day,
-            start,
-            null,
-            details,
-          ]),
-        )
-        .digest('hex');
-      const claim = await claimBooking(requestId, fingerprint);
-      if (!claim.acquired) {
-        if (claim.fingerprint === fingerprint && claim.appointment)
-          return reply(200, { start: claim.starts });
-        return reply(409, {
-          error: 'This booking could not be confirmed. Contact the practice before booking again.',
-        });
-      }
-      let attemptedWrite = false;
-      try {
-        const slots = await getTimes();
-        if (!slots.includes(start))
-          return reply(409, { error: 'That time is no longer available. Check for another time.' });
-        attemptedWrite = true;
-        const patientId = String((await cliniko('patients', { body: details, method: 'POST' })).id);
-        if (!idPattern.test(patientId)) throw new Error('Missing patient ID');
-        const appointment = await cliniko('individual_appointments', {
-          body: {
-            appointment_type_id: service,
-            business_id: location,
-            patient_id: patientId,
-            practitioner_id: practitioner,
-            starts_at: start,
-          },
-          method: 'POST',
-        });
-        if (
-          !idPattern.test(String(appointment.id)) ||
-          Date.parse(appointment.starts_at) !== Date.parse(start)
-        )
-          throw new Error('Missing booking confirmation');
-        await finishBooking(requestId, String(appointment.id), appointment.starts_at);
-        return reply(201, { start: appointment.starts_at });
-      } finally {
-        if (!attemptedWrite) await clearUnstartedBooking(requestId);
-      }
-    } finally {
-      activePractitioners.delete(practitioner);
-    }
+    requestId = input.requestId;
+    return await confirmDiscovery(input, details, reply);
   } catch {
-    return reply(502, {
-      error: confirming
-        ? 'We couldn’t confirm your booking. Contact the practice to check before booking again.'
-        : 'We couldn’t load live availability. Please try again or use Cliniko online booking.',
-    });
+    return reply(502, confirming && requestId ? review(requestId) : { error: unavailable });
   }
 };

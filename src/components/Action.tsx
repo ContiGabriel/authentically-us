@@ -16,7 +16,7 @@ export const Action = ({ calendar = false, children, href, outline = false }: Ac
     onFocus: onBookingFocus,
     onMouseEnter: onBookingHover,
     onTouchStart: onBookingTouch,
-  } = useLinkProps({ search: { view: 'booking' }, to: routePaths.clientPortal });
+  } = useLinkProps({ to: routePaths.discoveryCall });
 
   const content = (
     <Box sx={{ alignItems: 'center', display: 'inline-flex', gap: 1 }}>

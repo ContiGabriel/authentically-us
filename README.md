@@ -68,7 +68,17 @@ Set a placement start date and optional target for student practitioners. Admins
 
 ### Public booking
 
-Configure the initial consultation type with `CLINIKO_INITIAL_TYPE_ID`. To use the custom booking form, also set `CLINIKO_CUSTOM_BUSINESS_IDS`, `CLINIKO_CUSTOM_PRACTITIONER_IDS`, `PATIENT_PORTAL_ORIGIN`, and `CLINIKO_CUSTOM_BOOKING=true`. The Cliniko booking URL remains available as a fallback.
+The discovery call uses the dedicated practitioner, appointment type and business configured in `server/discovery-booking-config.mjs`. These IDs were verified against Cliniko. Enable online bookings for all three in Cliniko and configure the practitioner's schedule. Set `PATIENT_PORTAL_ORIGIN`, `CLINIKO_API_KEY`, and `CLINIKO_CUSTOM_BOOKING=true`. The Cliniko booking URL remains available as a fallback.
+
+Configure the Cliniko discovery appointment type for 25 minutes to reserve 15 minutes of client contact and 10 minutes of admin time. The website advertises 15 minutes and only offers times when Cliniko has the full 25-minute slot available. Set **Settings → Online bookings → Max appointments per day segment** to Unlimited to return every available appointment time. This setting applies to all online bookings at the practice. The calendar enables dates returned by Cliniko for the selected month.
+
+Run `pnpm db:setup` before deploying so the durable discovery booking requests table exists. The form collects name, email, telephone and acknowledgement of the privacy policy. Confirmation is sent only after Cliniko returns the expected patient appointment and the conflict check reports no conflict. Cliniko's confirmation email configuration must also be enabled if the practice expects email confirmations.
+
+Booking writes are serialized across application instances sharing MySQL. Each request has a unique reference, allowing identical retries to return an existing confirmation or reconcile an uncertain Cliniko response. The patient external reference and appointment notes contain that booking reference. The website does not automatically combine patients by unverified email address.
+
+An uncertain booking gives the client their reference and displays a review item in the staff contact inbox after a short grace period. Staff should locate the patient and appointment in Cliniko using the reference or recorded IDs, check for duplicates and conflicts, contact the client as appropriate, then mark the item reviewed. This releases the website's hold. Booking requests retain IDs, status and a fingerprint, while contact details remain in Cliniko.
+
+Run `pnpm test:discovery` against local MySQL to exercise the booking flow with mocked Cliniko responses. The test uses synthetic data, cleans its own rows and makes no real Cliniko API writes.
 
 
 ## Contact form

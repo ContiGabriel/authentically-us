@@ -1,5 +1,6 @@
 import { PortalFrame } from '../components/layout/PortalFrame';
 import { PlacementReview, usePlacementOverview } from '../components/placement/PlacementReview';
+import { BookingReviewInbox } from '../components/staff/BookingReviewInbox';
 import { StaffContactInbox } from '../components/staff/StaffContactInbox';
 import { translateError } from '../i18n/translateError';
 import { usePlacementTasks } from '../queries/placementTaskQueries';
@@ -145,11 +146,18 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
         hidden={section !== 0}
       >
         {dashboard ? (
-          <StaffContactInbox
-            busy={busy}
-            markHandled={id => void send('handle-message', { id })}
-            messages={dashboard.messages}
-          />
+          <>
+            <BookingReviewInbox
+              busy={busy}
+              issues={dashboard.bookingIssues}
+              review={id => void send('review-booking', { id })}
+            />
+            <StaffContactInbox
+              busy={busy}
+              markHandled={id => void send('handle-message', { id })}
+              messages={dashboard.messages}
+            />
+          </>
         ) : (
           dashboardQuery.isPending && <p role="status">{t('staffPortal.loadingTheDashboard')}</p>
         )}

@@ -7,7 +7,7 @@ export const practiceContact = {
   phoneHref: 'tel:+441905982958',
 } as const;
 
-export const consultationLink = `${routePaths.clientPortal}?view=booking`;
+export const consultationLink = routePaths.discoveryCall;
 export const review = 'https://g.page/r/CYumRpDfoMkzEBM/review';
 
 export const sessionOptions = [

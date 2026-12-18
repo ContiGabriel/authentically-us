@@ -1,96 +1,61 @@
+import { useBookingDatesQuery } from '../../queries/bookingQueries';
 import { bookingFormSx, bookingSearchSx } from '../../theme/bookingStyles';
 import { DatePickerField } from '../DatePickerField';
-import { SelectField } from '../SelectField';
-import East from '@mui/icons-material/East';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import MenuItem from '@mui/material/MenuItem';
+import Typography from '@mui/material/Typography';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BookingOptions } from '../../services/bookingService/interfaces';
-import type { SubmitEvent } from 'react';
 
 export const BookingSearchForm = ({
-  bookingDay,
   busy,
-  clearTimes,
-  findTimes,
   options,
   setDay,
 }: {
-  bookingDay: string;
   busy: boolean;
-  clearTimes: () => void;
-  findTimes: (event: SubmitEvent<HTMLFormElement>) => void;
   options: BookingOptions;
   setDay: (day: string) => void;
 }) => {
   const { t } = useTranslation();
+  const [month, setMonth] = useState(options.today.slice(0, 7));
+  const availability = useBookingDatesQuery(month);
+  const availableDays = availability.isError ? [] : (availability.data?.dates ?? []);
   return (
-    <Box component="form" onSubmit={findTimes} sx={bookingFormSx}>
-      <Box component="fieldset" disabled={busy} sx={bookingSearchSx}>
-        <SelectField
-          defaultValue={options.services[0].id}
-          disabled={busy}
-          label={t('customBooking.service')}
-          name="service"
-          onChange={clearTimes}
-          required
-        >
-          {options.services.map(option => (
-            <MenuItem key={option.id} value={option.id}>
-              {t('customBooking.serviceDuration', {
-                duration: option.duration,
-                service: option.name,
-              })}
-            </MenuItem>
-          ))}
-        </SelectField>
-        <SelectField
-          defaultValue={options.practitioners[0].id}
-          disabled={busy}
-          label={t('customBooking.practitioner')}
-          name="practitioner"
-          onChange={clearTimes}
-          required
-        >
-          {options.practitioners.map(option => (
-            <MenuItem key={option.id} value={option.id}>
-              {option.name}
-            </MenuItem>
-          ))}
-        </SelectField>
-        {options.locations.length > 1 && (
-          <SelectField
-            defaultValue={options.locations[0].id}
-            disabled={busy}
-            label={t('customBooking.location')}
-            name="location"
-            onChange={clearTimes}
-            required
-          >
-            {options.locations.map(option => (
-              <MenuItem key={option.id} value={option.id}>
-                {option.name}
-              </MenuItem>
-            ))}
-          </SelectField>
-        )}
+    <Box sx={bookingFormSx}>
+      <Box sx={bookingSearchSx}>
         <DatePickerField
-          defaultDay={options.today}
+          availableDays={availableDays}
           disabled={busy}
           label={t('customBooking.date')}
+          loading={availability.isPending}
+          maxDay={options.lastDay}
           minDay={options.today}
-          onChange={value => {
-            setDay(value);
-            clearTimes();
-          }}
+          onChange={setDay}
+          onMonthChange={setMonth}
         />
       </Box>
-      <div>
-        <Button disabled={busy || !bookingDay} endIcon={<East />} type="submit" variant="contained">
-          {t('customBooking.findAvailableTimes')}
-        </Button>
-      </div>
+      {availability.isError ? (
+        <Alert
+          severity="error"
+          action={
+            <Button onClick={() => void availability.refetch()}>
+              {t('customBooking.pleaseTryAgain')}
+            </Button>
+          }
+        >
+          {t('customBooking.datesUnavailable')}
+        </Alert>
+      ) : (
+        <Typography color="text.secondary" variant="body2">
+          {availability.isPending
+            ? t('customBooking.loadingDates')
+            : availableDays.length
+              ? t('customBooking.availableDatesOnly')
+              : t('customBooking.noDatesThisMonth')}
+        </Typography>
+      )}
     </Box>
   );
 };

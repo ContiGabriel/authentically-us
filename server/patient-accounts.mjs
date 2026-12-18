@@ -45,26 +45,3 @@ export const markContactHandled = (id, actor, authorise) =>
       await recordAuditEvent(connection, { action: 'handle-contact-message', actor, target: id });
     return true;
   });
-
-export const claimBooking = async (id, fingerprint) => {
-  const inserted = await insertIfNew(
-    'INSERT INTO booking_requests (id, fingerprint) VALUES (?, ?)',
-    [id, fingerprint],
-  );
-  if (inserted) return { acquired: true };
-  return (
-    (await one('SELECT fingerprint, appointment, starts FROM booking_requests WHERE id = ?', [
-      id,
-    ])) ?? { acquired: false }
-  );
-};
-
-export const clearUnstartedBooking = id =>
-  execute('DELETE FROM booking_requests WHERE id = ? AND appointment IS NULL', [id]);
-
-export const finishBooking = (id, appointment, starts) =>
-  execute('UPDATE booking_requests SET appointment = ?, starts = ? WHERE id = ?', [
-    appointment,
-    starts,
-    id,
-  ]);

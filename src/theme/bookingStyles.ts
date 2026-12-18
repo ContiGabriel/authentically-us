@@ -25,7 +25,8 @@ export const PortalCard = styled('section')(portalCardSx);
 export const PortalForm = styled('form')(portalCardSx);
 
 export const customBookingSx: CSSObject = {
-  maxWidth: '68rem',
+  maxWidth: '50rem',
+  marginInline: 'auto',
   '&:has(> header)': { padding: 0, overflow: 'hidden' },
   '& .MuiOutlinedInput-root, & .MuiPickersOutlinedInput-root': {
     minHeight: '3rem',
@@ -81,7 +82,7 @@ export const bookingFormSx: CSSObject = {
 export const bookingSearchSx: CSSObject = {
   display: 'grid',
   gap: '.85rem 1rem',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 12rem), 1fr))',
+  gridTemplateColumns: 'minmax(0, 1fr)',
   '@media (max-width: 600px)': { gridTemplateColumns: 'minmax(0, 1fr)' },
 };
 

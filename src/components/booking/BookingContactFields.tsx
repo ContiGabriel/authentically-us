@@ -4,6 +4,7 @@ import {
   bookingDetailsSx,
   bookingFieldSx,
 } from '../../theme/bookingStyles';
+import { brand } from '../../theme/tokens';
 import Box from '@mui/material/Box';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -50,19 +51,43 @@ export const BookingContactFields = ({ busy }: { busy: boolean }) => {
             type="email"
           />
         </Box>
+        <Box sx={bookingFieldSx}>
+          <label htmlFor={`${fieldId}-phone`}>{t('customBooking.phone')}</label>
+          <TextField
+            autoComplete="tel"
+            id={`${fieldId}-phone`}
+            name="phone"
+            required
+            slotProps={{ htmlInput: { maxLength: 40, minLength: 7 } }}
+            type="tel"
+          />
+        </Box>
         <FormControlLabel
-          control={<Checkbox name="privacy" required />}
+          control={
+            <Checkbox
+              disableRipple
+              name="privacy"
+              required
+              sx={{
+                '&:hover': { bgcolor: brand.tint },
+                '&.Mui-focusVisible': { outline: `2px solid ${brand.focus}`, outlineOffset: 2 },
+                flexShrink: 0,
+              }}
+            />
+          }
           label={
             <Trans
               components={{
-                privacy: <Link target="_blank" to={routePaths.privacy} />,
+                privacy: <Link rel="noopener noreferrer" target="_blank" to={routePaths.privacy} />,
               }}
               i18nKey="customBooking.privacyConsent"
             />
           }
           sx={{
-            '& .MuiCheckbox-root': { paddingInlineStart: 0 },
-            alignSelf: 'end',
+            '& .MuiFormControlLabel-label': { lineHeight: 1.5 },
+            alignItems: 'center',
+            gridColumn: '1 / -1',
+            justifySelf: 'start',
             m: 0,
             minHeight: '3rem',
           }}

@@ -25,6 +25,8 @@ const serve = async (req, res) => {
   const path = req.url?.split('?')[0];
   if (req.method !== 'GET' && req.method !== 'HEAD')
     return res.writeHead(405, { Allow: 'GET, HEAD' }).end();
+  if (path === '/client-portal' || path === '/client-portal/')
+    return res.writeHead(308, { Location: '/book-a-discovery-call' }).end();
   if (!path || !/^\/(?:[\w-]+\/?)*(?:[\w-]+\.[\w]+)?$/.test(path) || path.startsWith('/api/'))
     return res.writeHead(404).end();
   const file = extname(path) ? path : path.replace(/\/$/, '') + '/index.html';

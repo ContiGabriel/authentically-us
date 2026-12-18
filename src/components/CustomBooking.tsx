@@ -2,8 +2,9 @@ import { translateError } from '../i18n/translateError';
 import {
   useBookingOptionsQuery,
   useConfirmBookingMutation,
-  useFindBookingTimes,
+  useBookingTimesQuery,
 } from '../queries/bookingQueries';
+import { ApiError } from '../services/apiClient';
 import { accountAlertSx, accountCardSx, accountIconSx } from '../theme/accountStyles';
 import {
   bookingBodySx,
@@ -16,26 +17,32 @@ import {
 } from '../theme/bookingStyles';
 import { brand } from '../theme/tokens';
 import { BookingContactFields } from './booking/BookingContactFields';
+import { BookingReceipt, type BookingReceiptDetails } from './booking/BookingReceipt';
 import { BookingSearchForm } from './booking/BookingSearchForm';
-import { ClinikoBookingFrame } from './ClinikoBookingFrame';
+import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
-import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import East from '@mui/icons-material/East';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import Radio from '@mui/material/Radio';
 import { type SubmitEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { BookingMode, BookingSelection } from '../services/bookingService/interfaces';
+import type {
+  BookingConfirmation,
+  BookingMode,
+  BookingSelection,
+} from '../services/bookingService/interfaces';
 
 const london = { timeZone: 'Europe/London' };
 
 type CustomBookingProps = {
   fallbackUrl?: string;
   mode: BookingMode;
+  onBooked: () => void;
 };
 
-export const CustomBooking = ({ fallbackUrl, mode }: CustomBookingProps) => {
+export const CustomBooking = ({ fallbackUrl, mode, onBooked }: CustomBookingProps) => {
   const { i18n, t } = useTranslation();
 
   const date = new Intl.DateTimeFormat(i18n.language, { ...london, dateStyle: 'full' });
@@ -43,75 +50,81 @@ export const CustomBooking = ({ fallbackUrl, mode }: CustomBookingProps) => {
 
   const needsDetails = mode === 'initial';
   const { data: options, error: optionsError, isPending: loading } = useBookingOptionsQuery(mode);
-  const findBookingTimes = useFindBookingTimes();
   const confirmBooking = useConfirmBookingMutation();
   const [day, setDay] = useState<string>();
-  const bookingDay = day ?? options?.today ?? '';
-  const [findingTimes, setFindingTimes] = useState(false);
-  const busy = findingTimes || confirmBooking.isPending;
+  const bookingDay = day ?? '';
   const [actionError, setActionError] = useState('');
-  const error = actionError || optionsError?.message;
-  const [selection, setSelection] = useState<BookingSelection | null>(null);
-  const [slots, setSlots] = useState<null | string[]>(null);
+  const selection: BookingSelection | null =
+    bookingDay && options?.locations[0] && options.practitioners[0] && options.services[0]
+      ? {
+          day: bookingDay,
+          location: options.locations[0].id,
+          mode,
+          practitioner: options.practitioners[0].id,
+          service: options.services[0].id,
+        }
+      : null;
+  const times = useBookingTimesQuery(selection);
+  const slots = times.isError ? null : (times.data?.slots ?? null);
+  const findingTimes = Boolean(selection) && times.isFetching;
+  const busy = findingTimes || confirmBooking.isPending;
+  const error = actionError || times.error?.message || optionsError?.message;
   const [start, setStart] = useState('');
-  const [confirmed, setConfirmed] = useState('');
+  const [confirmed, setConfirmed] = useState<BookingReceiptDetails | null>(null);
+  const [uncertain, setUncertain] = useState<BookingConfirmation | null>(null);
   const submissionRef = useRef<{ content: string; id: string } | null>(null);
+  const submittingRef = useRef(false);
 
-  const clearTimes = () => {
-    setSlots(null);
+  const chooseDay = (value: string) => {
+    setDay(value);
     setStart('');
     setActionError('');
   };
 
-  const findTimes = async (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!bookingDay || busy) return;
-    const form = new FormData(event.currentTarget);
-    const values: BookingSelection = {
-      day: bookingDay,
-      location:
-        options?.locations.length === 1
-          ? options.locations[0].id
-          : String(form.get('location') ?? ''),
-      mode,
-      practitioner: String(form.get('practitioner') ?? ''),
-      service: String(form.get('service') ?? ''),
-    };
-    clearTimes();
-    setFindingTimes(true);
-    try {
-      const data = await findBookingTimes(values);
-      setSelection(values);
-      setSlots(data.slots);
-    } catch (issue) {
-      setActionError(issue instanceof Error ? issue.message : t('customBooking.pleaseTryAgain'));
-    } finally {
-      setFindingTimes(false);
-    }
-  };
-
-  const confirm = async (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!selection || !start || busy) return;
-    const details = needsDetails ? Object.fromEntries(new FormData(event.currentTarget)) : {};
-    const body = { ...selection, ...details, mode, privacy: details.privacy === 'on', start };
-    const content = JSON.stringify(body);
+  const sendBooking = async (body: BookingConfirmation) => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setActionError('');
     try {
-      if (submissionRef.current?.content !== content)
-        submissionRef.current = { content, id: crypto.randomUUID() };
-      const data = await confirmBooking.mutateAsync({
-        ...body,
-        requestId: submissionRef.current.id,
+      const data = await confirmBooking.mutateAsync(body);
+      setConfirmed({
+        duration: options?.services[0]?.duration ?? 15,
+        reference: data.reference,
+        start: data.start,
+        submitted: body,
       });
-      setConfirmed(data.start);
+      setUncertain(null);
+      submissionRef.current = null;
+      onBooked();
     } catch (issue) {
+      if (!(issue instanceof ApiError) || issue.status >= 500) setUncertain(body);
       setActionError(
         issue instanceof Error
           ? issue.message
           : t('customBooking.pleaseCheckWithThePracticeBefore'),
       );
+      if (
+        issue instanceof ApiError &&
+        issue.status === 409 &&
+        issue.message.includes('no longer available')
+      ) {
+        setStart('');
+        void times.refetch();
+      }
+    } finally {
+      submittingRef.current = false;
     }
+  };
+
+  const confirm = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selection || !start || !slots?.includes(start) || busy) return;
+    const details = needsDetails ? Object.fromEntries(new FormData(event.currentTarget)) : {};
+    const body = { ...selection, ...details, mode, privacy: details.privacy === 'on', start };
+    const content = JSON.stringify(body);
+    if (submissionRef.current?.content !== content)
+      submissionRef.current = { content, id: crypto.randomUUID() };
+    await sendBooking({ ...body, requestId: submissionRef.current.id });
   };
 
   const fallback = fallbackUrl && (
@@ -139,22 +152,30 @@ export const CustomBooking = ({ fallbackUrl, mode }: CustomBookingProps) => {
     options.locations.length > 0;
   const title =
     mode === 'initial' ? t('customBooking.findAConsultation') : t('customBooking.findAFollowUp');
-  const showEmbeddedFallback = !loading && !ready && Boolean(fallbackUrl);
   const selectedService = options?.services.find(item => item.id === selection?.service);
 
-  if (confirmed)
+  if (confirmed) return <BookingReceipt {...confirmed} />;
+
+  if (uncertain)
     return (
       <Box component="section" role="status" sx={{ ...accountCardSx, ...customBookingSx }}>
-        <Box component="span" sx={accountIconSx}>
-          <CheckCircleOutlined />
+        <h2>{t('customBooking.bookingNeedsChecking')}</h2>
+        <p>{t('customBooking.bookingNeedsCheckingHelp')}</p>
+        <Box component="p" sx={{ overflowWrap: 'anywhere' }}>
+          {t('customBooking.bookingReference', { reference: uncertain.requestId })}
         </Box>
-        <h2>{t('customBooking.appointmentBooked')}</h2>
         <p>
-          {t('customBooking.confirmedDateTime', {
-            date: date.format(new Date(confirmed)),
-            time: time.format(new Date(confirmed)),
-          })}
+          <a href="tel:+441905982958">01905 982958</a> ·{' '}
+          <a href="mailto:admin@authenticallyus.org">admin@authenticallyus.org</a>
         </p>
+        <Button disabled={busy} onClick={() => void sendBooking(uncertain)} variant="outlined">
+          {t('customBooking.checkBookingAgain')}
+        </Button>
+        {actionError && (
+          <Box component="p" role="alert" sx={accountAlertSx}>
+            {translateError(t, actionError)}
+          </Box>
+        )}
       </Box>
     );
 
@@ -173,18 +194,27 @@ export const CustomBooking = ({ fallbackUrl, mode }: CustomBookingProps) => {
           <CalendarMonthOutlined aria-hidden="true" />
         </Box>
         <h2>{title}</h2>
+        {ready && (
+          <Chip
+            icon={<AccessTimeOutlined />}
+            label={t('customBooking.discoveryDuration', { duration: options.services[0].duration })}
+            sx={{ bgcolor: brand.surface, color: brand.teal, ml: { sm: 'auto' } }}
+          />
+        )}
       </Box>
       <Box sx={bookingBodySx}>
         {loading && <p role="status">{t('customBooking.loadingBookingOptions')}</p>}
         {ready && (
-          <BookingSearchForm
-            bookingDay={bookingDay}
-            busy={busy}
-            clearTimes={clearTimes}
-            findTimes={findTimes}
-            options={options}
-            setDay={setDay}
-          />
+          <>
+            <Box component="p" sx={{ color: 'text.secondary', mb: 2, mt: 0 }}>
+              {t('customBooking.discoveryDetails')}
+            </Box>
+            <BookingSearchForm
+              busy={confirmBooking.isPending}
+              options={options}
+              setDay={chooseDay}
+            />
+          </>
         )}
         {slots &&
           (slots.length ? (
@@ -212,19 +242,12 @@ export const CustomBooking = ({ fallbackUrl, mode }: CustomBookingProps) => {
                   );
                 })}
               </Box>
-              {start && (
+              {start && slots.includes(start) && (
                 <>
                   {needsDetails && <BookingContactFields busy={busy} />}
                   <Box sx={bookingReviewSx}>
                     <div>
-                      <strong>
-                        {t('customBooking.appointmentWithPractitioner', {
-                          practitioner: options?.practitioners.find(
-                            item => item.id === selection?.practitioner,
-                          )?.name,
-                          service: selectedService?.name,
-                        })}
-                      </strong>
+                      <strong>{selectedService?.name}</strong>
                       <p>
                         {t('customBooking.appointmentDateTime', {
                           date: date.format(new Date(start)),
@@ -243,20 +266,20 @@ export const CustomBooking = ({ fallbackUrl, mode }: CustomBookingProps) => {
             <p role="status">{t('customBooking.noTimesAvailableForThisSelection')}</p>
           ))}
         {busy && <p role="status">{t('customBooking.pleaseWait')}</p>}
-        {error && !showEmbeddedFallback && (
+        {error && (
           <Box component="p" role="alert" sx={accountAlertSx}>
             {translateError(t, error)}
           </Box>
         )}
-        {showEmbeddedFallback && fallbackUrl && (
-          <ClinikoBookingFrame title={title} url={fallbackUrl} />
+        {times.isError && selection && (
+          <Button onClick={() => void times.refetch()}>{t('customBooking.pleaseTryAgain')}</Button>
         )}
-        {fallback && (
+        {!ready && !loading && fallback && (
           <Box component="p" sx={{ mt: '1rem' }}>
             {fallback}
           </Box>
         )}
-        {!loading && !ready && !fallback && (
+        {!loading && !ready && (
           <p>
             {t('customBooking.call') + ' '} <a href="tel:+441905982958">01905 982958</a>{' '}
             {' ' + t('customBooking.orEmail') + ' '}{' '}

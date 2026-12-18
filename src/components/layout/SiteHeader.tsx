@@ -98,10 +98,10 @@ export const SiteHeader = ({ hash, path }: { hash: string; path: string }) => {
 
   const bookingLink = (mobile = false) => (
     <BookingNavLink
-      aria-current={path === routePaths.clientPortal ? 'page' : undefined}
+      aria-current={path === routePaths.discoveryCall ? 'page' : undefined}
       mobile={mobile}
       onClick={closeNav}
-      to={routePaths.clientPortal}
+      to={routePaths.discoveryCall}
     >
       {t('siteLayout.bookADiscoveryCall')}
     </BookingNavLink>

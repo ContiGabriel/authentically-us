@@ -65,7 +65,7 @@ export const Terms = () => {
       <p>{t('policies.servicesIncludePsychotherapyGroupCounsellingAnd')}</p>
       <p>
         <Trans
-          components={{ cliniko: <Link to={routePaths.clientPortal} /> }}
+          components={{ cliniko: <Link to={routePaths.discoveryCall} /> }}
           i18nKey="policies.onlineBookingPolicy"
         />
       </p>
