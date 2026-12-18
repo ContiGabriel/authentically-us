@@ -170,7 +170,7 @@
     "pleaseWait": "Please wait…",
     "phone": "Telephone number",
     "practitioner": "Practitioner",
-    "privacyConsent": "I've read the <privacy>privacy policy</privacy>.",
+    "privacyConsent": "I've read the <privacy>privacy policy</privacy>",
     "service": "Service",
     "serviceDuration": "{{service}} · {{duration, number}} min",
     "toBook": "to book.",

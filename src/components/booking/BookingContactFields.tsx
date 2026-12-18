@@ -84,6 +84,7 @@ export const BookingContactFields = ({ busy }: { busy: boolean }) => {
             />
           }
           sx={{
+            '& .MuiFormControlLabel-asterisk': { color: brand.required },
             '& .MuiFormControlLabel-label': { lineHeight: 1.5 },
             alignItems: 'center',
             gridColumn: '1 / -1',

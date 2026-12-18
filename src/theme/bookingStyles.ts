@@ -143,7 +143,13 @@ export const bookingDetailsFieldsSx: CSSObject = {
 export const bookingFieldSx: CSSObject = {
   display: 'grid',
   gap: '.3rem',
-  '& label': { color: brand.ink, fontSize: '1rem', fontWeight: '650', lineHeight: '1.4' },
+  '& label': {
+    '&::after': { color: brand.required, content: '" *"' },
+    color: brand.ink,
+    fontSize: '1rem',
+    fontWeight: '650',
+    lineHeight: '1.4',
+  },
 };
 
 export const bookingReviewSx: CSSObject = {
