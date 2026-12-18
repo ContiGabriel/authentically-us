@@ -11,10 +11,6 @@ import {
 } from '@tanstack/react-router';
 
 const AdminPortal = lazyRouteComponent(() => import('../pages/AdminPortal'), 'AdminPortal');
-const AdminPlacement = lazyRouteComponent(async () => {
-  const { AdminPortal } = await import('../pages/AdminPortal');
-  return { default: () => <AdminPortal placement /> };
-});
 const SignIn = lazyRouteComponent(() => import('../components/SignIn'), 'SignIn');
 const detailPage = (path: string) =>
   lazyRouteComponent(async () => {
@@ -64,6 +60,8 @@ const practitionerViews = {
   [routePaths.practitionerSupervision]: practitionerPage('supervision'),
   [routePaths.practitionerWorkHours]: practitionerPage('work'),
 };
+const isAdminRoute = (path: string) =>
+  path === routePaths.admin || path.startsWith(routePaths.admin + '/');
 
 const pageRoutes = (Object.keys(routes) as Array<keyof typeof routes>)
   .filter(
@@ -77,13 +75,11 @@ const pageRoutes = (Object.keys(routes) as Array<keyof typeof routes>)
       component:
         path === routePaths.signIn
           ? SignIn
-          : path === routePaths.admin
+          : isAdminRoute(path)
             ? AdminPortal
-            : path === routePaths.adminPlacementHours
-              ? AdminPlacement
-              : Object.hasOwn(practitionerViews, path)
-                ? practitionerViews[path as keyof typeof practitionerViews]
-                : detailPage(path),
+            : Object.hasOwn(practitionerViews, path)
+              ? practitionerViews[path as keyof typeof practitionerViews]
+              : detailPage(path),
       getParentRoute: () => rootRoute,
       path,
     }),

@@ -7,6 +7,7 @@ import { translateError } from '../i18n/translateError';
 import { useBookingConfigQuery } from '../queries/bookingQueries';
 import { usePlacementTasks } from '../queries/placementTaskQueries';
 import { useStaffActionMutation, useStaffDashboardQuery } from '../queries/staffQueries';
+import { routePaths } from '../routes/routePaths';
 import { brand } from '../theme/tokens';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import Alert from '@mui/material/Alert';
@@ -16,27 +17,27 @@ import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
-import { useState } from 'react';
+import { Link, Navigate, useLocation } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
+export const StaffPortal = () => {
   const { t } = useTranslation();
+  const pathname = useLocation({ select: state => state.pathname });
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
-  const [selectedSection, setSelectedSection] = useState<number | null>(null);
   const dashboardQuery = useStaffDashboardQuery();
   const config = useBookingConfigQuery();
   const configured = Boolean(config.data?.configured);
   const placements = usePlacementOverview(configured);
   const hasStudents = configured && Boolean(placements.data?.students.length);
   const placementTasks = usePlacementTasks(hasStudents);
-  const requestedSection = selectedSection ?? (configured ? (placement ? 2 : 0) : 3);
-  const section =
-    !configured && (requestedSection === 1 || requestedSection === 2)
-      ? 3
-      : requestedSection === 2 && !hasStudents
-        ? 0
-        : requestedSection;
+  const activePath =
+    pathname === routePaths.admin
+      ? configured
+        ? routePaths.adminContactInbox
+        : routePaths.adminClinikoSettings
+      : pathname;
   const dashboard = dashboardQuery.isError ? undefined : dashboardQuery.data;
   const staffAction = useStaffActionMutation();
   const busy = staffAction.isPending;
@@ -44,11 +45,10 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
   const pendingTotal = dashboard?.pendingCount ?? 0;
   const placementTotal = placementTasks.isError ? 0 : (placementTasks.data?.studentCount ?? 0);
 
-  const showSection = (value: number) => {
-    setSelectedSection(value);
+  useEffect(() => {
     setActionError('');
     setNotice('');
-  };
+  }, [pathname]);
 
   const send = async (action: string, fields?: Record<string, FormDataEntryValue>) => {
     setActionError('');
@@ -61,6 +61,27 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
       setActionError(issue instanceof Error ? issue.message : t('staffPortal.pleaseTryAgain'));
     }
   };
+
+  if (!config.isPending && pathname === routePaths.admin)
+    return (
+      <Navigate
+        replace
+        to={configured ? routePaths.adminContactInbox : routePaths.adminClinikoSettings}
+      />
+    );
+  if (
+    !config.isPending &&
+    !configured &&
+    (pathname === routePaths.adminPractitioners || pathname === routePaths.adminPlacementHours)
+  )
+    return <Navigate replace to={routePaths.adminClinikoSettings} />;
+  if (
+    configured &&
+    pathname === routePaths.adminPlacementHours &&
+    !placements.isPending &&
+    !hasStudents
+  )
+    return <Navigate replace to={routePaths.adminContactInbox} />;
 
   return (
     <PortalFrame labelledBy="staff-title">
@@ -98,7 +119,6 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
       )}
       <Tabs
         aria-label={t('staffPortal.staffPortal')}
-        onChange={(_, value: number) => showSection(value)}
         sx={{
           '& .MuiTab-root': {
             borderRadius: 1.5,
@@ -117,10 +137,12 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
           '& .MuiTabs-list': { flexWrap: 'wrap', gap: 1 },
           minHeight: 0,
         }}
-        value={section}
+        value={activePath}
       >
         <Tab
-          value={0}
+          component={Link}
+          to={routePaths.adminContactInbox}
+          value={routePaths.adminContactInbox}
           aria-controls="staff-panel-work"
           id="staff-tab-work"
           label={
@@ -132,7 +154,9 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
         />
         {configured && (
           <Tab
-            value={1}
+            component={Link}
+            to={routePaths.adminPractitioners}
+            value={routePaths.adminPractitioners}
             aria-controls="staff-panel-practitioners"
             id="staff-tab-practitioners"
             label={t('practitionerPortal.practitioners')}
@@ -140,7 +164,9 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
         )}
         {configured && hasStudents && (
           <Tab
-            value={2}
+            component={Link}
+            to={routePaths.adminPlacementHours}
+            value={routePaths.adminPlacementHours}
             aria-controls="staff-panel-placements"
             id="staff-tab-placements"
             label={
@@ -151,16 +177,21 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
             }
           />
         )}
-        <Tab value={3} label="Cliniko settings" />
+        <Tab
+          component={Link}
+          to={routePaths.adminClinikoSettings}
+          value={routePaths.adminClinikoSettings}
+          label={t('staffPortal.clinikoSettings')}
+        />
       </Tabs>
-      {section === 3 && <ClinikoSettings />}
+      {activePath === routePaths.adminClinikoSettings && <ClinikoSettings />}
       <Stack
         aria-labelledby="staff-tab-work"
         id="staff-panel-work"
         role="tabpanel"
         spacing={2.5}
-        sx={{ display: section === 0 ? undefined : 'none' }}
-        hidden={section !== 0}
+        sx={{ display: activePath === routePaths.adminContactInbox ? undefined : 'none' }}
+        hidden={activePath !== routePaths.adminContactInbox}
       >
         {dashboard ? (
           <>
@@ -179,7 +210,7 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
           dashboardQuery.isPending && <p role="status">{t('staffPortal.loadingTheDashboard')}</p>
         )}
       </Stack>
-      {section === 1 && configured && (
+      {activePath === routePaths.adminPractitioners && configured && (
         <Box
           aria-labelledby="staff-tab-practitioners"
           id="staff-panel-practitioners"
@@ -188,7 +219,7 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
           <PractitionerManagement />
         </Box>
       )}
-      {section === 2 && configured && (
+      {activePath === routePaths.adminPlacementHours && configured && (
         <Box aria-labelledby="staff-tab-placements" id="staff-panel-placements" role="tabpanel">
           <PlacementReview canRemoveApproval />
         </Box>
