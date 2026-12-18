@@ -11,9 +11,9 @@ import { useTranslation } from 'react-i18next';
 const Footer = styled('footer')({
   '& :focus-visible': { outlineColor: brand.leaf },
   '& .MuiButton-contained': {
-    '&:hover, &:focus-visible': { background: brand.footerActionHover, color: brand.teal },
-    background: brand.leaf,
-    color: brand.teal,
+    '&:hover, &:focus-visible': { background: brand.discoveryHover, color: brand.white },
+    background: brand.action,
+    color: brand.white,
   },
   '& a:not(.MuiButton-root):hover': { color: brand.leaf },
   '& address svg': { color: brand.leaf },

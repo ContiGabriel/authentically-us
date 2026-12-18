@@ -42,6 +42,10 @@ export const staffAccess = async (req, res, next) => {
     const configured = config.setupComplete;
     if (req.method === 'GET') {
       const view = new URL(req.url, origin).searchParams.get('view');
+      if (view === 'cliniko')
+        return reply(200, {
+          cliniko: configured && config.bookingUrl ? new URL(config.bookingUrl).origin : '',
+        });
       if (view === 'attention') {
         const [messages, bookings] = await Promise.all([
           pendingContactCount(),

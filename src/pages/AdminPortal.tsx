@@ -4,7 +4,7 @@ import { StaffPortal } from './StaffPortal';
 import { Navigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
-export const AdminPortal = ({ placement = false }: { placement?: boolean }) => {
+export const AdminPortal = () => {
   const { t } = useTranslation();
   const session = useSessionQuery();
   usePractitionerActivity(session.data?.role === 'practitioner' && Boolean(session.data.isAdmin));
@@ -13,6 +13,6 @@ export const AdminPortal = ({ placement = false }: { placement?: boolean }) => {
     return (
       <Navigate replace to={session.data?.role ? routePaths.practitioner : routePaths.signIn} />
     );
-  return <StaffPortal placement={placement} />;
+  return <StaffPortal />;
 };
 import { usePractitionerActivity } from '../components/practitioner/usePractitionerActivity';

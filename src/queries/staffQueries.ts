@@ -3,6 +3,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 const dashboardKey = ['private', 'staff', 'dashboard'] as const;
 
+export const useStaffClinikoQuery = (enabled: boolean) =>
+  useQuery({
+    enabled,
+    queryFn: ({ signal }) => staffService.getCliniko(signal),
+    queryKey: [...dashboardKey, 'cliniko'],
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+
 export const useStaffDashboardQuery = () =>
   useQuery({
     queryFn: ({ signal }) => staffService.getDashboard(signal),

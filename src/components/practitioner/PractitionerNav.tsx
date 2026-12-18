@@ -1,15 +1,12 @@
 import { routePaths } from '../../routes/routePaths';
 import { brand } from '../../theme/tokens';
-import ExpandMore from '@mui/icons-material/ExpandMore';
+import { PortalMobileNav } from '../layout/PortalMobileNav';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
-import Menu from '@mui/material/Menu';
-import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { Link } from '@tanstack/react-router';
-import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 export type View =
   | 'appointments'
@@ -23,36 +20,44 @@ export type View =
 export const portalPages = {
   appointments: {
     path: routePaths.practitioner,
-    tab: 'Appointments',
-    title: 'Upcoming appointments',
+    tab: 'practitionerPortal.appointments',
+    title: 'practitionerPortal.upcomingAppointments',
   },
-  inbox: { path: routePaths.practitionerInbox, tab: 'Contact inbox', title: 'Contact inbox' },
+  inbox: {
+    path: routePaths.practitionerInbox,
+    tab: 'staffPortal.contactInboxTab',
+    title: 'staffPortal.contactInbox',
+  },
   management: {
     path: routePaths.practitionerManagement,
-    tab: 'Practitioners',
-    title: 'Practitioners',
+    tab: 'practitionerPortal.practitioners',
+    title: 'practitionerPortal.practitioners',
   },
   placement: {
     path: routePaths.practitionerHours,
-    tab: 'Placement hours',
-    title: 'Placement hours',
+    tab: 'practitionerPortal.placementHours',
+    title: 'practitionerPortal.placementHours',
   },
   review: {
     path: routePaths.practitionerPlacementReview,
-    tab: 'Approve placement hours',
-    title: 'Approve placement hours',
+    tab: 'practitionerPortal.approvePlacementHours',
+    title: 'practitionerPortal.approvePlacementHours',
   },
   settings: {
     path: routePaths.practitionerSettings,
-    tab: 'Cliniko settings',
-    title: 'Cliniko settings',
+    tab: 'staffPortal.clinikoSettings',
+    title: 'staffPortal.clinikoSettings',
   },
   supervision: {
     path: routePaths.practitionerSupervision,
-    tab: 'Supervision',
-    title: 'Supervision',
+    tab: 'practitionerPortal.supervision',
+    title: 'practitionerPortal.supervision',
   },
-  work: { path: routePaths.practitionerWorkHours, tab: 'Work hours', title: 'Work hours' },
+  work: {
+    path: routePaths.practitionerWorkHours,
+    tab: 'practitionerPortal.workHours',
+    title: 'practitionerPortal.workHours',
+  },
 };
 export const PractitionerNav = ({
   attention,
@@ -64,90 +69,33 @@ export const PractitionerNav = ({
   view: View;
 }) => {
   const compact = useMediaQuery('(max-width: 699px)');
-  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
-  const menuId = useId();
-  const open = Boolean(anchor);
+  const { t } = useTranslation();
   const label = (tab: View) => {
     const task = attention[tab];
-    const name = portalPages[tab].tab;
+    const name = t(portalPages[tab].tab);
     return task && task.count > 0 ? `${name}, ${task.count} ${task.description}` : name;
   };
   const countText = (count: number) => (count > 99 ? '99+' : count);
-  const currentCount = attention[view]?.count ?? 0;
+  const items = tabs.map(tab => ({
+    count: attention[tab]?.count ?? 0,
+    description: attention[tab]?.description,
+    label: t(portalPages[tab].tab),
+    path: portalPages[tab].path,
+  }));
 
   if (compact)
     return (
-      <Box component="nav" aria-label="Practitioner pages">
-        <Button
-          aria-controls={open ? menuId : undefined}
-          aria-expanded={open}
-          aria-haspopup="menu"
-          aria-label={`Practitioner pages. Current section: ${label(view)}`}
-          endIcon={<ExpandMore />}
-          fullWidth
-          id={`${menuId}-trigger`}
-          onClick={event => setAnchor(event.currentTarget)}
-          sx={{
-            '& .MuiButton-endIcon': { ml: 'auto' },
-            bgcolor: brand.tint,
-            borderColor: brand.border,
-            color: brand.teal,
-            gap: 1,
-            justifyContent: 'flex-start',
-            minHeight: 46,
-            textAlign: 'start',
-            textTransform: 'none',
-          }}
-          variant="outlined"
-        >
-          {portalPages[view].tab}
-          {currentCount > 0 && (
-            <Chip aria-hidden color="warning" label={countText(currentCount)} size="small" />
-          )}
-        </Button>
-        <Menu
-          anchorEl={anchor}
-          anchorOrigin={{ horizontal: 'left', vertical: 'bottom' }}
-          open={open}
-          onClose={() => setAnchor(null)}
-          slotProps={{
-            list: { 'aria-labelledby': `${menuId}-trigger`, id: menuId },
-            paper: { sx: { minWidth: 'min(16rem, calc(100vw - 2rem))', mt: 0.5 } },
-          }}
-        >
-          {tabs.map(tab => {
-            const count = attention[tab]?.count ?? 0;
-            return (
-              <MenuItem
-                aria-current={view === tab ? 'page' : undefined}
-                aria-label={label(tab)}
-                component={Link}
-                key={tab}
-                onClick={() => setAnchor(null)}
-                selected={view === tab}
-                sx={{
-                  gap: 1.5,
-                  justifyContent: 'space-between',
-                  minHeight: 44,
-                  whiteSpace: 'normal',
-                }}
-                to={portalPages[tab].path}
-              >
-                {portalPages[tab].tab}
-                {count > 0 && (
-                  <Chip aria-hidden color="warning" label={countText(count)} size="small" />
-                )}
-              </MenuItem>
-            );
-          })}
-        </Menu>
-      </Box>
+      <PortalMobileNav
+        ariaLabel={t('practitionerPortal.pages')}
+        currentPath={portalPages[view].path}
+        items={items}
+      />
     );
 
   return (
     <Stack
       component="nav"
-      aria-label="Practitioner pages"
+      aria-label={t('practitionerPortal.pages')}
       direction="row"
       sx={{ flexWrap: 'wrap', gap: 1 }}
     >
@@ -162,7 +110,7 @@ export const PractitionerNav = ({
             to={portalPages[tab].path}
             variant={view === tab ? 'contained' : 'text'}
           >
-            {portalPages[tab].tab}
+            {t(portalPages[tab].tab)}
             {count > 0 && (
               <Box
                 aria-hidden

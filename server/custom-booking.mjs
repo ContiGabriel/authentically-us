@@ -27,7 +27,7 @@ const cliniko = async (path, options) => {
     await response.body?.cancel();
     throw Object.assign(new Error('Cliniko request failed'), { status: response.status });
   }
-  return response.json();
+  return response.status === 204 ? null : response.json();
 };
 
 const patientDetails = ({ email, firstName, lastName, phone, privacy }) => {
@@ -141,6 +141,91 @@ const configuredBooking = (config, loadSettings) => {
 
   const patientReference = id => 'AU discovery ' + id;
   const appointmentReference = id => 'Website discovery call reference: ' + id;
+  const isActiveDiscoveryAppointment = (row, patientIds) =>
+    Boolean(row) &&
+    idPattern.test(String(row.id)) &&
+    patientIds.has(linkId(row.patient)) &&
+    linkId(row.business) === business &&
+    linkId(row.practitioner) === practitioner &&
+    linkId(row.appointment_type) === service &&
+    Date.parse(row.starts_at) > Date.now() &&
+    !row.cancelled_at &&
+    !row.archived_at &&
+    !row.deleted_at;
+
+  const existingDiscoveryAppointments = async details => {
+    const email = details.email.trim().toLowerCase();
+    const patientQuery = new URLSearchParams({ per_page: '100' });
+    patientQuery.append('q[]', 'email:~' + email);
+    const patientData = await cliniko('patients', { query: patientQuery });
+    if (!Array.isArray(patientData.patients) || patientData.links?.next)
+      throw new Error('Cliniko patient lookup was incomplete.');
+    const patientIds = new Set(
+      patientData.patients
+        .filter(
+          patient =>
+            patient.email?.trim().toLowerCase() === email && idPattern.test(String(patient.id)),
+        )
+        .map(patient => String(patient.id)),
+    );
+    if (!patientIds.size) return { appointments: [], patientIds };
+
+    const appointmentQuery = new URLSearchParams({ per_page: '100' });
+    appointmentQuery.append('q[]', 'appointment_type_id:=' + service);
+    appointmentQuery.append('q[]', 'business_id:=' + business);
+    appointmentQuery.append('q[]', 'practitioner_id:=' + practitioner);
+    appointmentQuery.append('q[]', 'patient_id:=' + [...patientIds].join(','));
+    appointmentQuery.append('q[]', 'starts_at:>=' + new Date().toISOString());
+    appointmentQuery.append('q[]', 'cancelled_at:!?');
+    appointmentQuery.append('q[]', 'archived_at:!?');
+    appointmentQuery.append('q[]', 'deleted_at:!?');
+    const appointmentData = await cliniko('individual_appointments', {
+      query: appointmentQuery,
+    });
+    if (!Array.isArray(appointmentData.individual_appointments) || appointmentData.links?.next)
+      throw new Error('Cliniko appointment lookup was incomplete.');
+    return {
+      appointments: appointmentData.individual_appointments.filter(row =>
+        isActiveDiscoveryAppointment(row, patientIds),
+      ),
+      patientIds,
+    };
+  };
+
+  const cancelExistingDiscoveryAppointments = async (details, newAppointmentId) => {
+    const { appointments, patientIds } = await existingDiscoveryAppointments(details);
+    for (const appointment of appointments) {
+      if (String(appointment.id) === newAppointmentId) continue;
+      const path = 'individual_appointments/' + appointment.id;
+      let current;
+      try {
+        current = await cliniko(path);
+      } catch (error) {
+        if (error.status === 404) continue;
+        throw error;
+      }
+      if (!isActiveDiscoveryAppointment(current, patientIds)) continue;
+      try {
+        await cliniko(path + '/cancel', {
+          body: {
+            cancellation_note: 'Replaced by a new discovery call booked online.',
+            cancellation_reason: 50,
+          },
+          method: 'PATCH',
+        });
+      } catch {
+        // Verify the appointment state below because the cancellation may have succeeded.
+      }
+    }
+    try {
+      const remaining = await existingDiscoveryAppointments(details);
+      return remaining.appointments.every(
+        appointment => String(appointment.id) === newAppointmentId,
+      );
+    } catch {
+      return false;
+    }
+  };
 
   const recoverPatient = async (id, details) => {
     const data = await cliniko('patients', {
@@ -188,6 +273,12 @@ const configuredBooking = (config, loadSettings) => {
   const confirmDiscovery = async (input, details, reply) => {
     const { day, requestId } = input;
     const start = new Date(input.start).toISOString();
+    const responseFor = async (appointmentId, status) => {
+      const replacementNeedsAttention =
+        input.replaceExisting === true &&
+        !(await cancelExistingDiscoveryAppointments(details, String(appointmentId)));
+      return [status, { reference: requestId, replacementNeedsAttention, start }];
+    };
     const fingerprint = createHash('sha256')
       .update(JSON.stringify([requestId, business, practitioner, service, start, details]))
       .digest('hex');
@@ -198,8 +289,7 @@ const configuredBooking = (config, loadSettings) => {
       const previous = await findBooking(connection, requestId);
       if (previous?.fingerprint !== undefined && previous.fingerprint !== fingerprint)
         return [409, { error: 'This booking reference has already been used.' }];
-      if (previous?.state === 'confirmed')
-        return [200, { reference: requestId, start: previous.starts }];
+      if (previous?.state === 'confirmed') return responseFor(previous.appointment, 200);
       if (previous?.state === 'appointment-pending') {
         const appointment = await recoverAppointment(previous, requestId);
         const saved = await confirmAppointmentRecord(
@@ -210,9 +300,7 @@ const configuredBooking = (config, loadSettings) => {
           previous.starts,
           previous.ends,
         );
-        return saved
-          ? [200, { reference: requestId, start: previous.starts }]
-          : [502, review(requestId)];
+        return saved ? responseFor(appointment.id, 200) : [502, review(requestId)];
       }
       if (
         previous?.state === 'appointment-rejected' ||
@@ -235,6 +323,15 @@ const configuredBooking = (config, loadSettings) => {
       const slots = await bookingTimes(business, practitioner, service, day);
       if (!sameStart(slots, start))
         return patient ? [502, review(requestId)] : [409, { error: retryable }];
+      const existing = await existingDiscoveryAppointments(details);
+      if (existing.appointments.length && input.replaceExisting !== true)
+        return [
+          409,
+          {
+            code: 'existing_discovery_booking',
+            error: 'An upcoming discovery call is already booked for this email address.',
+          },
+        ];
       if (!previous) await beginBooking(connection, requestId, fingerprint, start, end);
       if (!patient) {
         await updateBooking(connection, requestId, 'patient-pending');
@@ -293,7 +390,7 @@ const configuredBooking = (config, loadSettings) => {
           !(await confirmAppointmentRecord(connection, requestId, appointment, patient, start, end))
         )
           return [502, review(requestId)];
-        return [201, { reference: requestId, start }];
+        return responseFor(String(appointment.id), 201);
       } catch (error) {
         if (definitiveRejection(error) && !(await findBooking(connection, requestId))?.appointment)
           await updateBooking(connection, requestId, 'appointment-rejected', patient);

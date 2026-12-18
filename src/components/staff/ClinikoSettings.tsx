@@ -193,7 +193,10 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
           variant="outlined"
           onClick={() => void test()}
           disabled={busy || (!apiKey && !settings.hasApiKey)}
-          sx={{ alignSelf: 'flex-start' }}
+          sx={{
+            alignSelf: { sm: 'flex-start', xs: 'stretch' },
+            width: { sm: 'auto', xs: '100%' },
+          }}
         >
           Test connection
         </Button>
@@ -213,6 +216,7 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
               variant="outlined"
               disabled={busy}
               onClick={() => askToConfirm('disable-discovery')}
+              sx={{ width: { sm: 'auto', xs: '100%' } }}
             >
               Disable discovery calls
             </Button>
