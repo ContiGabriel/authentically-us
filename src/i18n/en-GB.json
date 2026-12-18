@@ -427,12 +427,27 @@
     "yourGpHasClinicalResponsibilityFor": "Your GP has clinical responsibility for your health. Your therapist may contact them if concerned about the risk of harm to you or someone else, and will tell you first where possible. Professional supervision may involve discussion of anonymised material. A therapist may also have to share information by law, including in some cases involving safeguarding, trafficking, money laundering or terrorism."
   },
   "practitionerPortal": {
+    "appointments": "Appointments",
     "approvePlacementHours": "Approve placement hours",
+    "clinikoFeaturesRequireSetup": "Cliniko-powered features will be available after an administrator completes setup.",
+    "loading": "Loading…",
+    "loadingStudents": "Loading students…",
+    "nextPage": "Next",
+    "pages": "Practitioner pages",
     "placementHours": "Placement hours",
+    "previousPage": "Previous",
     "practitioners": "Practitioners",
+    "sessionsAwaitingConfirmation": "sessions awaiting confirmation",
+    "studentsWithHoursToReview": "students with hours to review",
     "supervision": "Supervision",
     "title": "Practitioner portal",
+    "unresolvedMessages": "unresolved messages",
+    "unavailableForAccountType": "This page is unavailable for your account type.",
+    "upcomingAppointments": "Upcoming appointments",
     "workHours": "Work hours"
+  },
+  "portalNavigation": {
+    "currentSection": "{{navigation}}. Current section: {{section}}"
   },
   "staffPortal": {
     "clinikoSettings": "Cliniko settings",

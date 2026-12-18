@@ -6,6 +6,7 @@ import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { Link } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 
 export type View =
   | 'appointments'
@@ -19,36 +20,44 @@ export type View =
 export const portalPages = {
   appointments: {
     path: routePaths.practitioner,
-    tab: 'Appointments',
-    title: 'Upcoming appointments',
+    tab: 'practitionerPortal.appointments',
+    title: 'practitionerPortal.upcomingAppointments',
   },
-  inbox: { path: routePaths.practitionerInbox, tab: 'Contact inbox', title: 'Contact inbox' },
+  inbox: {
+    path: routePaths.practitionerInbox,
+    tab: 'staffPortal.contactInboxTab',
+    title: 'staffPortal.contactInbox',
+  },
   management: {
     path: routePaths.practitionerManagement,
-    tab: 'Practitioners',
-    title: 'Practitioners',
+    tab: 'practitionerPortal.practitioners',
+    title: 'practitionerPortal.practitioners',
   },
   placement: {
     path: routePaths.practitionerHours,
-    tab: 'Placement hours',
-    title: 'Placement hours',
+    tab: 'practitionerPortal.placementHours',
+    title: 'practitionerPortal.placementHours',
   },
   review: {
     path: routePaths.practitionerPlacementReview,
-    tab: 'Approve placement hours',
-    title: 'Approve placement hours',
+    tab: 'practitionerPortal.approvePlacementHours',
+    title: 'practitionerPortal.approvePlacementHours',
   },
   settings: {
     path: routePaths.practitionerSettings,
-    tab: 'Cliniko settings',
-    title: 'Cliniko settings',
+    tab: 'staffPortal.clinikoSettings',
+    title: 'staffPortal.clinikoSettings',
   },
   supervision: {
     path: routePaths.practitionerSupervision,
-    tab: 'Supervision',
-    title: 'Supervision',
+    tab: 'practitionerPortal.supervision',
+    title: 'practitionerPortal.supervision',
   },
-  work: { path: routePaths.practitionerWorkHours, tab: 'Work hours', title: 'Work hours' },
+  work: {
+    path: routePaths.practitionerWorkHours,
+    tab: 'practitionerPortal.workHours',
+    title: 'practitionerPortal.workHours',
+  },
 };
 export const PractitionerNav = ({
   attention,
@@ -60,23 +69,24 @@ export const PractitionerNav = ({
   view: View;
 }) => {
   const compact = useMediaQuery('(max-width: 699px)');
+  const { t } = useTranslation();
   const label = (tab: View) => {
     const task = attention[tab];
-    const name = portalPages[tab].tab;
+    const name = t(portalPages[tab].tab);
     return task && task.count > 0 ? `${name}, ${task.count} ${task.description}` : name;
   };
   const countText = (count: number) => (count > 99 ? '99+' : count);
   const items = tabs.map(tab => ({
     count: attention[tab]?.count ?? 0,
     description: attention[tab]?.description,
-    label: portalPages[tab].tab,
+    label: t(portalPages[tab].tab),
     path: portalPages[tab].path,
   }));
 
   if (compact)
     return (
       <PortalMobileNav
-        ariaLabel="Practitioner pages"
+        ariaLabel={t('practitionerPortal.pages')}
         currentPath={portalPages[view].path}
         items={items}
       />
@@ -85,7 +95,7 @@ export const PractitionerNav = ({
   return (
     <Stack
       component="nav"
-      aria-label="Practitioner pages"
+      aria-label={t('practitionerPortal.pages')}
       direction="row"
       sx={{ flexWrap: 'wrap', gap: 1 }}
     >
@@ -100,7 +110,7 @@ export const PractitionerNav = ({
             to={portalPages[tab].path}
             variant={view === tab ? 'contained' : 'text'}
           >
-            {portalPages[tab].tab}
+            {t(portalPages[tab].tab)}
             {count > 0 && (
               <Box
                 aria-hidden

@@ -50,7 +50,7 @@ export const StaffPortal = () => {
   const navItems = [
     {
       count: pendingTotal,
-      description: 'unresolved messages',
+      description: t('practitionerPortal.unresolvedMessages'),
       label: t('staffPortal.contactInboxTab'),
       path: routePaths.adminContactInbox,
     },
@@ -66,7 +66,7 @@ export const StaffPortal = () => {
       ? [
           {
             count: placementTotal,
-            description: 'students with hours to review',
+            description: t('practitionerPortal.studentsWithHoursToReview'),
             label: t('practitionerPortal.approvePlacementHours'),
             path: routePaths.adminPlacementHours,
           },

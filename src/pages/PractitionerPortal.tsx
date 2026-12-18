@@ -17,6 +17,7 @@ import { useSupervisionRecords } from '../components/practitioner/useSupervision
 import { ClinikoSettings } from '../components/staff/ClinikoSettings';
 import { PractitionerInbox } from '../components/staff/PractitionerInbox';
 import { PractitionerManagement } from '../components/staff/PractitionerManagement';
+import { translateError } from '../i18n/translateError';
 import { practitionerSessionKey } from '../queries/accountQueries';
 import { useBookingConfigQuery } from '../queries/bookingQueries';
 import { usePlacementTasks } from '../queries/placementTaskQueries';
@@ -35,10 +36,10 @@ import { useTranslation } from 'react-i18next';
 
 const sessionKey = practitionerSessionKey;
 
-const message = (error: unknown) => (error instanceof Error ? error.message : 'Please try again.');
-
 export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) => {
   const { t } = useTranslation();
+  const errorMessage = (error: unknown) =>
+    error instanceof Error ? translateError(t, error.message) : t('account.pleaseTryAgain');
   const hours = view === 'placement';
   const [inviteLink, closeInvite] = useOneTimeLink('invite');
   const invite = inviteLink?.token ?? '';
@@ -104,7 +105,7 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
   });
 
   if (!invite && !account && !enrolled) {
-    if (session.isFetching) return <p role="status">Checking your session…</p>;
+    if (session.isFetching) return <p role="status">{t('account.checkingYourSession')}</p>;
     return <Navigate replace to={routePaths.signIn} />;
   }
 
@@ -157,7 +158,7 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
         }}
       >
         <div>
-          <h1 id="practitioner-title">{portalPages[view].title}</h1>
+          <h1 id="practitioner-title">{t(portalPages[view].title)}</h1>
           <Typography color="text.secondary">{account.name}</Typography>
         </div>
         {account.role === 'practitioner' && cliniko.data?.cliniko && (
@@ -179,15 +180,15 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
           attention={{
             inbox: {
               count: inbox.isError ? 0 : (inbox.data?.pendingCount ?? 0),
-              description: 'unresolved messages',
+              description: t('practitionerPortal.unresolvedMessages'),
             },
             review: {
               count: placementTasks.isError ? 0 : (placementTasks.data?.studentCount ?? 0),
-              description: 'students with hours to review',
+              description: t('practitionerPortal.studentsWithHoursToReview'),
             },
             supervision: {
               count: supervision.schedule.isError ? 0 : attentionCount,
-              description: 'sessions awaiting confirmation',
+              description: t('practitionerPortal.sessionsAwaitingConfirmation'),
             },
           }}
           tabs={tabs}
@@ -195,22 +196,20 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
         />
       )}
       {!configured && !config.isPending && (
-        <Alert severity="info">
-          Cliniko-powered features will be available after an administrator completes setup.
-        </Alert>
+        <Alert severity="info">{t('practitionerPortal.clinikoFeaturesRequireSetup')}</Alert>
       )}
       {view === 'settings' && canManagePractitioners && <ClinikoSettings />}
-      {configured && error && <Alert severity="error">{message(error)}</Alert>}
-      {configured && loading && <p role="status">Loading…</p>}
+      {configured && error && <Alert severity="error">{errorMessage(error)}</Alert>}
+      {configured && loading && <p role="status">{t('practitionerPortal.loading')}</p>}
       {configured &&
         view === 'review' &&
         account.role === 'practitioner' &&
-        placements.isPending && <p role="status">Loading students…</p>}
+        placements.isPending && <p role="status">{t('practitionerPortal.loadingStudents')}</p>}
       {configured && view === 'review' && account.role === 'practitioner' && placements.error && (
-        <Alert severity="error">{placements.error.message}</Alert>
+        <Alert severity="error">{errorMessage(placements.error)}</Alert>
       )}
       {!tabs.includes(view) && (view !== 'review' || account.role !== 'practitioner') && (
-        <Alert severity="info">This page is unavailable for your account type.</Alert>
+        <Alert severity="info">{t('practitionerPortal.unavailableForAccountType')}</Alert>
       )}
       {configured &&
         view === 'review' &&
@@ -243,10 +242,10 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
           {(page > 1 || appointments.data.hasNext) && (
             <Stack direction="row" spacing={1}>
               <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
-                Previous
+                {t('practitionerPortal.previousPage')}
               </Button>
               <Button disabled={!appointments.data.hasNext} onClick={() => setPage(page + 1)}>
-                Next
+                {t('practitionerPortal.nextPage')}
               </Button>
             </Stack>
           )}

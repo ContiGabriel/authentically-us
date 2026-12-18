@@ -8,6 +8,7 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import { Link } from '@tanstack/react-router';
 import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 type RoutePath = (typeof routePaths)[keyof typeof routePaths];
 export type PortalMobileNavItem = {
@@ -26,6 +27,7 @@ export const PortalMobileNav = ({
   currentPath: string;
   items: PortalMobileNavItem[];
 }) => {
+  const { t } = useTranslation();
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const menuId = useId();
   const open = Boolean(anchor);
@@ -42,7 +44,10 @@ export const PortalMobileNav = ({
         aria-controls={open ? menuId : undefined}
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label={`${ariaLabel}. Current section: ${currentItem ? label(currentItem) : ''}`}
+        aria-label={t('portalNavigation.currentSection', {
+          navigation: ariaLabel,
+          section: currentItem ? label(currentItem) : '',
+        })}
         endIcon={<ExpandMore />}
         fullWidth
         id={`${menuId}-trigger`}
