@@ -1,7 +1,4 @@
-import { routePaths } from '../../routes/routePaths';
-import { ApproachList, DetailActions, DetailBlock, DetailIntro } from '../../theme/contentStyles';
-import { Book } from './Book';
-import Button from '@mui/material/Button';
+import { ApproachList, DetailBlock, DetailIntro } from '../../theme/contentStyles';
 import { useTranslation } from 'react-i18next';
 
 const approaches = [
@@ -29,12 +26,6 @@ export const Therapy = () => {
           ))}
         </ApproachList>
       </DetailBlock>
-      <DetailActions>
-        <Book />
-        <Button component="a" href={`${routePaths.whatWeDo}#fees`} variant="outlined">
-          {t('detailPages.viewSessionFees')}
-        </Button>
-      </DetailActions>
     </>
   );
 };

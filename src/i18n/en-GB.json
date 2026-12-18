@@ -2,7 +2,6 @@
   "resourceGuides": {
     "allResources": "All resources",
     "backToResources": "Back to all resources",
-    "breadcrumb": "Breadcrumb",
     "guideNavigation": "Guide navigation",
     "nextGuide": "Next guide",
     "previousGuide": "Previous guide",
@@ -197,6 +196,7 @@
     "authentically": "Authentically",
     "authenticallyUsCicHome": "Authentically Us CIC home",
     "bookADiscoveryCall": "Book a Discovery Call",
+    "breadcrumb": "Breadcrumb",
     "closeMenu": "Close menu",
     "consultationBookingPreview": "Consultation booking preview",
     "contact": "Contact",

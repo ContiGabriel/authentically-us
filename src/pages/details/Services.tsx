@@ -1,6 +1,5 @@
 import { sessionOptions } from '../../site.js';
 import { DetailCard, DetailIntro, Fee, FeesGrid } from '../../theme/contentStyles';
-import { Book } from './Book';
 import { PracticalSupport } from './PracticalSupport';
 import { WorkplaceWellbeing } from './WorkplaceWellbeing';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +22,6 @@ export const Services = () => {
           </DetailCard>
         ))}
       </FeesGrid>
-      <Book />
       <PracticalSupport overview />
       <WorkplaceWellbeing overview />
     </>

@@ -34,7 +34,6 @@ export const brand = {
   contentActionHover: '#dceef1',
   contentDivider: '#07566b3d',
   discoveryHover: '#a31662',
-  footerActionHover: '#e0f5f6',
   footerDivider: '#ffffff66',
   headerDivider: '#07566b1c',
   headerShadow: '#07566b15',

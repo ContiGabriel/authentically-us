@@ -1,4 +1,5 @@
 import { PortalFrame } from '../components/layout/PortalFrame';
+import { PortalMobileNav } from '../components/layout/PortalMobileNav';
 import { PlacementReview, usePlacementOverview } from '../components/placement/PlacementReview';
 import { BookingReviewInbox } from '../components/staff/BookingReviewInbox';
 import { ClinikoSettings } from '../components/staff/ClinikoSettings';
@@ -17,6 +18,7 @@ import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { Link, Navigate, useLocation } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,6 +26,7 @@ import { useTranslation } from 'react-i18next';
 export const StaffPortal = () => {
   const { t } = useTranslation();
   const pathname = useLocation({ select: state => state.pathname });
+  const compact = useMediaQuery('(max-width: 699px)');
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const dashboardQuery = useStaffDashboardQuery();
@@ -44,6 +47,36 @@ export const StaffPortal = () => {
   const error = actionError || dashboardQuery.error?.message;
   const pendingTotal = dashboard?.pendingCount ?? 0;
   const placementTotal = placementTasks.isError ? 0 : (placementTasks.data?.studentCount ?? 0);
+  const navItems = [
+    {
+      count: pendingTotal,
+      description: 'unresolved messages',
+      label: t('staffPortal.contactInboxTab'),
+      path: routePaths.adminContactInbox,
+    },
+    ...(configured
+      ? [
+          {
+            label: t('practitionerPortal.practitioners'),
+            path: routePaths.adminPractitioners,
+          },
+        ]
+      : []),
+    ...(configured && hasStudents
+      ? [
+          {
+            count: placementTotal,
+            description: 'students with hours to review',
+            label: t('practitionerPortal.approvePlacementHours'),
+            path: routePaths.adminPlacementHours,
+          },
+        ]
+      : []),
+    {
+      label: t('staffPortal.clinikoSettings'),
+      path: routePaths.adminClinikoSettings,
+    },
+  ];
 
   useEffect(() => {
     setActionError('');
@@ -100,6 +133,7 @@ export const StaffPortal = () => {
             endIcon={<OpenInNewOutlined />}
             href={dashboard.cliniko}
             rel="noopener noreferrer"
+            sx={{ width: { sm: 'auto', xs: '100%' } }}
             target="_blank"
             variant="outlined"
           >
@@ -117,73 +151,83 @@ export const StaffPortal = () => {
           {notice}
         </Alert>
       )}
-      <Tabs
-        aria-label={t('staffPortal.staffPortal')}
-        sx={{
-          '& .MuiTab-root': {
-            borderRadius: 1.5,
-            color: 'primary.main',
-            minHeight: 36,
-            minWidth: 0,
-            px: 2,
-            py: 0.75,
-          },
-          '& .MuiTab-root:hover': { bgcolor: brand.tint },
-          '& .MuiTab-root.Mui-selected': {
-            bgcolor: 'primary.main',
-            color: 'primary.contrastText',
-          },
-          '& .MuiTabs-indicator': { display: 'none' },
-          '& .MuiTabs-list': { flexWrap: 'wrap', gap: 1 },
-          minHeight: 0,
-        }}
-        value={activePath}
-      >
-        <Tab
-          component={Link}
-          to={routePaths.adminContactInbox}
-          value={routePaths.adminContactInbox}
-          aria-controls="staff-panel-work"
-          id="staff-tab-work"
-          label={
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <span>{t('staffPortal.contactInboxTab')}</span>
-              {pendingTotal > 0 && <Chip color="warning" label={pendingTotal} size="small" />}
-            </Stack>
-          }
+      {compact ? (
+        <PortalMobileNav
+          ariaLabel={t('staffPortal.staffPortal')}
+          currentPath={activePath}
+          items={navItems}
         />
-        {configured && (
+      ) : (
+        <Tabs
+          aria-label={t('staffPortal.staffPortal')}
+          sx={{
+            '& .MuiTab-root': {
+              borderRadius: 1.5,
+              color: 'primary.main',
+              minHeight: 36,
+              minWidth: 0,
+              px: 2,
+              py: 0.75,
+            },
+            '& .MuiTab-root:hover': { bgcolor: brand.tint },
+            '& .MuiTab-root.Mui-selected': {
+              bgcolor: 'primary.main',
+              color: 'primary.contrastText',
+            },
+            '& .MuiTabs-indicator': { display: 'none' },
+            '& .MuiTabs-list': { flexWrap: 'wrap', gap: 1 },
+            minHeight: 0,
+          }}
+          value={activePath}
+        >
           <Tab
             component={Link}
-            to={routePaths.adminPractitioners}
-            value={routePaths.adminPractitioners}
-            aria-controls="staff-panel-practitioners"
-            id="staff-tab-practitioners"
-            label={t('practitionerPortal.practitioners')}
-          />
-        )}
-        {configured && hasStudents && (
-          <Tab
-            component={Link}
-            to={routePaths.adminPlacementHours}
-            value={routePaths.adminPlacementHours}
-            aria-controls="staff-panel-placements"
-            id="staff-tab-placements"
+            to={routePaths.adminContactInbox}
+            value={routePaths.adminContactInbox}
+            aria-controls="staff-panel-work"
+            id="staff-tab-work"
             label={
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                <span>{t('practitionerPortal.approvePlacementHours')}</span>
-                {placementTotal > 0 && <Chip color="warning" label={placementTotal} size="small" />}
+                <span>{t('staffPortal.contactInboxTab')}</span>
+                {pendingTotal > 0 && <Chip color="warning" label={pendingTotal} size="small" />}
               </Stack>
             }
           />
-        )}
-        <Tab
-          component={Link}
-          to={routePaths.adminClinikoSettings}
-          value={routePaths.adminClinikoSettings}
-          label={t('staffPortal.clinikoSettings')}
-        />
-      </Tabs>
+          {configured && (
+            <Tab
+              component={Link}
+              to={routePaths.adminPractitioners}
+              value={routePaths.adminPractitioners}
+              aria-controls="staff-panel-practitioners"
+              id="staff-tab-practitioners"
+              label={t('practitionerPortal.practitioners')}
+            />
+          )}
+          {configured && hasStudents && (
+            <Tab
+              component={Link}
+              to={routePaths.adminPlacementHours}
+              value={routePaths.adminPlacementHours}
+              aria-controls="staff-panel-placements"
+              id="staff-tab-placements"
+              label={
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                  <span>{t('practitionerPortal.approvePlacementHours')}</span>
+                  {placementTotal > 0 && (
+                    <Chip color="warning" label={placementTotal} size="small" />
+                  )}
+                </Stack>
+              }
+            />
+          )}
+          <Tab
+            component={Link}
+            to={routePaths.adminClinikoSettings}
+            value={routePaths.adminClinikoSettings}
+            label={t('staffPortal.clinikoSettings')}
+          />
+        </Tabs>
+      )}
       {activePath === routePaths.adminClinikoSettings && <ClinikoSettings />}
       <Stack
         aria-labelledby="staff-tab-work"
