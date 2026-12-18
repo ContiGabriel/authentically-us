@@ -7,6 +7,7 @@ import {
   createRoute,
   createRouter,
   lazyRouteComponent,
+  redirect,
 } from '@tanstack/react-router';
 
 const AdminPortal = lazyRouteComponent(() => import('../pages/AdminPortal'), 'AdminPortal');
@@ -40,12 +41,17 @@ const indexRoute = createRoute({
   path: routePaths.home,
 });
 
-const clientPortalRoute = createRoute({
-  component: lazyRouteComponent(() => import('../pages/ClientPortal'), 'ClientPortal'),
+const discoveryCallRoute = createRoute({
+  component: lazyRouteComponent(() => import('../pages/DiscoveryCall'), 'DiscoveryCall'),
   getParentRoute: () => rootRoute,
-  path: routePaths.clientPortal,
-  validateSearch: (search: Record<string, unknown>): { view?: string } =>
-    typeof search.view === 'string' ? { view: search.view } : {},
+  path: routePaths.discoveryCall,
+});
+const legacyBookingRoute = createRoute({
+  beforeLoad: () => {
+    throw redirect({ replace: true, to: routePaths.discoveryCall });
+  },
+  getParentRoute: () => rootRoute,
+  path: routePaths.legacyClientPortal,
 });
 
 const practitionerViews = {
@@ -54,12 +60,18 @@ const practitionerViews = {
   [routePaths.practitionerInbox]: practitionerPage('inbox'),
   [routePaths.practitionerManagement]: practitionerPage('management'),
   [routePaths.practitionerPlacementReview]: practitionerPage('review'),
+  [routePaths.practitionerSettings]: practitionerPage('settings'),
   [routePaths.practitionerSupervision]: practitionerPage('supervision'),
   [routePaths.practitionerWorkHours]: practitionerPage('work'),
 };
 
 const pageRoutes = (Object.keys(routes) as Array<keyof typeof routes>)
-  .filter(path => path !== routePaths.home && path !== routePaths.clientPortal)
+  .filter(
+    path =>
+      path !== routePaths.home &&
+      path !== routePaths.discoveryCall &&
+      path !== routePaths.legacyClientPortal,
+  )
   .map(path =>
     createRoute({
       component:
@@ -95,7 +107,8 @@ const previewRoutes = import.meta.env.DEV
 export const router = createRouter({
   routeTree: rootRoute.addChildren([
     indexRoute,
-    clientPortalRoute,
+    discoveryCallRoute,
+    legacyBookingRoute,
     ...pageRoutes,
     ...previewRoutes,
   ]),

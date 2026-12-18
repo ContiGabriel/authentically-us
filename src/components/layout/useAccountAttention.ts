@@ -1,4 +1,5 @@
 import { practitionerSessionKey } from '../../queries/accountQueries';
+import { useBookingConfigQuery } from '../../queries/bookingQueries';
 import { usePlacementTasks } from '../../queries/placementTaskQueries';
 import { useInboxTaskCount } from '../../queries/staffQueries';
 import { practitionerPortal } from '../../services/practitionerPortal';
@@ -16,7 +17,8 @@ export const useAccountAttention = (role?: Role | null) => {
   });
   const account = practitioner.data?.account;
   const inbox = useInboxTaskCount(enabled);
-  const placement = usePlacementTasks(enabled);
+  const config = useBookingConfigQuery();
+  const placement = usePlacementTasks(enabled && Boolean(config.data?.configured));
   const supervision = useSupervisionRecords(
     role === 'practitioner' && account?.role === 'practitioner' ? account.id : undefined,
   );
@@ -26,7 +28,7 @@ export const useAccountAttention = (role?: Role | null) => {
     : (supervision.schedule.data?.rows.filter(supervision.needsAttention).length ?? 0);
   return (
     (inbox.isError ? 0 : (inbox.data?.pendingCount ?? 0)) +
-    (placement.isError ? 0 : (placement.data?.studentCount ?? 0)) +
+    (!config.data?.configured || placement.isError ? 0 : (placement.data?.studentCount ?? 0)) +
     supervisionCount
   );
 };

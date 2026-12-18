@@ -2,7 +2,12 @@ import { accountToken } from './account-cookie.mjs';
 import { isAdminSession } from './admin-session.mjs';
 import { auditActor } from './audit-events.mjs';
 import { isDirectLocalRequest } from './auth-guards.mjs';
-import { publicBookingUrl } from './cliniko.mjs';
+import { readClinikoSettings } from './discovery-booking-config.mjs';
+import {
+  bookingReviewCount,
+  bookingReviewRows,
+  markBookingReviewed,
+} from './discovery-booking-store.mjs';
 import {
   markContactHandled,
   pendingContactCount,
@@ -33,19 +38,29 @@ export const staffAccess = async (req, res, next) => {
       if (practitioner.role !== 'practitioner')
         return reply(403, { error: 'Staff access is required.' });
     }
+    const config = await readClinikoSettings();
+    const configured = config.setupComplete;
     if (req.method === 'GET') {
       const view = new URL(req.url, origin).searchParams.get('view');
-      if (view === 'attention') return reply(200, { pendingCount: await pendingContactCount() });
+      if (view === 'attention') {
+        const [messages, bookings] = await Promise.all([
+          pendingContactCount(),
+          configured ? bookingReviewCount() : 0,
+        ]);
+        return reply(200, { pendingCount: messages + bookings });
+      }
       if (view !== null) return reply(404, { error: 'Staff view not found.' });
-      const booking = publicBookingUrl();
-      const [messages, pendingCount] = await Promise.all([
+      const [messages, pendingCount, bookingIssues, bookingCount] = await Promise.all([
         pendingContactMessages(),
         pendingContactCount(),
+        configured ? bookingReviewRows() : [],
+        configured ? bookingReviewCount() : 0,
       ]);
       return reply(200, {
-        cliniko: booking ? new URL(booking).origin : '',
+        bookingIssues,
+        cliniko: configured && config.bookingUrl ? new URL(config.bookingUrl).origin : '',
         messages,
-        pendingCount,
+        pendingCount: pendingCount + bookingCount,
       });
     }
     if (req.method !== 'POST') return reply(405, { error: 'Method not allowed.' });
@@ -62,13 +77,22 @@ export const staffAccess = async (req, res, next) => {
     } catch {
       return reply(400, { error: 'Invalid request.' });
     }
+    const authorise = async connection =>
+      root
+        ? isAdminSession(adminToken)
+        : (await practitionerSession(token, local, connection))?.role === 'practitioner';
+    if (input?.action === 'review-booking') {
+      if (!configured) return reply(503, { error: 'Cliniko setup is required.' });
+      if (typeof input.id !== 'string' || !/^[a-f0-9-]{36}$/.test(input.id))
+        return reply(400, { error: 'Invalid booking reference.' });
+      const result = await markBookingReviewed(input.id, auditActor(practitioner?.id), authorise);
+      if (!result) return reply(409, { error: 'A booking is being processed. Try again shortly.' });
+      if (result === 'forbidden') return reply(403, { error: 'Staff sign-in required.' });
+      return reply(200, { ok: true });
+    }
     if (input?.action === 'handle-message') {
       if (typeof input.id !== 'string' || !/^[a-f0-9-]{36}$/.test(input.id))
         return reply(400, { error: 'Invalid message ID.' });
-      const authorise = async connection =>
-        root
-          ? isAdminSession(adminToken)
-          : (await practitionerSession(token, local, connection))?.role === 'practitioner';
       if (!(await markContactHandled(input.id, auditActor(practitioner?.id), authorise)))
         return reply(403, { error: 'Staff sign-in required.' });
       return reply(200, { ok: true });

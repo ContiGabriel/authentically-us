@@ -1,5 +1,6 @@
 import { accountSession } from './server/account-session.mjs';
 import { bookingConfig } from './server/booking-config.mjs';
+import { clinikoSetup } from './server/cliniko-setup.mjs';
 import { contactForm } from './server/contact-form.mjs';
 import { customBooking } from './server/custom-booking.mjs';
 import { practitionerAccess } from './server/practitioner-access.mjs';
@@ -31,6 +32,7 @@ export default defineConfig({
     {
       configurePreviewServer: server => {
         server.middlewares.use(accountSession);
+        server.middlewares.use(clinikoSetup);
         server.middlewares.use(bookingConfig);
         server.middlewares.use(contactForm);
         server.middlewares.use(customBooking);
@@ -39,6 +41,7 @@ export default defineConfig({
       },
       configureServer: server => {
         server.middlewares.use(accountSession);
+        server.middlewares.use(clinikoSetup);
         server.middlewares.use(bookingConfig);
         server.middlewares.use(contactForm);
         server.middlewares.use(customBooking);

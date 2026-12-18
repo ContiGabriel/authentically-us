@@ -320,6 +320,25 @@ export const signInPractitioner = async ({ email, factor, local, password }) => 
   });
 };
 
+export const verifyPractitionerAdmin = async (connection, id, password, factor) => {
+  const account = await one(
+    'SELECT a.salt,a.password,a.factor FROM practitioner_portal_accounts a JOIN practitioner_admin_access g ON g.practitioner=a.id WHERE a.id=? AND a.role="practitioner" AND a.disabled=FALSE AND a.password IS NOT NULL FOR UPDATE',
+    [id],
+    connection,
+  );
+  if (!account) return false;
+  const derived = await passwordHash(password, account.salt);
+  return (
+    timingSafeEqual(derived, Buffer.from(account.password, 'hex')) &&
+    (await verifyFactor(
+      connection,
+      factor,
+      factorOwner(id),
+      unseal(account.factor, id).toString('hex'),
+    ))
+  );
+};
+
 export const resolvePractitionerName = async ({ id, name }) => {
   if (/\s/.test(name.trim())) return name;
   try {

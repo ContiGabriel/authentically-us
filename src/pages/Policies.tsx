@@ -1,3 +1,4 @@
+import { useBookingConfigQuery } from '../queries/bookingQueries';
 import { routePaths } from '../routes/routePaths';
 import { sessionOptions } from '../site.js';
 import { PolicyContent } from '../theme/contentStyles';
@@ -57,6 +58,7 @@ export const Privacy = () => {
 };
 
 export const Terms = () => {
+  const config = useBookingConfigQuery();
   const { t } = useTranslation();
   return (
     <PolicyContent>
@@ -65,7 +67,13 @@ export const Terms = () => {
       <p>{t('policies.servicesIncludePsychotherapyGroupCounsellingAnd')}</p>
       <p>
         <Trans
-          components={{ cliniko: <Link to={routePaths.clientPortal} /> }}
+          components={{
+            cliniko: (
+              <Link
+                to={config.data?.bookingEnabled ? routePaths.discoveryCall : routePaths.contact}
+              />
+            ),
+          }}
           i18nKey="policies.onlineBookingPolicy"
         />
       </p>

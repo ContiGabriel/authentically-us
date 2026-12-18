@@ -3,6 +3,7 @@ import Box from '@mui/material/Box';
 import FormLabel from '@mui/material/FormLabel';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { DayCalendarSkeleton } from '@mui/x-date-pickers/DayCalendarSkeleton';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useId, useState } from 'react';
@@ -16,19 +17,27 @@ const londonDay = new Intl.DateTimeFormat('en-GB', {
 });
 
 type DatePickerFieldProps = {
+  availableDays?: readonly string[];
   defaultDay?: string;
   disabled?: boolean;
   label: string;
+  loading?: boolean;
+  maxDay?: string;
   minDay?: string;
   onChange: (day: string) => void;
+  onMonthChange?: (month: string) => void;
 };
 
 export const DatePickerField = ({
+  availableDays,
   defaultDay,
   disabled,
   label,
+  loading,
+  maxDay,
   minDay = londonDay.format(),
   onChange,
+  onMonthChange,
 }: DatePickerFieldProps) => {
   const { i18n, t } = useTranslation();
 
@@ -45,7 +54,10 @@ export const DatePickerField = ({
         <DatePicker
           disabled={disabled}
           format="L"
+          loading={loading}
+          maxDate={maxDay ? dayjs(maxDay) : undefined}
           minDate={dayjs(minDay)}
+          referenceDate={dayjs(minDay)}
           onChange={(
             value: Dayjs | null,
             context: PickerChangeHandlerContext<DateValidationError>,
@@ -57,10 +69,17 @@ export const DatePickerField = ({
             setError(
               issue === 'minDate'
                 ? t('datePickerField.chooseTodayOrALaterDate')
-                : issue
-                  ? t('datePickerField.enterAValidDate')
-                  : '',
+                : issue === 'shouldDisableDate'
+                  ? t('datePickerField.chooseAvailableDate')
+                  : issue
+                    ? t('datePickerField.enterAValidDate')
+                    : '',
             )
+          }
+          onMonthChange={value => onMonthChange?.(value.format('YYYY-MM'))}
+          renderLoading={() => <DayCalendarSkeleton />}
+          shouldDisableDate={
+            availableDays ? value => !availableDays.includes(value.format('YYYY-MM-DD')) : undefined
           }
           slotProps={{
             textField: {

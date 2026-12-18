@@ -14,9 +14,11 @@ import { PractitionerWorkHours } from '../components/practitioner/PractitionerWo
 import { useOneTimeLink } from '../components/practitioner/useOneTimeLink';
 import { usePractitionerActivity } from '../components/practitioner/usePractitionerActivity';
 import { useSupervisionRecords } from '../components/practitioner/useSupervisionRecords';
+import { ClinikoSettings } from '../components/staff/ClinikoSettings';
 import { PractitionerInbox } from '../components/staff/PractitionerInbox';
 import { PractitionerManagement } from '../components/staff/PractitionerManagement';
 import { practitionerSessionKey } from '../queries/accountQueries';
+import { useBookingConfigQuery } from '../queries/bookingQueries';
 import { usePlacementTasks } from '../queries/placementTaskQueries';
 import { useInboxTaskCount } from '../queries/staffQueries';
 import { routePaths } from '../routes/routePaths';
@@ -50,11 +52,15 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
   });
   const account = session.data?.account;
   const signedIn = Boolean(account) && !invite;
-  const placements = usePlacementOverview(signedIn && account?.role === 'practitioner');
+  const config = useBookingConfigQuery();
+  const configured = Boolean(config.data?.configured);
+  const placements = usePlacementOverview(
+    configured && signedIn && account?.role === 'practitioner',
+  );
   const hasStudents = Boolean(placements.data?.students.length);
   const canReviewTasks = signedIn && account?.role === 'practitioner';
   const inbox = useInboxTaskCount(canReviewTasks);
-  const placementTasks = usePlacementTasks(canReviewTasks && hasStudents);
+  const placementTasks = usePlacementTasks(configured && canReviewTasks && hasStudents);
   const supervision = useSupervisionRecords(
     signedIn && account?.role === 'practitioner' ? account.id : undefined,
   );
@@ -81,13 +87,13 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
     },
   });
   const appointments = useQuery({
-    enabled: Boolean(account) && view === 'appointments' && !invite,
+    enabled: configured && Boolean(account) && view === 'appointments' && !invite,
     queryFn: () => practitionerPortal.appointments(page),
     queryKey: ['practitioner-private', account?.id, 'appointments', page],
     retry: false,
   });
   const report = useQuery({
-    enabled: account?.role === 'student' && hours && !invite,
+    enabled: configured && account?.role === 'student' && hours && !invite,
     queryFn: () => practitionerPortal.hours(range),
     queryKey: ['practitioner-private', account?.id, 'hours', range],
     retry: false,
@@ -118,54 +124,76 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
     : view === 'appointments' && appointments.isPending;
   const tabs: View[] =
     account.role === 'student'
-      ? ['appointments', 'placement']
-      : ['appointments', 'work', 'supervision', 'inbox'];
-  if (account.role === 'practitioner' && hasStudents) tabs.push('review');
+      ? configured
+        ? ['appointments', 'placement']
+        : []
+      : configured
+        ? ['appointments', 'work', 'supervision', 'inbox']
+        : ['supervision', 'inbox'];
+  if (configured && account.role === 'practitioner' && hasStudents) tabs.push('review');
   const canManagePractitioners = account.role === 'practitioner' && Boolean(account.isAdmin);
-  if (canManagePractitioners) tabs.push('management');
+  if (canManagePractitioners) {
+    if (configured) tabs.push('management');
+    tabs.push('settings');
+  }
+  if (!config.isPending && !configured && !tabs.includes(view) && canManagePractitioners)
+    return <Navigate replace to={routePaths.practitionerSettings} />;
+  if (!config.isPending && !configured && !tabs.includes(view) && account.role === 'practitioner')
+    return <Navigate replace to={routePaths.practitionerSupervision} />;
   return (
     <PortalFrame labelledBy="practitioner-title">
       <div>
         <h1 id="practitioner-title">{portalPages[view].title}</h1>
         <Typography color="text.secondary">{account.name}</Typography>
       </div>
-      <PractitionerNav
-        attention={{
-          inbox: {
-            count: inbox.isError ? 0 : (inbox.data?.pendingCount ?? 0),
-            description: 'unresolved messages',
-          },
-          review: {
-            count: placementTasks.isError ? 0 : (placementTasks.data?.studentCount ?? 0),
-            description: 'students with hours to review',
-          },
-          supervision: {
-            count: supervision.schedule.isError ? 0 : attentionCount,
-            description: 'sessions awaiting confirmation',
-          },
-        }}
-        tabs={tabs}
-        view={view}
-      />
-      {error && <Alert severity="error">{message(error)}</Alert>}
-      {loading && <p role="status">Loading…</p>}
-      {view === 'review' && account.role === 'practitioner' && placements.isPending && (
-        <p role="status">Loading students…</p>
+      {tabs.length > 0 && (
+        <PractitionerNav
+          attention={{
+            inbox: {
+              count: inbox.isError ? 0 : (inbox.data?.pendingCount ?? 0),
+              description: 'unresolved messages',
+            },
+            review: {
+              count: placementTasks.isError ? 0 : (placementTasks.data?.studentCount ?? 0),
+              description: 'students with hours to review',
+            },
+            supervision: {
+              count: supervision.schedule.isError ? 0 : attentionCount,
+              description: 'sessions awaiting confirmation',
+            },
+          }}
+          tabs={tabs}
+          view={view}
+        />
       )}
-      {view === 'review' && account.role === 'practitioner' && placements.error && (
+      {!configured && !config.isPending && (
+        <Alert severity="info">
+          Cliniko-powered features will be available after an administrator completes setup.
+        </Alert>
+      )}
+      {view === 'settings' && canManagePractitioners && <ClinikoSettings />}
+      {configured && error && <Alert severity="error">{message(error)}</Alert>}
+      {configured && loading && <p role="status">Loading…</p>}
+      {configured &&
+        view === 'review' &&
+        account.role === 'practitioner' &&
+        placements.isPending && <p role="status">Loading students…</p>}
+      {configured && view === 'review' && account.role === 'practitioner' && placements.error && (
         <Alert severity="error">{placements.error.message}</Alert>
       )}
       {!tabs.includes(view) && (view !== 'review' || account.role !== 'practitioner') && (
         <Alert severity="info">This page is unavailable for your account type.</Alert>
       )}
-      {view === 'review' && account.role === 'practitioner' && placements.data && !hasStudents && (
-        <Navigate replace to={routePaths.practitioner} />
-      )}
-      {view === 'review' && account.role === 'practitioner' && hasStudents && (
+      {configured &&
+        view === 'review' &&
+        account.role === 'practitioner' &&
+        placements.data &&
+        !hasStudents && <Navigate replace to={routePaths.practitioner} />}
+      {configured && view === 'review' && account.role === 'practitioner' && hasStudents && (
         <PlacementReview canRemoveApproval={Boolean(account.isAdmin)} />
       )}
       {view === 'inbox' && account.role === 'practitioner' && <PractitionerInbox />}
-      {view === 'management' && canManagePractitioners && <PractitionerManagement />}
+      {configured && view === 'management' && canManagePractitioners && <PractitionerManagement />}
       {tabs.includes(view) && hours && (
         <PlacementReport
           changeRange={setRange}
@@ -175,13 +203,13 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
           targetMinutes={account.targetMinutes}
         />
       )}
-      {account.role === 'practitioner' && view === 'work' && (
+      {configured && account.role === 'practitioner' && view === 'work' && (
         <PractitionerWorkHours key={account.id} accountId={account.id} />
       )}
       {account.role === 'practitioner' && view === 'supervision' && (
         <PractitionerSupervision key={account.id} records={supervision} />
       )}
-      {view === 'appointments' && appointments.data && (
+      {configured && view === 'appointments' && appointments.data && (
         <>
           <AppointmentSchedule firstPage={page === 1} rows={appointments.data.rows} />
           {(page > 1 || appointments.data.hasNext) && (

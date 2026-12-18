@@ -29,7 +29,7 @@ The production build writes an HTML entry for each of the nine live sitemap path
 
 ## Cliniko booking and backend
 
-Copy `.env.cliniko.example` to `.env.cliniko.local`. In Cliniko, enable online bookings and copy the public booking URL from **Settings → Online bookings** into `CLINIKO_BOOKING_URL`. The site uses this as a fallback for hosted booking and payment checkout.
+Copy `.env.cliniko.example` to `.env.cliniko.local` for local server configuration. Configure Cliniko in the administrator portal after the database is ready.
 
 ### MySQL setup
 
@@ -41,7 +41,7 @@ On Railway, set `MYSQL_HOST` to the MySQL service's private `*.railway.internal`
 
 The web server binds to `0.0.0.0` on Railway and uses the service's `PORT`. If you set a target port under Public Networking, match it to `PORT`. Remove any `HOST` override pointing at localhost.
 
-Run `pnpm dev` for local development or `pnpm build` followed by `pnpm start` for the Node server. Use HTTPS at the deployment edge. Set a replacement key as `CLINIKO_API_KEY` in the server environment for API calls. `pnpm check:cliniko` makes a read-only authenticated request and prints its status.
+Run `pnpm dev` for local development or `pnpm build` followed by `pnpm start` for the Node server. Use HTTPS at the deployment edge. Use the Cliniko settings page to replace the API key. `pnpm check:cliniko` makes a read-only authenticated request and prints its status.
 
 ### Admin portal
 
@@ -52,7 +52,7 @@ The admin portal manages the contact inbox, practitioner accounts and placement 
 
 ### Practitioner portal
 
-Run `pnpm db:setup` to add the practitioner portal tables. Generate a stable, separate encryption key with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` and set it as `PRACTITIONER_ENCRYPTION_KEY` in the server environment. Keep a secure backup of this key so existing authenticator enrollments can survive recovery. Configure `CLINIKO_API_KEY` and `PATIENT_PORTAL_ORIGIN` on the same service.
+Run `pnpm db:setup` to add the practitioner portal tables. Generate a stable, separate encryption key with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` and set it as `PRACTITIONER_ENCRYPTION_KEY` in the server environment. Keep a secure backup of this key so existing authenticator enrollments can survive recovery. Configure `PATIENT_PORTAL_ORIGIN` on the same service.
 
 In `/admin`, open **Practitioners**, choose an active Cliniko practitioner and enter their verified work email. Share the invitation privately with that address. The invitation expires in one hour. The recipient sets a password and enrolls an authenticator, then signs in at `/practitioner` to see their assigned upcoming individual appointments.
 
@@ -68,8 +68,21 @@ Set a placement start date and optional target for student practitioners. Admins
 
 ### Public booking
 
-Configure the initial consultation type with `CLINIKO_INITIAL_TYPE_ID`. To use the custom booking form, also set `CLINIKO_CUSTOM_BUSINESS_IDS`, `CLINIKO_CUSTOM_PRACTITIONER_IDS`, `PATIENT_PORTAL_ORIGIN`, and `CLINIKO_CUSTOM_BOOKING=true`. The Cliniko booking URL remains available as a fallback.
+After running `pnpm db:setup`, sign in as an administrator and open **Cliniko settings** in the portal. Enter an API key (an existing environment key is available without being displayed), test the connection, and select the business, practitioner and appointment type. Enable discovery booking if required and test the full configuration before saving with your password and a fresh authenticator code. The key is encrypted with a domain-separated key derived from `PRACTITIONER_ENCRYPTION_KEY`. Save that server key securely across deployments. Until setup is saved, Cliniko-dependent endpoints and navigation are disabled. The contact inbox and supervision remain available. The settings validation uses read-only Cliniko requests.
 
+Use **Remove API key** in Cliniko settings to disconnect the website. Confirm with your administrator password and a fresh authenticator code. Removing the stored key disables Cliniko features and retains the configuration for future setup. Revoke the key separately in Cliniko under **My info → API keys** if it should be invalidated at the provider.
+
+Use **Disable discovery calls** to stop new online bookings while keeping the rest of the Cliniko integration active. Use **Clear all settings** to remove the saved key and practice/appointment configuration together. Both actions require administrator verification and can be saved even if Cliniko is temporarily unavailable.
+
+Configure the Cliniko discovery appointment type for 25 minutes to reserve 15 minutes of client contact and 10 minutes of admin time. The website advertises 15 minutes and only offers times when Cliniko has the full 25-minute slot available. Set **Settings → Online bookings → Max appointments per day segment** to Unlimited to return every available appointment time. This setting applies to all online bookings at the practice. The calendar enables dates returned by Cliniko for the selected month.
+
+Run `pnpm db:setup` before deploying so the durable discovery booking requests table exists. The form collects name, email, telephone and acknowledgement of the privacy policy. Confirmation is sent only after Cliniko returns the expected patient appointment and the conflict check reports no conflict. Cliniko's confirmation email configuration must also be enabled if the practice expects email confirmations.
+
+Booking writes are serialized across application instances sharing MySQL. Each request has a unique reference, allowing identical retries to return an existing confirmation or reconcile an uncertain Cliniko response. The patient external reference and appointment notes contain that booking reference. The website does not automatically combine patients by unverified email address.
+
+An uncertain booking gives the client their reference and displays a review item in the staff contact inbox after a short grace period. Staff should locate the patient and appointment in Cliniko using the reference or recorded IDs, check for duplicates and conflicts, contact the client as appropriate, then mark the item reviewed. This releases the website's hold. Booking requests retain IDs, status and a fingerprint, while contact details remain in Cliniko.
+
+Run `pnpm test:discovery` against local MySQL to exercise the booking flow with mocked Cliniko responses. The test uses synthetic data, cleans its own rows and makes no real Cliniko API writes.
 
 ## Contact form
 

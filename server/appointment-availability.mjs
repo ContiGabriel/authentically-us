@@ -13,15 +13,24 @@ export const availableTimes = async (appointment, practitioner, day) => {
   return bookingTimes(business, practitioner, type, day);
 };
 
-export const bookingTimes = async (business, practitioner, type, day) => {
-  const query = new URLSearchParams({ from: day, per_page: '100', to: day });
-  const result = await clinikoGet(
-    `businesses/${business}/practitioners/${practitioner}/appointment_types/${type}/available_times`,
-    query,
-  );
-  if (!result.ok) throw new Error();
-  const data = await result.json();
-  return data.available_times
-    .map(slot => slot.appointment_start)
-    .filter(start => Date.parse(start) > Date.now());
+export const bookingTimes = async (business, practitioner, type, from, to = from) => {
+  const slots = new Set();
+  const path = `businesses/${business}/practitioners/${practitioner}/appointment_types/${type}/available_times`;
+  for (let page = 1; page <= 50; page++) {
+    const query = new URLSearchParams({ from, page: String(page), per_page: '100', to });
+    const result = await clinikoGet(path, query);
+    if (!result.ok) {
+      await result.body?.cancel();
+      throw new Error('Could not read booking availability.');
+    }
+    const data = await result.json();
+    for (const slot of data.available_times) {
+      const time = Date.parse(slot.appointment_start);
+      if (!(time > Date.now())) continue;
+      const day = londonDay.format(new Date(time));
+      if (day >= from && day <= to) slots.add(new Date(time).toISOString());
+    }
+    if (!data.links?.next) return [...slots].sort();
+  }
+  throw new Error('Booking availability exceeded its paging limit.');
 };

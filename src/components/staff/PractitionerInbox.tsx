@@ -1,4 +1,5 @@
 import { useStaffActionMutation, useStaffDashboardQuery } from '../../queries/staffQueries';
+import { BookingReviewInbox } from './BookingReviewInbox';
 import { StaffContactInbox } from './StaffContactInbox';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
@@ -13,11 +14,18 @@ export const PractitionerInbox = () => {
       {error && <Alert severity="error">{error.message}</Alert>}
       {inbox.isPending && <p role="status">Loading inbox…</p>}
       {inbox.data && !inbox.isError && (
-        <StaffContactInbox
-          busy={action.isPending}
-          markHandled={id => action.mutate({ action: 'handle-message', fields: { id } })}
-          messages={inbox.data.messages}
-        />
+        <>
+          <BookingReviewInbox
+            busy={action.isPending}
+            issues={inbox.data.bookingIssues}
+            review={id => action.mutate({ action: 'review-booking', fields: { id } })}
+          />
+          <StaffContactInbox
+            busy={action.isPending}
+            markHandled={id => action.mutate({ action: 'handle-message', fields: { id } })}
+            messages={inbox.data.messages}
+          />
+        </>
       )}
     </Stack>
   );

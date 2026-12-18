@@ -2,6 +2,7 @@ import { accountToken } from './account-cookie.mjs';
 import { isAdminSession } from './admin-session.mjs';
 import { linkId, londonDay } from './appointment-availability.mjs';
 import { isDirectLocalRequest } from './auth-guards.mjs';
+import { readClinikoSettings } from './discovery-booking-config.mjs';
 import {
   approvedHours,
   clinikoId,
@@ -62,6 +63,8 @@ export const practitionerAccess = async (req, res, next) => {
     if (path === '/api/practitioner/session')
       return await practitionerSessionRoute({ local, origin, post, reply, req, res, token });
 
+    if (path !== '/api/practitioner/supervision' && !(await readClinikoSettings()).setupComplete)
+      return reply(503, { error: 'Cliniko setup is required.' });
     const management = path === '/api/admin/practitioners';
     const sharedReview = path === '/api/placement-review';
     const reviewing = sharedReview || management;

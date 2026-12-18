@@ -1,7 +1,10 @@
 import { PortalFrame } from '../components/layout/PortalFrame';
 import { PlacementReview, usePlacementOverview } from '../components/placement/PlacementReview';
+import { BookingReviewInbox } from '../components/staff/BookingReviewInbox';
+import { ClinikoSettings } from '../components/staff/ClinikoSettings';
 import { StaffContactInbox } from '../components/staff/StaffContactInbox';
 import { translateError } from '../i18n/translateError';
+import { useBookingConfigQuery } from '../queries/bookingQueries';
 import { usePlacementTasks } from '../queries/placementTaskQueries';
 import { useStaffActionMutation, useStaffDashboardQuery } from '../queries/staffQueries';
 import { brand } from '../theme/tokens';
@@ -20,12 +23,20 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
   const { t } = useTranslation();
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
-  const [selectedSection, setSelectedSection] = useState(placement ? 2 : 0);
+  const [selectedSection, setSelectedSection] = useState<number | null>(null);
   const dashboardQuery = useStaffDashboardQuery();
-  const placements = usePlacementOverview();
-  const hasStudents = Boolean(placements.data?.students.length);
+  const config = useBookingConfigQuery();
+  const configured = Boolean(config.data?.configured);
+  const placements = usePlacementOverview(configured);
+  const hasStudents = configured && Boolean(placements.data?.students.length);
   const placementTasks = usePlacementTasks(hasStudents);
-  const section = selectedSection === 2 && !hasStudents ? 0 : selectedSection;
+  const requestedSection = selectedSection ?? (configured ? (placement ? 2 : 0) : 3);
+  const section =
+    !configured && (requestedSection === 1 || requestedSection === 2)
+      ? 3
+      : requestedSection === 2 && !hasStudents
+        ? 0
+        : requestedSection;
   const dashboard = dashboardQuery.isError ? undefined : dashboardQuery.data;
   const staffAction = useStaffActionMutation();
   const busy = staffAction.isPending;
@@ -62,7 +73,7 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
         }}
       >
         <h1 id="staff-title">{t('staffPortal.staffPortal')}</h1>
-        {dashboard?.cliniko && (
+        {configured && dashboard?.cliniko && (
           <Button
             component="a"
             endIcon={<OpenInNewOutlined />}
@@ -109,6 +120,7 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
         value={section}
       >
         <Tab
+          value={0}
           aria-controls="staff-panel-work"
           id="staff-tab-work"
           label={
@@ -118,13 +130,17 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
             </Stack>
           }
         />
-        <Tab
-          aria-controls="staff-panel-practitioners"
-          id="staff-tab-practitioners"
-          label={t('practitionerPortal.practitioners')}
-        />
-        {hasStudents && (
+        {configured && (
           <Tab
+            value={1}
+            aria-controls="staff-panel-practitioners"
+            id="staff-tab-practitioners"
+            label={t('practitionerPortal.practitioners')}
+          />
+        )}
+        {configured && hasStudents && (
+          <Tab
+            value={2}
             aria-controls="staff-panel-placements"
             id="staff-tab-placements"
             label={
@@ -135,7 +151,9 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
             }
           />
         )}
+        <Tab value={3} label="Cliniko settings" />
       </Tabs>
+      {section === 3 && <ClinikoSettings />}
       <Stack
         aria-labelledby="staff-tab-work"
         id="staff-panel-work"
@@ -145,16 +163,23 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
         hidden={section !== 0}
       >
         {dashboard ? (
-          <StaffContactInbox
-            busy={busy}
-            markHandled={id => void send('handle-message', { id })}
-            messages={dashboard.messages}
-          />
+          <>
+            <BookingReviewInbox
+              busy={busy}
+              issues={dashboard.bookingIssues}
+              review={id => void send('review-booking', { id })}
+            />
+            <StaffContactInbox
+              busy={busy}
+              markHandled={id => void send('handle-message', { id })}
+              messages={dashboard.messages}
+            />
+          </>
         ) : (
           dashboardQuery.isPending && <p role="status">{t('staffPortal.loadingTheDashboard')}</p>
         )}
       </Stack>
-      {section === 1 && (
+      {section === 1 && configured && (
         <Box
           aria-labelledby="staff-tab-practitioners"
           id="staff-panel-practitioners"
@@ -163,7 +188,7 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
           <PractitionerManagement />
         </Box>
       )}
-      {section === 2 && (
+      {section === 2 && configured && (
         <Box aria-labelledby="staff-tab-placements" id="staff-panel-placements" role="tabpanel">
           <PlacementReview canRemoveApproval />
         </Box>

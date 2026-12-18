@@ -2,12 +2,14 @@ export type BookingConfirmation = {
   email?: FormDataEntryValue;
   firstName?: FormDataEntryValue;
   lastName?: FormDataEntryValue;
+  phone?: FormDataEntryValue;
   privacy: boolean;
   requestId: string;
   start: string;
 } & BookingSelection;
 export type BookingMode = 'initial';
 export type BookingOptions = {
+  lastDay: string;
   locations: Choice[];
   practitioners: Choice[];
   services: ({ duration: number } & Choice)[];

@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc6 --noEmit && vite build && node scripts/write-static-routes.mjs",
     "typecheck": "tsc6 --noEmit",
+    "test:discovery": "node --test tests/discovery-booking.test.mjs",
     "lint": "eslint . --fix",
     "lint:check": "eslint .",
     "format": "oxfmt \"**/*.{ts,tsx,mts,mjs,js,css,json,md}\"",
