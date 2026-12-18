@@ -1,4 +1,5 @@
-import { database } from './database.mjs';
+import { recordAuditEvent } from './audit-events.mjs';
+import { database, transaction } from './database.mjs';
 
 const now = () => new Date().toISOString();
 
@@ -29,8 +30,21 @@ export const pendingContactMessages = () =>
     'SELECT id, name, email, message, received FROM contact_messages WHERE handled IS NULL ORDER BY received, id LIMIT 50',
   );
 
-export const markContactHandled = id =>
-  execute('UPDATE contact_messages SET handled = ? WHERE id = ? AND handled IS NULL', [now(), id]);
+export const pendingContactCount = async () =>
+  Number((await one('SELECT COUNT(*) AS total FROM contact_messages WHERE handled IS NULL')).total);
+
+export const markContactHandled = (id, actor, authorise) =>
+  transaction(async connection => {
+    if (!(await authorise(connection))) return false;
+    const result = await execute(
+      'UPDATE contact_messages SET handled = ? WHERE id = ? AND handled IS NULL',
+      [now(), id],
+      connection,
+    );
+    if (result.affectedRows)
+      await recordAuditEvent(connection, { action: 'handle-contact-message', actor, target: id });
+    return true;
+  });
 
 export const claimBooking = async (id, fingerprint) => {
   const inserted = await insertIfNew(

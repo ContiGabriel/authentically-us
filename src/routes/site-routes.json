@@ -16,13 +16,14 @@
   "/privacy": "routes.privacyPolicy",
   "/accessibility": "routes.accessibilityStatement",
   "/terms": "routes.termsConditions",
-  "/logo-concepts": "routes.logoConcepts",
   "/admin": "routes.staffPortal",
   "/admin/placement-hours": "practitionerPortal.approvePlacementHours",
   "/sign-in": "account.signIn",
   "/practitioner": "practitionerPortal.title",
   "/practitioner/hours": "practitionerPortal.placementHours",
+  "/practitioner/inbox": "staffPortal.contactInboxTab",
   "/practitioner/placement-review": "practitionerPortal.approvePlacementHours",
+  "/practitioner/practitioners": "practitionerPortal.practitioners",
   "/practitioner/supervision": "practitionerPortal.supervision",
   "/practitioner/work-hours": "practitionerPortal.workHours"
 }

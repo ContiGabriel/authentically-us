@@ -1,5 +1,6 @@
 import { accountLifetime } from './account-cookie.mjs';
 import { linkId } from './appointment-availability.mjs';
+import { auditActor, recordAuditEvent } from './audit-events.mjs';
 import { verifyFactor } from './auth-guards.mjs';
 import { clinikoGet, practitionerFullName } from './cliniko.mjs';
 import { database, transaction } from './database.mjs';
@@ -7,6 +8,7 @@ import {
   createCipheriv,
   createDecipheriv,
   createHash,
+  createHmac,
   randomBytes,
   scrypt,
   timingSafeEqual,
@@ -70,11 +72,52 @@ const setupKey = secret => {
 
 export const practitionerAccounts = () =>
   execute(
-    'SELECT id, email, name, role, placement_start AS placementStart, target_minutes AS targetMinutes, disabled, password IS NOT NULL AS active FROM practitioner_portal_accounts ORDER BY name',
+    `SELECT a.id, a.email, a.name, a.role, a.placement_start AS placementStart,
+      a.target_minutes AS targetMinutes, a.disabled, a.password IS NOT NULL AS active,
+      g.practitioner IS NOT NULL AS isAdmin FROM practitioner_portal_accounts a
+      LEFT JOIN practitioner_admin_access g ON g.practitioner=a.id ORDER BY a.name`,
   );
 
-export const invitePractitioner = ({ email, id, name, placementStart, role, targetMinutes }) =>
+export const setPractitionerAdmin = (id, enabled, authorise, actor) =>
   transaction(async connection => {
+    if (!(await authorise(connection))) return 'forbidden';
+    const account = await one(
+      'SELECT role, disabled, password IS NOT NULL AS active FROM practitioner_portal_accounts WHERE id=? FOR UPDATE',
+      [id],
+      connection,
+    );
+    if (account?.role !== 'practitioner' || (enabled && (!account.active || account.disabled)))
+      return 'ineligible';
+    const current = await one(
+      'SELECT practitioner FROM practitioner_admin_access WHERE practitioner=? FOR UPDATE',
+      [id],
+      connection,
+    );
+    if (Boolean(current) === enabled) return 'saved';
+    if (enabled) {
+      await execute(
+        'INSERT INTO practitioner_admin_access (practitioner) VALUES (?)',
+        [id],
+        connection,
+      );
+    } else {
+      await execute('DELETE FROM practitioner_admin_access WHERE practitioner=?', [id], connection);
+    }
+    await recordAuditEvent(connection, {
+      action: enabled ? 'grant-admin' : 'revoke-admin',
+      actor,
+      target: id,
+    });
+    return 'saved';
+  });
+
+export const invitePractitioner = (
+  { email, id, name, placementStart, role, targetMinutes },
+  authorise,
+  actor,
+) =>
+  transaction(async connection => {
+    if (!(await authorise(connection))) return 'forbidden';
     const token = randomBytes(32).toString('hex');
     const secret = seal(randomBytes(20), id);
     const previous = await one(
@@ -106,13 +149,86 @@ export const invitePractitioner = ({ email, id, name, placementStart, role, targ
         connection,
       );
     }
+    await recordAuditEvent(connection, { action: 'issue-invitation', actor, target: id });
     return token;
   });
 
-const getInvite = (token, connection) =>
+const factorResetHash = token => hash('factor-reset:' + token);
+const factorResetSecret = token =>
+  createHmac('sha256', factorKey())
+    .update('factor-reset:' + token)
+    .digest()
+    .subarray(0, 20);
+
+export const issuePractitionerReset = (id, authorise, authenticator, actor) =>
+  transaction(async connection => {
+    if (!(await authorise(connection))) return 'forbidden';
+    const token = randomBytes(32).toString('hex');
+    const result = await execute(
+      'UPDATE practitioner_portal_accounts SET invite=?, invite_expires=? WHERE id=? AND disabled=FALSE AND password IS NOT NULL',
+      [authenticator ? factorResetHash(token) : hash(token), Date.now() + 30 * 60_000, id],
+      connection,
+    );
+    if (!result.affectedRows) return null;
+    await recordAuditEvent(connection, {
+      action: authenticator ? 'issue-authenticator-reset' : 'issue-password-reset',
+      actor,
+      target: id,
+    });
+    return token;
+  });
+
+export const resetPractitionerFactor = async (input, complete) => {
+  if (typeof input.token !== 'string' || !tokenPattern.test(input.token)) return null;
+  const digest = factorResetHash(input.token);
+  const find = connection =>
+    one(
+      'SELECT id, email, salt, password FROM practitioner_portal_accounts WHERE invite=? AND invite_expires>? AND disabled=FALSE AND password IS NOT NULL' +
+        (connection ? ' FOR UPDATE' : ''),
+      [digest, Date.now()],
+      connection,
+    );
+  const account = await find();
+  const derived = await passwordHash(input.password, account?.salt || '0'.repeat(32));
+  if (!account || !timingSafeEqual(derived, Buffer.from(account.password, 'hex'))) return null;
+  const secret = factorResetSecret(input.token);
+  if (!complete) return { email: account.email, setupKey: setupKey(secret) };
+  return transaction(async connection => {
+    const current = await find(connection);
+    if (!current || current.id !== account.id || current.password !== account.password) return null;
+    if (
+      !(await verifyFactor(
+        connection,
+        input.factor,
+        factorOwner(account.id),
+        secret.toString('hex'),
+      ))
+    )
+      return 'invalid-code';
+    await execute(
+      'UPDATE practitioner_portal_accounts SET factor=?, invite=NULL, invite_expires=NULL WHERE id=?',
+      [seal(secret, account.id), account.id],
+      connection,
+    );
+    await execute(
+      'DELETE FROM practitioner_portal_sessions WHERE practitioner=?',
+      [account.id],
+      connection,
+    );
+    await recordAuditEvent(connection, {
+      action: 'complete-authenticator-reset',
+      actor: auditActor(account.id),
+      target: account.id,
+    });
+    return 'saved';
+  });
+};
+
+const getInvite = (token, connection, reset = false) =>
   typeof token === 'string' && tokenPattern.test(token)
     ? one(
-        'SELECT id, email, factor FROM practitioner_portal_accounts WHERE invite = ? AND invite_expires > ? AND disabled = FALSE AND password IS NULL' +
+        'SELECT id, email, factor FROM practitioner_portal_accounts WHERE invite = ? AND invite_expires > ? AND disabled = FALSE' +
+          (reset ? ' AND password IS NOT NULL' : ' AND password IS NULL') +
           (connection ? ' FOR UPDATE' : ''),
         [hash(token), Date.now()],
         connection,
@@ -126,9 +242,9 @@ export const practitionerEnrollment = async token => {
   );
 };
 
-export const enrollPractitioner = input =>
+export const enrollPractitioner = (input, reset = false) =>
   transaction(async connection => {
-    const account = await getInvite(input.token, connection);
+    const account = await getInvite(input.token, connection, reset);
     if (!account) return 'invalid-invitation';
     const secret = unseal(account.factor, account.id);
     if (
@@ -147,7 +263,18 @@ export const enrollPractitioner = input =>
       [salt, password.toString('hex'), account.id],
       connection,
     );
-    return 'enrolled';
+    if (reset)
+      await execute(
+        'DELETE FROM practitioner_portal_sessions WHERE practitioner=?',
+        [account.id],
+        connection,
+      );
+    await recordAuditEvent(connection, {
+      action: reset ? 'complete-password-reset' : 'complete-enrolment',
+      actor: auditActor(account.id),
+      target: account.id,
+    });
+    return 'saved';
   });
 
 export const signInPractitioner = async ({ email, factor, local, password }) => {
@@ -159,7 +286,9 @@ export const signInPractitioner = async ({ email, factor, local, password }) => 
   if (!account || !timingSafeEqual(derived, Buffer.from(account.password, 'hex'))) return null;
   return transaction(async connection => {
     const current = await one(
-      'SELECT factor, password, disabled, name, role FROM practitioner_portal_accounts WHERE id=? FOR UPDATE',
+      `SELECT a.factor, a.password, a.disabled, a.name, a.role, g.practitioner IS NOT NULL AS isAdmin
+       FROM practitioner_portal_accounts a LEFT JOIN practitioner_admin_access g ON g.practitioner=a.id
+       WHERE a.id=? FOR UPDATE`,
       [account.id],
       connection,
     );
@@ -181,7 +310,13 @@ export const signInPractitioner = async ({ email, factor, local, password }) => 
       [hash(token), account.id, local ? 0 : Date.now() + accountLifetime * 1000],
       connection,
     );
-    return { id: account.id, name: current.name, role: current.role, token };
+    return {
+      id: account.id,
+      isAdmin: current.role === 'practitioner' && Boolean(current.isAdmin),
+      name: current.name,
+      role: current.role,
+      token,
+    };
   });
 };
 
@@ -211,11 +346,17 @@ export const revokePractitionerSession = token =>
   tokenPattern.test(token || '') &&
   execute('DELETE FROM practitioner_portal_sessions WHERE token=?', [hash(token)]);
 
-export const practitionerSession = (token, local = false) =>
+export const practitionerSession = (token, local = false, connection) =>
   tokenPattern.test(token || '')
     ? one(
-        'SELECT a.id, a.name, a.role, a.placement_start AS placementStart, a.target_minutes AS targetMinutes FROM practitioner_portal_sessions s JOIN practitioner_portal_accounts a ON a.id=s.practitioner WHERE s.token=? AND (s.expires>? OR (? AND s.expires=0)) AND a.disabled=FALSE',
+        `SELECT a.id, a.name, a.role, a.placement_start AS placementStart, a.target_minutes AS targetMinutes,
+          (a.role='practitioner' AND g.practitioner IS NOT NULL) AS isAdmin
+          FROM practitioner_portal_sessions s JOIN practitioner_portal_accounts a ON a.id=s.practitioner
+          LEFT JOIN practitioner_admin_access g ON g.practitioner=a.id
+          WHERE s.token=? AND (s.expires>? OR (? AND s.expires=0)) AND a.disabled=FALSE` +
+          (connection ? ' FOR UPDATE' : ''),
         [hash(token), Date.now(), local],
+        connection,
       )
     : null;
 
@@ -231,11 +372,19 @@ export const renewPractitionerSession = async (token, local) => {
   return result.affectedRows > 0;
 };
 
-export const setPractitionerDisabled = (id, disabled) =>
+export const setPractitionerDisabled = (id, disabled, authorise, actor) =>
   transaction(async connection => {
-    const result = await execute(
-      'UPDATE practitioner_portal_accounts SET disabled=? WHERE id=?',
-      [disabled, id],
+    if (!(await authorise(connection))) return 'forbidden';
+    const current = await one(
+      'SELECT disabled FROM practitioner_portal_accounts WHERE id=? FOR UPDATE',
+      [id],
+      connection,
+    );
+    if (!current) return 'missing';
+    if (Boolean(current.disabled) === disabled) return 'saved';
+    await execute(
+      'UPDATE practitioner_portal_accounts SET disabled=?, invite=IF(? AND password IS NOT NULL, NULL, invite), invite_expires=IF(? AND password IS NOT NULL, NULL, invite_expires) WHERE id=?',
+      [disabled, disabled, disabled, id],
       connection,
     );
     if (disabled)
@@ -244,24 +393,32 @@ export const setPractitionerDisabled = (id, disabled) =>
         [id],
         connection,
       );
-    return result.affectedRows > 0;
+    await recordAuditEvent(connection, {
+      action: disabled ? 'suspend-account' : 'restore-account',
+      actor,
+      target: id,
+    });
+    return 'saved';
   });
 
-export const deletePractitionerAccount = id =>
+export const deletePractitionerAccount = (id, authorise, actor) =>
   transaction(async connection => {
+    if (!(await authorise(connection))) return 'forbidden';
     const result = await execute(
       'DELETE FROM practitioner_portal_accounts WHERE id=?',
       [id],
       connection,
     );
-    if (!result.affectedRows) return false;
+    if (!result.affectedRows) return 'missing';
+    await execute('DELETE FROM practitioner_admin_access WHERE practitioner=?', [id], connection);
     await execute(
       'DELETE FROM practitioner_portal_sessions WHERE practitioner=?',
       [id],
       connection,
     );
     await execute('DELETE FROM auth_factors WHERE owner=?', [factorOwner(id)], connection);
-    return true;
+    await recordAuditEvent(connection, { action: 'delete-account', actor, target: id });
+    return 'saved';
   });
 
 export const studentAccount = id =>
@@ -303,14 +460,42 @@ export const totalApprovedMinutes = async id =>
     ).total,
   );
 
-export const approveHours = (id, row) =>
-  execute(
-    'INSERT INTO practitioner_placement_hours (appointment, practitioner, starts, activity, minutes, approved_at) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE appointment=appointment',
-    [row.id, id, row.starts, row.activity, row.minutes, new Date().toISOString()],
-  );
+export const approveHours = (id, row, actor, authorise) =>
+  transaction(async connection => {
+    if (!(await authorise(connection))) return false;
+    try {
+      await execute(
+        'INSERT INTO practitioner_placement_hours (appointment, practitioner, starts, activity, minutes, approved_at) VALUES (?, ?, ?, ?, ?, ?)',
+        [row.id, id, row.starts, row.activity, row.minutes, new Date().toISOString()],
+        connection,
+      );
+    } catch (error) {
+      if (error.code === 'ER_DUP_ENTRY') return true;
+      throw error;
+    }
+    await recordAuditEvent(connection, {
+      action: 'approve-placement-hours',
+      actor,
+      related: row.id,
+      target: id,
+    });
+    return true;
+  });
 
-export const removeHours = (id, appointment) =>
-  execute('DELETE FROM practitioner_placement_hours WHERE practitioner=? AND appointment=?', [
-    id,
-    appointment,
-  ]);
+export const removeHours = (id, appointment, actor, authorise) =>
+  transaction(async connection => {
+    if (!(await authorise(connection))) return false;
+    const result = await execute(
+      'DELETE FROM practitioner_placement_hours WHERE practitioner=? AND appointment=?',
+      [id, appointment],
+      connection,
+    );
+    if (result.affectedRows)
+      await recordAuditEvent(connection, {
+        action: 'remove-placement-approval',
+        actor,
+        related: appointment,
+        target: id,
+      });
+    return true;
+  });

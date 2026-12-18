@@ -51,6 +51,8 @@ const clientPortalRoute = createRoute({
 const practitionerViews = {
   [routePaths.practitioner]: practitionerPage(),
   [routePaths.practitionerHours]: practitionerPage('placement'),
+  [routePaths.practitionerInbox]: practitionerPage('inbox'),
+  [routePaths.practitionerManagement]: practitionerPage('management'),
   [routePaths.practitionerPlacementReview]: practitionerPage('review'),
   [routePaths.practitionerSupervision]: practitionerPage('supervision'),
   [routePaths.practitionerWorkHours]: practitionerPage('work'),

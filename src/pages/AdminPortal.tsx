@@ -7,7 +7,12 @@ import { useTranslation } from 'react-i18next';
 export const AdminPortal = ({ placement = false }: { placement?: boolean }) => {
   const { t } = useTranslation();
   const session = useSessionQuery();
+  usePractitionerActivity(session.data?.role === 'practitioner' && Boolean(session.data.isAdmin));
   if (session.isPending) return <p role="status">{t('account.checkingYourSession')}</p>;
-  if (session.data?.role !== 'admin') return <Navigate replace to={routePaths.signIn} />;
+  if (session.data?.role !== 'admin' && !session.data?.isAdmin)
+    return (
+      <Navigate replace to={session.data?.role ? routePaths.practitioner : routePaths.signIn} />
+    );
   return <StaffPortal placement={placement} />;
 };
+import { usePractitionerActivity } from '../components/practitioner/usePractitionerActivity';

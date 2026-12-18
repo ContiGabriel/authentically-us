@@ -1,7 +1,9 @@
 import { practitionerPortal, type PractitionerAccount } from '../../services/practitionerPortal';
 import { brand } from '../../theme/tokens';
 import { InvitePractitionerDialog } from './InvitePractitionerDialog';
-import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
+import { PractitionerActionsMenu } from './PractitionerActionsMenu';
+import { PractitionerResetDialog } from './PractitionerResetDialog';
+import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined';
 import PersonAddOutlined from '@mui/icons-material/PersonAddOutlined';
 import Alert from '@mui/material/Alert';
 import Avatar from '@mui/material/Avatar';
@@ -28,6 +30,11 @@ export const PractitionerManagement = () => {
   const cache = useQueryClient();
   const [inviting, setInviting] = useState(false);
   const [deleting, setDeleting] = useState<PractitionerAccount | null>(null);
+  const [changingAccess, setChangingAccess] = useState<PractitionerAccount | null>(null);
+  const [resetting, setResetting] = useState<{
+    account: PractitionerAccount;
+    authenticator: boolean;
+  } | null>(null);
   const accounts = useQuery({
     queryFn: practitionerPortal.accounts,
     queryKey: accountsKey,
@@ -38,17 +45,25 @@ export const PractitionerManagement = () => {
     mutationFn: practitionerPortal.update,
     onSuccess: async (_, input) => {
       if ('action' in input && input.action === 'delete') setDeleting(null);
+      if ('action' in input && input.action === 'set-admin') setChangingAccess(null);
       await Promise.all([
         cache.invalidateQueries({ queryKey: accountsKey }),
         cache.invalidateQueries({ queryKey: ['private', 'placement-overview'] }),
         cache.invalidateQueries({ queryKey: ['private', 'placement-review'] }),
+        cache.invalidateQueries({ queryKey: ['session'] }),
+        cache.invalidateQueries({ queryKey: ['practitioner', 'session'] }),
       ]);
     },
   });
   const error = update.error || accounts.error;
   return (
     <Stack spacing={2.5}>
-      {error && !inviting && !deleting && <Alert severity="error">{error.message}</Alert>}
+      {resetting && (
+        <PractitionerResetDialog {...resetting} onClose={() => setResetting(null)} />
+      )}
+      {error && !inviting && !deleting && !changingAccess && (
+        <Alert severity="error">{error.message}</Alert>
+      )}
       {inviting && (
         <InvitePractitionerDialog
           accounts={accounts.data?.accounts ?? []}
@@ -106,13 +121,25 @@ export const PractitionerManagement = () => {
                 alignItems: 'center',
                 borderColor: brand.border,
                 borderRadius: 2,
+                columnGap: { sm: 2, xs: 1 },
                 display: 'grid',
-                gap: { md: 2, xs: 1 },
-                gridTemplateColumns: { md: 'minmax(0, 1fr) 8rem 13.5rem', xs: 'minmax(0, 1fr)' },
+                gridTemplateAreas: {
+                  sm: '"identity status actions"',
+                  xs: '"identity actions" "status actions"',
+                },
+                gridTemplateColumns: {
+                  sm: 'minmax(0, 1fr) max-content auto',
+                  xs: 'minmax(0, 1fr) auto',
+                },
                 p: 1.5,
+                rowGap: 0.5,
               }}
             >
-              <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }}>
+              <Stack
+                direction="row"
+                spacing={1.25}
+                sx={{ alignItems: 'center', gridArea: 'identity', minWidth: 0 }}
+              >
                 <Avatar
                   aria-hidden
                   sx={{
@@ -126,15 +153,50 @@ export const PractitionerManagement = () => {
                   {initials(account.name)}
                 </Avatar>
                 <div>
-                  <Typography component="strong" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>
-                    {account.name}
-                  </Typography>
+                  <Stack
+                    direction="row"
+                    sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.75, mb: 0.35 }}
+                  >
+                    <Typography
+                      component="strong"
+                      sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}
+                    >
+                      {account.name}
+                    </Typography>
+                    <Chip
+                      icon={account.isAdmin ? <AdminPanelSettingsOutlined /> : undefined}
+                      label={
+                        account.role === 'student'
+                          ? 'Student'
+                          : account.isAdmin
+                            ? 'Practitioner admin'
+                            : 'Practitioner'
+                      }
+                      size="small"
+                      sx={{
+                        '& .MuiChip-icon': { color: 'inherit', fontSize: '1rem' },
+                        bgcolor:
+                          account.role === 'student'
+                            ? brand.attentionSurface
+                            : account.isAdmin
+                              ? brand.practitionerAdminSurface
+                              : brand.tint,
+                        color:
+                          account.role === 'student'
+                            ? brand.ink
+                            : account.isAdmin
+                              ? brand.discoveryHover
+                              : brand.teal,
+                        fontWeight: 700,
+                      }}
+                    />
+                  </Stack>
                   <Typography
                     color="text.secondary"
                     sx={{ overflowWrap: 'anywhere' }}
                     variant="body2"
                   >
-                    {account.email} · {account.role === 'student' ? 'Student' : 'Practitioner'}
+                    {account.email}
                   </Typography>
                 </div>
               </Stack>
@@ -145,42 +207,77 @@ export const PractitionerManagement = () => {
                 label={
                   account.disabled ? 'Suspended' : account.active ? 'Active' : 'Invite pending'
                 }
-                sx={{ justifySelf: 'start' }}
+                sx={{ gridArea: 'status', justifySelf: 'start', ml: { sm: 0, xs: '50px' } }}
               />
-              <Stack
-                direction="row"
-                sx={{ flexWrap: 'wrap', gap: 0.75, justifyContent: { md: 'flex-end' } }}
-              >
-                <Button
-                  disabled={update.isPending}
-                  size="small"
-                  variant="outlined"
-                  onClick={() =>
-                    update.mutate({
-                      action: account.disabled ? 'restore' : 'suspend',
-                      id: account.id,
-                    })
-                  }
-                >
-                  {account.disabled ? 'Restore access' : 'Suspend access'}
-                </Button>
-                <Button
-                  color="error"
-                  disabled={update.isPending}
-                  size="small"
-                  startIcon={<DeleteOutlined />}
-                  onClick={() => {
-                    update.reset();
-                    setDeleting(account);
-                  }}
-                >
-                  Delete
-                </Button>
-              </Stack>
+              <PractitionerActionsMenu
+                account={account}
+                busy={update.isPending}
+                ownAccount={account.id === accounts.data.ownAccountId}
+                onChangeAdmin={() => {
+                  update.reset();
+                  setChangingAccess(account);
+                }}
+                onDelete={() => {
+                  update.reset();
+                  setDeleting(account);
+                }}
+                onReset={() => setResetting({ account, authenticator: false })}
+                onResetAuthenticator={() => setResetting({ account, authenticator: true })}
+                onToggleAccess={() =>
+                  update.mutate({
+                    action: account.disabled ? 'restore' : 'suspend',
+                    id: account.id,
+                  })
+                }
+              />
             </Paper>
           ))}
         </Stack>
       </Paper>
+      <Dialog
+        aria-labelledby="practitioner-access-title"
+        fullWidth
+        maxWidth="xs"
+        open={Boolean(changingAccess)}
+        onClose={() => {
+          if (!update.isPending) setChangingAccess(null);
+        }}
+      >
+        <DialogTitle id="practitioner-access-title">
+          {changingAccess?.isAdmin ? 'Remove admin access?' : 'Give full admin access?'}
+        </DialogTitle>
+        <DialogContent>
+          <Typography>
+            {changingAccess?.isAdmin
+              ? `${changingAccess.name} will keep their practitioner portal. Their admin access will end immediately.`
+              : `${changingAccess?.name ?? ''} will be able to manage accounts, change admin access and remove placement approvals.`}
+          </Typography>
+          {update.error && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {update.error.message}
+            </Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button disabled={update.isPending} onClick={() => setChangingAccess(null)}>
+            Cancel
+          </Button>
+          <Button
+            disabled={!changingAccess || update.isPending}
+            onClick={() => {
+              if (changingAccess)
+                update.mutate({
+                  action: 'set-admin',
+                  enabled: !changingAccess.isAdmin,
+                  id: changingAccess.id,
+                });
+            }}
+            variant="contained"
+          >
+            {changingAccess?.isAdmin ? 'Remove admin access' : 'Make admin'}
+          </Button>
+        </DialogActions>
+      </Dialog>
       <Dialog
         aria-labelledby="delete-practitioner-title"
         fullWidth

@@ -2,6 +2,7 @@ import { request } from './apiClient';
 
 export type Practitioner = {
   id: string;
+  isAdmin?: number;
   name: string;
   placementStart: string | null;
   role: 'practitioner' | 'student';
@@ -50,7 +51,7 @@ const admin = '/api/admin/practitioners';
 const placementReview = '/api/placement-review';
 const search = (params: Record<string, string>) => '?' + new URLSearchParams(params);
 export const practitionerPortal = {
-  accounts: () => request<{ accounts: PractitionerAccount[] }>(admin),
+  accounts: () => request<{ accounts: PractitionerAccount[]; ownAccountId: string | null }>(admin),
   appointments: (page: number) =>
     request<{
       hasNext: boolean;
@@ -67,16 +68,28 @@ export const practitionerPortal = {
     request<{ email: string; qrCode: string; setupKey: string }>(portal + '/session', {
       body: { action: 'enrollment', token },
     }),
+  factorSetup: (token: string, password: FormDataEntryValue | null) =>
+    request<{ email: string; qrCode: string; setupKey: string }>(portal + '/session', {
+      body: { action: 'factor-setup', password, token },
+    }),
   hours: (range: ReportRange) =>
     request<{ minutes: number; rows: HoursRow[]; totalMinutes: number }>(
       portal + '/hours' + search(range),
     ),
+  issueReset: (id: string, authenticator: boolean) =>
+    request<{ resetLink: string }>(admin, {
+      body: { action: authenticator ? 'issue-authenticator-reset' : 'issue-password-reset', id },
+    }),
   options: () =>
     request<{ options: { id: string; name: string }[] }>(admin + search({ view: 'cliniko' })),
   pdf: (range: ReportRange) => portal + '/hours' + search({ ...range, format: 'pdf' }),
   placementOverview: () =>
     request<{ students: PlacementStudent[] }>(
       placementReview + search({ view: 'placement-overview' }),
+    ),
+  placementTasks: (range: ReportRange) =>
+    request<{ studentCount: number; studentIds: string[] }>(
+      placementReview + search({ ...range, view: 'placement-tasks' }),
     ),
   review: (id: string, range: ReportRange, page: number) =>
     request<{

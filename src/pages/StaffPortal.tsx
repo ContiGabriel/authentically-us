@@ -1,8 +1,9 @@
+import { PortalFrame } from '../components/layout/PortalFrame';
 import { PlacementReview, usePlacementOverview } from '../components/placement/PlacementReview';
 import { StaffContactInbox } from '../components/staff/StaffContactInbox';
 import { translateError } from '../i18n/translateError';
+import { usePlacementTasks } from '../queries/placementTaskQueries';
 import { useStaffActionMutation, useStaffDashboardQuery } from '../queries/staffQueries';
-import { PortalPage } from '../theme/bookingStyles';
 import { brand } from '../theme/tokens';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import Alert from '@mui/material/Alert';
@@ -23,12 +24,20 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
   const dashboardQuery = useStaffDashboardQuery();
   const placements = usePlacementOverview();
   const hasStudents = Boolean(placements.data?.students.length);
+  const placementTasks = usePlacementTasks(hasStudents);
   const section = selectedSection === 2 && !hasStudents ? 0 : selectedSection;
   const dashboard = dashboardQuery.isError ? undefined : dashboardQuery.data;
   const staffAction = useStaffActionMutation();
   const busy = staffAction.isPending;
   const error = actionError || dashboardQuery.error?.message;
-  const pendingTotal = dashboard?.messages.length ?? 0;
+  const pendingTotal = dashboard?.pendingCount ?? 0;
+  const placementTotal = placementTasks.isError ? 0 : (placementTasks.data?.studentCount ?? 0);
+
+  const showSection = (value: number) => {
+    setSelectedSection(value);
+    setActionError('');
+    setNotice('');
+  };
 
   const send = async (action: string, fields?: Record<string, FormDataEntryValue>) => {
     setActionError('');
@@ -43,21 +52,13 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
   };
 
   return (
-    <PortalPage
-      aria-labelledby="staff-title"
-      sx={{
-        '& .MuiButton-root, & .MuiTab-root': { textTransform: 'none' },
-        '&& h1': { fontSize: 'clamp(2rem, 4vw, 3.4rem)', letterSpacing: '-.045em' },
-        maxWidth: '77rem',
-      }}
-    >
+    <PortalFrame labelledBy="staff-title">
       <Stack
         direction={{ sm: 'row', xs: 'column' }}
         spacing={1.5}
         sx={{
           alignItems: { sm: 'center', xs: 'flex-start' },
           justifyContent: 'space-between',
-          mb: 3,
         }}
       >
         <h1 id="staff-title">{t('staffPortal.staffPortal')}</h1>
@@ -84,77 +85,90 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
           {notice}
         </Alert>
       )}
-      {!dashboard ? (
-        !error && <p role="status">{t('staffPortal.loadingTheDashboard')}</p>
-      ) : (
-        <>
-          <Tabs
-            aria-label={t('staffPortal.staffPortal')}
-            onChange={(_, value: number) => {
-              setSelectedSection(value);
-
-              setActionError('');
-              setNotice('');
-            }}
-            scrollButtons="auto"
-            sx={{ borderBottom: `1px solid ${brand.border}`, mb: 3 }}
-            value={section}
-            variant="scrollable"
-          >
-            <Tab
-              aria-controls="staff-panel-work"
-              id="staff-tab-work"
-              label={
-                <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                  <span>{t('staffPortal.contactInboxTab')}</span>
-                  {pendingTotal > 0 && <Chip label={pendingTotal} size="small" />}
-                </Stack>
-              }
-            />
-            <Tab
-              aria-controls="staff-panel-practitioners"
-              id="staff-tab-practitioners"
-              label={t('practitionerPortal.practitioners')}
-            />
-            {hasStudents && (
-              <Tab
-                aria-controls="staff-panel-placements"
-                id="staff-tab-placements"
-                label={t('practitionerPortal.approvePlacementHours')}
-              />
-            )}
-          </Tabs>
-          <Stack
-            aria-labelledby="staff-tab-work"
-            id="staff-panel-work"
-            role="tabpanel"
-            spacing={2.5}
-            sx={{ display: section === 0 ? undefined : 'none' }}
-            hidden={section !== 0}
-          >
-            <StaffContactInbox
-              busy={busy}
-              markHandled={id => void send('handle-message', { id })}
-              messages={dashboard.messages}
-            />
-          </Stack>
-          {section === 1 && (
-            <Box
-              aria-labelledby="staff-tab-practitioners"
-              id="staff-panel-practitioners"
-              role="tabpanel"
-            >
-              <PractitionerManagement />
-            </Box>
-          )}
-          {section === 2 && (
-            <Box aria-labelledby="staff-tab-placements" id="staff-panel-placements" role="tabpanel">
-              <PlacementReview canRemoveApproval />
-            </Box>
-          )}
-        </>
+      <Tabs
+        aria-label={t('staffPortal.staffPortal')}
+        onChange={(_, value: number) => showSection(value)}
+        sx={{
+          '& .MuiTab-root': {
+            borderRadius: 1.5,
+            color: 'primary.main',
+            minHeight: 36,
+            minWidth: 0,
+            px: 2,
+            py: 0.75,
+          },
+          '& .MuiTab-root:hover': { bgcolor: brand.tint },
+          '& .MuiTab-root.Mui-selected': {
+            bgcolor: 'primary.main',
+            color: 'primary.contrastText',
+          },
+          '& .MuiTabs-indicator': { display: 'none' },
+          '& .MuiTabs-list': { flexWrap: 'wrap', gap: 1 },
+          minHeight: 0,
+        }}
+        value={section}
+      >
+        <Tab
+          aria-controls="staff-panel-work"
+          id="staff-tab-work"
+          label={
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <span>{t('staffPortal.contactInboxTab')}</span>
+              {pendingTotal > 0 && <Chip color="warning" label={pendingTotal} size="small" />}
+            </Stack>
+          }
+        />
+        <Tab
+          aria-controls="staff-panel-practitioners"
+          id="staff-tab-practitioners"
+          label={t('practitionerPortal.practitioners')}
+        />
+        {hasStudents && (
+          <Tab
+            aria-controls="staff-panel-placements"
+            id="staff-tab-placements"
+            label={
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                <span>{t('practitionerPortal.approvePlacementHours')}</span>
+                {placementTotal > 0 && <Chip color="warning" label={placementTotal} size="small" />}
+              </Stack>
+            }
+          />
+        )}
+      </Tabs>
+      <Stack
+        aria-labelledby="staff-tab-work"
+        id="staff-panel-work"
+        role="tabpanel"
+        spacing={2.5}
+        sx={{ display: section === 0 ? undefined : 'none' }}
+        hidden={section !== 0}
+      >
+        {dashboard ? (
+          <StaffContactInbox
+            busy={busy}
+            markHandled={id => void send('handle-message', { id })}
+            messages={dashboard.messages}
+          />
+        ) : (
+          dashboardQuery.isPending && <p role="status">{t('staffPortal.loadingTheDashboard')}</p>
+        )}
+      </Stack>
+      {section === 1 && (
+        <Box
+          aria-labelledby="staff-tab-practitioners"
+          id="staff-panel-practitioners"
+          role="tabpanel"
+        >
+          <PractitionerManagement />
+        </Box>
       )}
-    </PortalPage>
+      {section === 2 && (
+        <Box aria-labelledby="staff-tab-placements" id="staff-panel-placements" role="tabpanel">
+          <PlacementReview canRemoveApproval />
+        </Box>
+      )}
+    </PortalFrame>
   );
 };
 import { PractitionerManagement } from '../components/staff/PractitionerManagement';

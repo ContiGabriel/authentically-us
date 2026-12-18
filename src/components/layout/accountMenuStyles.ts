@@ -6,7 +6,6 @@ export const AccountTrigger = styled(NavTrigger)({
   '@media (max-width: 1280px)': {
     borderRadius: '50%',
     justifyContent: 'center',
-    marginInlineStart: '.55rem',
     padding: 0,
     width: '2.75rem',
   },
@@ -29,11 +28,41 @@ export const AccountTrigger = styled(NavTrigger)({
   height: '2.75rem',
   justifyContent: 'center',
   padding: 0,
+  position: 'relative',
   width: '2.75rem',
 });
 
+export const AccountAttentionBadge = styled('span')({
+  alignItems: 'center',
+  background: brand.discoveryHover,
+  border: `2px solid ${brand.paper}`,
+  borderRadius: 999,
+  boxSizing: 'border-box',
+  color: brand.white,
+  display: 'inline-flex',
+  fontSize: '.7rem',
+  fontVariantNumeric: 'tabular-nums',
+  fontWeight: 750,
+  height: '1.3rem',
+  justifyContent: 'center',
+  lineHeight: 1,
+  minWidth: '1.3rem',
+  paddingInline: '.2rem',
+  pointerEvents: 'none',
+  position: 'absolute',
+  right: '-.4rem',
+  top: '-.35rem',
+});
+
 export const AccountDropdown = styled(Dropdown)({
-  '@media (max-width: 1280px)': { marginTop: '.4rem', minWidth: 0 },
+  '@media (max-width: 1280px)': {
+    border: `1px solid ${brand.menuBorder}`,
+    borderRadius: '.8rem',
+    boxShadow: `0 .65rem 1.8rem ${brand.accountMenuShadow}`,
+    margin: 0,
+    minWidth: 'min(14rem, 75vw)',
+    position: 'absolute',
+  },
   '& [role="alert"]': {
     color: brand.accountMenuError,
     fontSize: '.875rem',

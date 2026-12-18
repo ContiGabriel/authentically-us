@@ -1,3 +1,4 @@
+import { usePlacementTasks } from '../../queries/placementTaskQueries';
 import { practitionerPortal } from '../../services/practitionerPortal';
 import { brand } from '../../theme/tokens';
 import { formatMinutes, recentRange } from './hours';
@@ -34,6 +35,8 @@ const date = new Intl.DateTimeFormat('en-GB', {
 export const PlacementReview = ({ canRemoveApproval = false }: { canRemoveApproval?: boolean }) => {
   const cache = useQueryClient();
   const overview = usePlacementOverview();
+  const tasks = usePlacementTasks(Boolean(overview.data?.students.length));
+  const studentsNeedingReview = new Set(tasks.isError ? [] : tasks.data?.studentIds);
   const [selectedId, setSelectedId] = useState('');
   const [range, setRange] = useState(recentRange);
   const [page, setPage] = useState(1);
@@ -78,6 +81,7 @@ export const PlacementReview = ({ canRemoveApproval = false }: { canRemoveApprov
             {overview.data.students.map(student => (
               <PlacementStudentCard
                 key={student.id}
+                needsReview={studentsNeedingReview.has(student.id)}
                 onReview={() => {
                   if (student.id === reviewId) {
                     reviewTitleRef.current?.focus();

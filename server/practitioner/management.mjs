@@ -1,10 +1,13 @@
+import { auditActor } from '../audit-events.mjs';
 import { practitionerFullName } from '../cliniko.mjs';
 import {
   approveHours,
   clinikoId,
   deletePractitionerAccount,
   invitePractitioner,
+  issuePractitionerReset,
   removeHours,
+  setPractitionerAdmin,
   setPractitionerDisabled,
   studentAccount,
   validDate,
@@ -13,10 +16,50 @@ import { fromCliniko, practitionerName, recordId } from './cliniko-records.mjs';
 import { eligible } from './placement-appointments.mjs';
 import { readInput } from './read-input.mjs';
 
-export const mutatePractitioner = async ({ admin, management, origin, reply, req }) => {
+export const mutatePractitioner = async ({
+  actorId,
+  admin,
+  authorise,
+  management,
+  origin,
+  reply,
+  req,
+}) => {
   const input = await readInput(req);
+  const actor = auditActor(actorId);
   if (typeof input?.id !== 'string' || !clinikoId.test(input.id))
     return reply(400, { error: 'Choose a practitioner.' });
+  if (
+    management &&
+    input.id === actorId &&
+    (input.action === 'delete' ||
+      input.action === 'suspend' ||
+      (input.action === 'set-admin' && input.enabled === false))
+  )
+    return reply(403, {
+      error: 'You cannot remove admin access, suspend, or delete your own account.',
+    });
+  if (management && ['issue-password-reset', 'issue-authenticator-reset'].includes(input.action)) {
+    const authenticator = input.action === 'issue-authenticator-reset';
+    if (authenticator && input.id === actorId)
+      return reply(403, { error: 'Ask another admin to reset your authenticator.' });
+    const token = await issuePractitionerReset(input.id, authorise, authenticator, actor);
+    if (token === 'forbidden') return reply(403, { error: 'Admin sign-in required.' });
+    if (!token) return reply(409, { error: 'Choose an active account with a password.' });
+    const link = new URL('/sign-in', origin);
+    link.hash = (authenticator ? 'reset-authenticator=' : 'reset=') + token;
+    return reply(201, { resetLink: link.href });
+  }
+  if (management && input.action === 'set-admin') {
+    if (typeof input.enabled !== 'boolean') return reply(400, { error: 'Choose an access level.' });
+    const result = await setPractitionerAdmin(input.id, input.enabled, authorise, actor);
+    if (result === 'forbidden') return reply(403, { error: 'Admin sign-in required.' });
+    if (result === 'ineligible')
+      return reply(409, {
+        error: 'Admin access can only be granted to an active regular practitioner.',
+      });
+    return reply(200, { ok: true });
+  }
   if (management && input.action === 'invite') {
     const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
     const target = Number(input.targetHours);
@@ -36,14 +79,19 @@ export const mutatePractitioner = async ({ admin, management, origin, reply, req
     const name = practitionerFullName(profile) || practitionerName(profile);
     if (recordId(profile) !== input.id || profile.active === false || !name)
       return reply(400, { error: 'Choose an active Cliniko practitioner.' });
-    const invite = await invitePractitioner({
-      email,
-      id: input.id,
-      name,
-      placementStart: input.role === 'student' ? input.placementStart : null,
-      role: input.role,
-      targetMinutes: input.role === 'student' && target ? Math.round(target * 60) : null,
-    });
+    const invite = await invitePractitioner(
+      {
+        email,
+        id: input.id,
+        name,
+        placementStart: input.role === 'student' ? input.placementStart : null,
+        role: input.role,
+        targetMinutes: input.role === 'student' && target ? Math.round(target * 60) : null,
+      },
+      authorise,
+      actor,
+    );
+    if (invite === 'forbidden') return reply(403, { error: 'Admin sign-in required.' });
     if (!invite)
       return reply(409, {
         error: 'This practitioner already has an account or is suspended.',
@@ -53,13 +101,20 @@ export const mutatePractitioner = async ({ admin, management, origin, reply, req
     return reply(201, { invite: link.href });
   }
   if (management && (input.action === 'suspend' || input.action === 'restore')) {
-    if (!(await setPractitionerDisabled(input.id, input.action === 'suspend')))
-      return reply(404, { error: 'Practitioner account not found.' });
+    const result = await setPractitionerDisabled(
+      input.id,
+      input.action === 'suspend',
+      authorise,
+      actor,
+    );
+    if (result === 'forbidden') return reply(403, { error: 'Admin sign-in required.' });
+    if (result === 'missing') return reply(404, { error: 'Practitioner account not found.' });
     return reply(200, { ok: true });
   }
   if (management && input.action === 'delete') {
-    if (!(await deletePractitionerAccount(input.id)))
-      return reply(404, { error: 'Practitioner account not found.' });
+    const result = await deletePractitionerAccount(input.id, authorise, actor);
+    if (result === 'forbidden') return reply(403, { error: 'Admin sign-in required.' });
+    if (result === 'missing') return reply(404, { error: 'Practitioner account not found.' });
     return reply(200, { ok: true });
   }
   if (
@@ -71,13 +126,15 @@ export const mutatePractitioner = async ({ admin, management, origin, reply, req
     if (!student) return reply(404, { error: 'Student account not found.' });
     if (input.action === 'remove-hours') {
       if (!admin) return reply(403, { error: 'Only admins can remove an approval.' });
-      await removeHours(student.id, input.appointment);
+      if (!(await removeHours(student.id, input.appointment, actor, authorise)))
+        return reply(403, { error: 'Admin sign-in required.' });
     } else {
       const source = await fromCliniko('individual_appointments/' + input.appointment);
       const row = eligible(source, student.id, student.placementStart);
       if (!row || row.id !== input.appointment)
         return reply(409, { error: 'This appointment is no longer eligible for approval.' });
-      await approveHours(student.id, row);
+      if (!(await approveHours(student.id, row, actor, connection => authorise(connection, false))))
+        return reply(403, { error: 'Practitioner sign-in required.' });
     }
     return reply(200, { ok: true });
   }

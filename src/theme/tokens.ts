@@ -62,6 +62,7 @@ export const brand = {
   pillarLeaf: '#d8edf0',
   pillarShadow: '#07566b20',
   pillarYellow: '#d4eaf0',
+  practitionerAdminSurface: '#f8e7f1',
   previewBorder: '#07566b2b',
   previewHeadingSurface: '#e5f2f4',
   quoteShadow: '#000b',

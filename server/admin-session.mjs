@@ -6,7 +6,7 @@ const digest = value => createHash('sha256').update(value).digest();
 export const adminConfigured = () =>
   Boolean(
     process.env.STAFF_PORTAL_EMAIL?.trim() &&
-    (process.env.STAFF_PORTAL_PASSWORD?.length || 0) >= 16,
+    (process.env.STAFF_PORTAL_PASSWORD?.length || 0) >= 13,
   );
 
 export const adminCredentialsMatch = (email, password) =>
