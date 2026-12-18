@@ -1,5 +1,6 @@
 import { accountToken } from './account-cookie.mjs';
 import { isAdminSession } from './admin-session.mjs';
+import { auditActor } from './audit-events.mjs';
 import { isDirectLocalRequest } from './auth-guards.mjs';
 import { publicBookingUrl } from './cliniko.mjs';
 import {
@@ -22,11 +23,12 @@ export const staffAccess = async (req, res, next) => {
     return reply(503, { error: 'Staff access has not been configured.' });
   }
   try {
-    if (!isAdminSession(accountToken(req))) {
-      const practitioner = await practitionerSession(
-        accountToken(req, true),
-        isDirectLocalRequest(req),
-      );
+    const adminToken = accountToken(req);
+    const token = accountToken(req, true);
+    const local = isDirectLocalRequest(req);
+    const root = isAdminSession(adminToken);
+    const practitioner = root ? null : await practitionerSession(token, local);
+    if (!root) {
       if (!practitioner) return reply(401, { error: 'Staff sign-in required.' });
       if (practitioner.role !== 'practitioner')
         return reply(403, { error: 'Staff access is required.' });
@@ -63,7 +65,12 @@ export const staffAccess = async (req, res, next) => {
     if (input?.action === 'handle-message') {
       if (typeof input.id !== 'string' || !/^[a-f0-9-]{36}$/.test(input.id))
         return reply(400, { error: 'Invalid message ID.' });
-      await markContactHandled(input.id);
+      const authorise = async connection =>
+        root
+          ? isAdminSession(adminToken)
+          : (await practitionerSession(token, local, connection))?.role === 'practitioner';
+      if (!(await markContactHandled(input.id, auditActor(practitioner?.id), authorise)))
+        return reply(403, { error: 'Staff sign-in required.' });
       return reply(200, { ok: true });
     }
     return reply(400, { error: 'Invalid staff action.' });

@@ -77,14 +77,15 @@ export const practitionerAccess = async (req, res, next) => {
             : 'Only regular practitioners and admins can approve placement hours.',
         });
       if (post) {
-        const authoriseAdmin = async connection =>
-          rootAdmin
-            ? isAdminSession(accountToken(req))
-            : Boolean((await practitionerSession(token, local, connection))?.isAdmin);
+        const authorise = async (connection, requiresAdmin = true) => {
+          if (rootAdmin) return isAdminSession(accountToken(req));
+          const current = await practitionerSession(token, local, connection);
+          return current?.role === 'practitioner' && (!requiresAdmin || Boolean(current.isAdmin));
+        };
         return await mutatePractitioner({
           actorId: reviewer?.id,
           admin,
-          authoriseAdmin,
+          authorise,
           management,
           origin,
           reply,

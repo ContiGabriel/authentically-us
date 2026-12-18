@@ -8,6 +8,8 @@ const tableDefinitions = {
     'id CHAR(36) PRIMARY KEY, fingerprint CHAR(64) NOT NULL, appointment VARCHAR(20), starts VARCHAR(40)',
   contact_messages:
     'id CHAR(36) PRIMARY KEY, name VARCHAR(100) NOT NULL, email VARCHAR(254) NOT NULL, message TEXT NOT NULL, received VARCHAR(40) NOT NULL, handled VARCHAR(40)',
+  portal_audit_events:
+    'id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, occurred_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), actor VARCHAR(40) NOT NULL, action VARCHAR(40) NOT NULL, target_id VARCHAR(36) NOT NULL, related_id VARCHAR(36), INDEX (target_id, id), INDEX (actor, id)',
   practitioner_placement_hours:
     'appointment VARCHAR(20) PRIMARY KEY, practitioner VARCHAR(20) NOT NULL, starts VARCHAR(40) NOT NULL, activity VARCHAR(220) NOT NULL, minutes SMALLINT UNSIGNED NOT NULL, approved_at VARCHAR(40) NOT NULL, INDEX (practitioner, starts)',
   practitioner_portal_accounts:

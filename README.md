@@ -76,3 +76,9 @@ Configure the initial consultation type with `CLINIKO_INITIAL_TYPE_ID`. To use t
 The `/contact` form saves enquiries in MySQL. Admins and regular practitioners can open **Contact inbox** to find pending enquiries, reply by email and mark them as handled. The inbox shows up to 50 pending messages at a time, oldest first. Handled enquiries stay in the database. The form does not send email notifications.
 
 The form uses `PATIENT_PORTAL_ORIGIN` for its same-origin check when configured. Set `CONTACT_FORM_ORIGIN` if the contact page uses a different origin.
+
+## Portal audit trail
+
+Run `pnpm db:setup` before starting a release that uses the `portal_audit_events` table. The app records successful invitations, enrolments, password and authenticator resets, admin grants and removals, account suspension, restoration and deletion, placement approvals and reversals, and messages marked as handled. Existing records keep their original timestamps and have no retroactive audit entries.
+
+Audit rows contain the time, actor, action, target ID and, for placement hours, appointment ID. The environment-configured administrator is recorded as `original-admin`. Use a named practitioner admin account for everyday management to identify the actor individually. The audit trail is available to authorised database operators. Where database grants can be scoped per table, give the application only `INSERT` on `portal_audit_events` and use a separate read-only account for audit review.
