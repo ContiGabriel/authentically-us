@@ -13,6 +13,7 @@ import { useId, useState } from 'react';
 
 export type View =
   | 'appointments'
+  | 'discovery'
   | 'inbox'
   | 'management'
   | 'placement'
@@ -25,6 +26,11 @@ export const portalPages = {
     path: routePaths.practitioner,
     tab: 'Appointments',
     title: 'Upcoming appointments',
+  },
+  discovery: {
+    path: routePaths.practitionerDiscoveryCalls,
+    tab: 'Discovery calls',
+    title: 'Discovery calls',
   },
   inbox: { path: routePaths.practitionerInbox, tab: 'Contact inbox', title: 'Contact inbox' },
   management: {

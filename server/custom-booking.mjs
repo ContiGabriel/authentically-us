@@ -18,6 +18,10 @@ import {
   updateBooking,
   withBookingLock,
 } from './discovery-booking-store.mjs';
+import {
+  hasLegacyAssignmentNote,
+  removeLegacyAssignmentNote,
+} from './practitioner/discovery-call-cliniko.mjs';
 import { createHash } from 'node:crypto';
 import { isIP } from 'node:net';
 
@@ -80,6 +84,36 @@ const bookingHorizon = today => {
 const configuredBooking = (config, loadSettings) => {
   const { adminMinutes, business, callMinutes, practitioner, service } = config;
   const reservedMinutes = callMinutes + adminMinutes;
+  // Moving a discovery call to another clinician frees the holding calendar in Cliniko.
+  // Keep that booked interval unavailable on the website across all practitioners.
+  const assignedIntervals = async (starts, ends) => {
+    const intervals = [];
+    for (let page = 1; page <= 50; page++) {
+      const query = new URLSearchParams({ page: String(page), per_page: '100' });
+      query.append('q[]', 'appointment_type_id:=' + service);
+      query.append('q[]', 'practitioner_id:!=' + practitioner);
+      query.append('q[]', 'starts_at:<' + ends);
+      query.append('q[]', 'ends_at:>' + starts);
+      const data = await cliniko('individual_appointments', { query });
+      for (const row of data.individual_appointments) {
+        if (
+          linkId(row.appointment_type) === service &&
+          linkId(row.practitioner) !== practitioner &&
+          !row.archived_at &&
+          !row.cancelled_at &&
+          !row.deleted_at &&
+          Date.parse(row.starts_at) < Date.parse(ends) &&
+          Date.parse(row.ends_at) > Date.parse(starts)
+        )
+          intervals.push({
+            ends: new Date(row.ends_at).toISOString(),
+            starts: new Date(row.starts_at).toISOString(),
+          });
+      }
+      if (!data.links?.next) return intervals;
+    }
+    throw new Error('Discovery call lookup exceeded its paging limit.');
+  };
   const availableDiscoveryTimes = async (from, to = from) => {
     const slots = [];
     for (let start = from; start <= to; start = shiftDay(start, 7)) {
@@ -90,10 +124,16 @@ const configuredBooking = (config, loadSettings) => {
     }
     if (!slots.length) return slots;
     const reservedEnd = slot => new Date(Date.parse(slot) + reservedMinutes * 60_000).toISOString();
-    const pending = await uncertainBookingIntervals(slots[0], reservedEnd(slots.at(-1)));
+    const lastEnd = reservedEnd(slots.at(-1));
+    const [pending, assigned] = await Promise.all([
+      uncertainBookingIntervals(slots[0], lastEnd),
+      assignedIntervals(slots[0], lastEnd),
+    ]);
     return slots.filter(
       slot =>
-        !pending.some(interval => interval.starts < reservedEnd(slot) && interval.ends > slot),
+        ![...pending, ...assigned].some(
+          interval => interval.starts < reservedEnd(slot) && interval.ends > slot,
+        ),
     );
   };
 
@@ -195,7 +235,7 @@ const configuredBooking = (config, loadSettings) => {
     const appointmentId = String(appointment.id);
     const patient = linkId(appointment.patient);
     let notes;
-    if (information) {
+    if (information || hasLegacyAssignmentNote(appointment.notes, appointmentId)) {
       const current = await cliniko('individual_appointments/' + appointmentId);
       if (
         String(current?.id) !== appointmentId ||
@@ -209,7 +249,10 @@ const configuredBooking = (config, loadSettings) => {
           409,
           { error: 'Your existing discovery call has changed. Please review your booking.' },
         ];
-      notes = [current.notes, appointmentNotes(requestId, information)]
+      notes = [
+        removeLegacyAssignmentNote(current.notes, appointmentId),
+        information ? appointmentNotes(requestId, information) : '',
+      ]
         .filter(Boolean)
         .join('\n\n');
     }
@@ -311,7 +354,7 @@ const configuredBooking = (config, loadSettings) => {
       if (previous && previous.ends !== end) return [502, review(requestId)];
       if (await hasUncertainAppointment(connection, requestId, start, end))
         return patient ? [502, review(requestId)] : [409, { error: retryable }];
-      const slots = await bookingTimes(business, practitioner, service, day);
+      const slots = await availableDiscoveryTimes(day);
       if (!sameStart(slots, start))
         return patient ? [502, review(requestId)] : [409, { error: retryable }];
       const existing = await existingDiscoveryBooking(cliniko, details.email, service);
@@ -382,7 +425,7 @@ const configuredBooking = (config, loadSettings) => {
         }
       }
       // Another Cliniko user could have booked the slot while the patient was being created.
-      if (!sameStart(await bookingTimes(business, practitioner, service, day), start)) {
+      if (!sameStart(await availableDiscoveryTimes(day), start)) {
         await updateBooking(connection, requestId, 'appointment-rejected', patient);
         return [502, review(requestId)];
       }

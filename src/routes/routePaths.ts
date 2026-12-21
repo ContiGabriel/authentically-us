@@ -13,6 +13,7 @@ export const routePaths = {
   notFound: '/not-found',
   practicalSupport: '/practical-support',
   practitioner: '/practitioner',
+  practitionerDiscoveryCalls: '/practitioner/discovery-calls',
   practitionerHours: '/practitioner/hours',
   practitionerInbox: '/practitioner/inbox',
   practitionerManagement: '/practitioner/practitioners',

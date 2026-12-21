@@ -14,6 +14,8 @@ import {
   validDate,
 } from '../practitioner-store.mjs';
 import { fromCliniko, practitionerName, recordId } from './cliniko-records.mjs';
+import { isDiscoveryAppointment } from './discovery-call-cliniko.mjs';
+import { discoverySources } from './discovery-call-store.mjs';
 import { eligible } from './placement-appointments.mjs';
 import { readInput } from './read-input.mjs';
 
@@ -21,6 +23,7 @@ export const mutatePractitioner = async ({
   actorId,
   admin,
   authorise,
+  config,
   management,
   origin,
   reply,
@@ -131,6 +134,10 @@ export const mutatePractitioner = async ({
         return reply(403, { error: 'Admin sign-in required.' });
     } else {
       const source = await fromCliniko('individual_appointments/' + input.appointment);
+      if (isDiscoveryAppointment(source, await discoverySources(config)))
+        return reply(409, {
+          error: 'Discovery calls are not eligible for student placement hours.',
+        });
       const row = eligible(source, student.id, student.placementStart);
       if (!row || row.id !== input.appointment)
         return reply(409, { error: 'This appointment is no longer eligible for approval.' });

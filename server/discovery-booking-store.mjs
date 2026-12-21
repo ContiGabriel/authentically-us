@@ -69,6 +69,14 @@ export const hasPendingPatientAppointment = async (connection, id, patients) => 
   return Boolean(row);
 };
 
+export const hasUnconfirmedDiscoveryCall = async (connection, appointment, patient, starts) => {
+  const [[row]] = await connection.execute(
+    "SELECT id FROM discovery_booking_requests WHERE state='appointment-pending' AND (appointment=? OR (appointment IS NULL AND patient=? AND starts=?)) LIMIT 1",
+    [appointment, patient, starts],
+  );
+  return Boolean(row);
+};
+
 export const uncertainBookingIntervals = async (starts, ends) => {
   const [rows] = await database().execute(
     "SELECT starts, ends FROM discovery_booking_requests WHERE state='appointment-pending' AND starts<? AND ends>?",

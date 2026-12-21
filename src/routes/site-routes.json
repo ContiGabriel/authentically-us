@@ -22,6 +22,7 @@
   "/admin/placement-hours": "practitionerPortal.approvePlacementHours",
   "/sign-in": "account.signIn",
   "/practitioner": "practitionerPortal.title",
+  "/practitioner/discovery-calls": "practitionerPortal.discoveryCalls",
   "/practitioner/hours": "practitionerPortal.placementHours",
   "/practitioner/inbox": "staffPortal.contactInboxTab",
   "/practitioner/placement-review": "practitionerPortal.approvePlacementHours",

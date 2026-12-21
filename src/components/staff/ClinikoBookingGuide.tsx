@@ -9,7 +9,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 
-const HelpLink = ({ children, href }: { children: ReactNode; href: string; }) => (
+const HelpLink = ({ children, href }: { children: ReactNode; href: string }) => (
   <Link href={href} rel="noopener noreferrer" target="_blank" variant="body2">
     {children}
   </Link>
@@ -87,6 +87,15 @@ export const ClinikoBookingGuide = () => (
           </HelpLink>
           <HelpLink href="https://help.cliniko.com/en/articles/1023945-let-patients-cancel-their-appointments">
             How to add a cancellation link
+          </HelpLink>
+          <Typography color="text.secondary">
+            Discovery calls can be moved to an individual practitioner's calendar after booking.
+            Keep the discovery call confirmation and reminder templates generic by using the
+            practice name and contact details. Remove practitioner name and contact placeholders
+            wherever the client's communications should remain practice-wide.
+          </Typography>
+          <HelpLink href="https://help.cliniko.com/en/articles/1271323-understanding-placeholders">
+            How Cliniko communication placeholders work
           </HelpLink>
         </Stack>
         <Stack spacing={0.5}>

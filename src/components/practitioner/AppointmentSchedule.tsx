@@ -120,7 +120,7 @@ export const AppointmentSchedule = ({
                 component="h2"
                 sx={{ color: brand.muted, fontSize: '.9rem', fontWeight: 700 }}
               >
-                Next appointment
+                {next.discovery ? 'Next discovery call' : 'Next appointment'}
               </Typography>
               <Typography
                 component="strong"
@@ -174,9 +174,16 @@ export const AppointmentSchedule = ({
                   py: 1.5,
                 }}
               >
-                <Typography component="strong" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>
-                  {row.patient || 'Appointment'}
-                </Typography>
+                <Stack spacing={0.25}>
+                  <Typography component="strong" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>
+                    {row.patient || 'Appointment'}
+                  </Typography>
+                  {row.discovery && (
+                    <Typography color="primary" variant="body2">
+                      Discovery call
+                    </Typography>
+                  )}
+                </Stack>
                 <Stack spacing={0.5} sx={{ overflowWrap: 'anywhere' }}>
                   <AppointmentTime {...row} />
                   <AppointmentLocation business={row.business} />

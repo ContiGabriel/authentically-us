@@ -234,6 +234,7 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
       const update = JSON.parse(options.body);
       assert.equal(update.business_id, business);
       assert.equal(update.practitioner_id, practitioner);
+      record.practitioner = link('practitioners', update.practitioner_id);
       record.starts_at = update.starts_at;
       record.ends_at = update.ends_at;
       if (typeof update.notes === 'string') record.notes = update.notes;
@@ -394,6 +395,11 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
     const previousBooking = request('16');
     await check(previousBooking, 201);
     const previousAppointment = appointments.at(-1);
+    previousAppointment.practitioner = link('practitioners', '9001');
+    const movedTimes = await realFetch(timesUrl);
+    assert.equal(movedTimes.status, 200);
+    assert.ok(!(await movedTimes.json()).slots.includes(previousBooking.start));
+    await check(request('16'), 409);
     previousAppointment.notes += '\n\nExisting staff note.';
     const originalNotes = previousAppointment.notes;
     const duplicateBooking = request('15');
@@ -413,6 +419,7 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
     const replaced = await check(replacement, 200);
     assert.equal(replaced.start, duplicateBooking.start);
     assert.equal(previousAppointment.starts_at, duplicateBooking.start);
+    assert.equal(linkId(previousAppointment.practitioner), practitioner);
     assert.ok(previousAppointment.notes.startsWith(originalNotes));
     assert.ok(previousAppointment.notes.includes(replacement.information));
     assert.equal(patients.length, patientCount);

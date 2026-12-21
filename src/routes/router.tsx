@@ -72,6 +72,7 @@ const legacyClinikoSettingsRoute = createRoute({
 
 const practitionerViews = {
   [routePaths.practitioner]: practitionerPage(),
+  [routePaths.practitionerDiscoveryCalls]: practitionerPage('discovery'),
   [routePaths.practitionerHours]: practitionerPage('placement'),
   [routePaths.practitionerInbox]: practitionerPage('inbox'),
   [routePaths.practitionerManagement]: practitionerPage('management'),

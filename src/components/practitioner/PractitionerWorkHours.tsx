@@ -26,15 +26,16 @@ export const PractitionerWorkHours = ({ accountId }: { accountId: string }) => {
     (sum, row) => ({
       admin: sum.admin + row.adminMinutes,
       contact: sum.contact + row.contactMinutes,
+      discovery: sum.discovery + (row.discoveryCalls ?? 0),
       sessions: sum.sessions + row.sessions,
     }),
-    { admin: 0, contact: 0, sessions: 0 },
+    { admin: 0, contact: 0, discovery: 0, sessions: 0 },
   );
   return (
     <Stack spacing={2}>
       <Typography color="text.secondary">
         Hours from individual Cliniko appointments marked as attended. A 50-minute session includes
-        10 minutes of admin.
+        10 minutes of admin. Assigned discovery calls use their recorded call and admin durations.
       </Typography>
       <HoursRange change={setRange} range={range} />
       {report.isPending && <p role="status">Loading work hours…</p>}
@@ -76,6 +77,7 @@ export const PractitionerWorkHours = ({ accountId }: { accountId: string }) => {
                   ['Client contact', formatMinutes(totals.contact)],
                   ['Admin time', formatMinutes(totals.admin)],
                   ['Attended sessions', totals.sessions],
+                  ['Discovery calls', totals.discovery],
                 ].map(([label, value]) => (
                   <Box key={label} sx={{ bgcolor: brand.surface, borderRadius: 1.5, p: 1.25 }}>
                     <Typography component="dt" color="text.secondary" variant="body2">
@@ -119,6 +121,8 @@ export const PractitionerWorkHours = ({ accountId }: { accountId: string }) => {
                     {row.sessions} {row.sessions === 1 ? 'session' : 'sessions'} ·{' '}
                     {formatMinutes(row.contactMinutes)} client contact ·{' '}
                     {formatMinutes(row.adminMinutes)} admin
+                    {Boolean(row.discoveryCalls) &&
+                      ` · ${row.discoveryCalls} discovery ${row.discoveryCalls === 1 ? 'call' : 'calls'}`}
                   </Typography>
                 </div>
                 <Typography sx={{ fontWeight: 700 }}>

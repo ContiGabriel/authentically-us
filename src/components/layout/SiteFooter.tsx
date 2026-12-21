@@ -58,7 +58,9 @@ export const SiteFooter = () => {
         >
           <div>
             <h2>{t('siteLayout.getInTouch')}</h2>
-            <p>{t('siteLayout.haveAQuestionAboutCounsellingOr')}</p>
+            <p style={{ paddingBottom: '1rem' }}>
+              {t('siteLayout.haveAQuestionAboutCounsellingOr')}
+            </p>
             <Action calendar href={consultationLink}>
               {t('siteLayout.bookADiscoveryCall')}
             </Action>

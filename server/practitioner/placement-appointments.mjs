@@ -1,6 +1,7 @@
 import { linkId, londonDay } from '../appointment-availability.mjs';
 import { approvedHours, clinikoId, placementOverview } from '../practitioner-store.mjs';
 import { appointments, recordId } from './cliniko-records.mjs';
+import { isDiscoveryAppointment } from './discovery-call-cliniko.mjs';
 
 export const day = 86_400_000;
 export const bounds = (from, to) => [
@@ -35,7 +36,7 @@ export const eligible = (row, id, placementStart) => {
   };
 };
 
-export const placementTasks = async (from, to) => {
+export const placementTasks = async (from, to, discoverySources) => {
   const students = await placementOverview();
   const [start, end] = bounds(from, to);
   const studentIds = [];
@@ -47,6 +48,7 @@ export const placementTasks = async (from, to) => {
     for (let page = 1; page <= 200; page++) {
       const { hasNext, rows } = await appointments(student.id, String(page), start, end);
       const pending = rows.some(row => {
+        if (isDiscoveryAppointment(row, discoverySources)) return false;
         const entry = eligible(row, student.id, student.placementStart);
         return entry && !approved.has(entry.id) && isInRange(entry.starts, from, to);
       });

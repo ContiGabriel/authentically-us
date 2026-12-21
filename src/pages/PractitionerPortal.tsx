@@ -3,6 +3,7 @@ import { recentRange } from '../components/placement/hours';
 import { PlacementReport } from '../components/placement/PlacementReport';
 import { PlacementReview, usePlacementOverview } from '../components/placement/PlacementReview';
 import { AppointmentSchedule } from '../components/practitioner/AppointmentSchedule';
+import { PractitionerDiscoveryCalls } from '../components/practitioner/PractitionerDiscoveryCalls';
 import { PractitionerEnrollment } from '../components/practitioner/PractitionerEnrollment';
 import {
   PractitionerNav,
@@ -19,6 +20,7 @@ import { PractitionerManagement } from '../components/staff/PractitionerManageme
 import { Settings } from '../components/staff/Settings';
 import { practitionerSessionKey } from '../queries/accountQueries';
 import { useBookingConfigQuery } from '../queries/bookingQueries';
+import { useDiscoveryAttention } from '../queries/discoveryCallQueries';
 import { usePlacementTasks } from '../queries/placementTaskQueries';
 import { useInboxTaskCount } from '../queries/staffQueries';
 import { routePaths } from '../routes/routePaths';
@@ -59,6 +61,9 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
   );
   const hasStudents = Boolean(placements.data?.students.length);
   const canReviewTasks = signedIn && account?.role === 'practitioner';
+  const discoveryAttention = useDiscoveryAttention(
+    configured && canReviewTasks ? account?.id : undefined,
+  );
   const inbox = useInboxTaskCount(canReviewTasks);
   const placementTasks = usePlacementTasks(configured && canReviewTasks && hasStudents);
   const supervision = useSupervisionRecords(
@@ -128,7 +133,7 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
         ? ['appointments', 'placement']
         : []
       : configured
-        ? ['appointments', 'work', 'supervision', 'inbox']
+        ? ['appointments', 'discovery', 'work', 'supervision', 'inbox']
         : ['supervision', 'inbox'];
   if (configured && account.role === 'practitioner' && hasStudents) tabs.push('review');
   const canManagePractitioners = account.role === 'practitioner' && Boolean(account.isAdmin);
@@ -149,6 +154,10 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
       {tabs.length > 0 && (
         <PractitionerNav
           attention={{
+            discovery: {
+              count: discoveryAttention.isError ? 0 : (discoveryAttention.data?.count ?? 0),
+              description: 'unassigned upcoming discovery calls',
+            },
             inbox: {
               count: inbox.isError ? 0 : (inbox.data?.pendingCount ?? 0),
               description: 'unresolved messages',
@@ -193,6 +202,9 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
         <PlacementReview canRemoveApproval={Boolean(account.isAdmin)} />
       )}
       {view === 'inbox' && account.role === 'practitioner' && <PractitionerInbox />}
+      {configured && account.role === 'practitioner' && view === 'discovery' && (
+        <PractitionerDiscoveryCalls key={account.id} accountId={account.id} />
+      )}
       {configured && view === 'management' && canManagePractitioners && <PractitionerManagement />}
       {tabs.includes(view) && hours && (
         <PlacementReport
