@@ -28,8 +28,9 @@ export const ContactHeader = () => {
       component="header"
       sx={{
         display: 'grid',
-        minHeight: { md: 'clamp(17rem, 25vw, 26rem)', xs: '20rem' },
-        placeItems: { md: 'center start', xs: 'start' },
+        minHeight: { md: 'clamp(15.5rem, 23vw, 24rem)', xs: '20rem' },
+        placeItems: 'start',
+        pt: { md: 'clamp(0.75rem, 2vw, 2.5rem)', xs: 0 },
       }}
     >
       <Stack spacing={2} sx={{ width: { md: '42%', xs: '100%' } }}>

@@ -42,7 +42,7 @@ export const ContactPage = () => {
           display: 'grid',
           gap: { md: 3, xs: 2 },
           gridTemplateColumns: { md: 'minmax(0, 1.3fr) minmax(0, 1fr)', xs: 'minmax(0, 1fr)' },
-          mt: { md: 4, xs: 3 },
+          mt: { md: 2, xs: 3 },
         }}
       >
         <ContactForm />
