@@ -52,7 +52,7 @@ export const SiteHeader = ({ hash, path }: { hash: string; path: string }) => {
     [t('siteLayout.meetTheFounders'), `${routePaths.whoWeAre}#founders`],
   ];
   const supportLinks: [string, string][] = [
-    [t('siteLayout.exploreOurSupport'), routePaths.whatWeDo],
+    [t('siteLayout.allSupport'), routePaths.whatWeDo],
     [t('siteLayout.therapy'), routePaths.therapy],
     [t('siteLayout.practicalSupport'), routePaths.practicalSupport],
     [t('siteLayout.workplaceWellbeing'), routePaths.workplaceWellbeing],

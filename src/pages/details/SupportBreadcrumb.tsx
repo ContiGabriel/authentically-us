@@ -23,11 +23,8 @@ export const SupportBreadcrumb = ({ path }: { path: SupportPagePath }) => {
   const { t } = useTranslation();
   const links =
     path === routePaths.whatWeDo
-      ? [{ label: t('siteLayout.home'), to: routePaths.home }]
-      : [
-          { label: t('siteLayout.home'), to: routePaths.home },
-          { label: t('siteLayout.exploreOurSupport'), to: routePaths.whatWeDo },
-        ];
+      ? []
+      : [{ label: t('siteLayout.ourSupport'), to: routePaths.whatWeDo }];
 
   return <PageBreadcrumbs current={t(routeTitles[path])} links={links} />;
 };

@@ -128,7 +128,7 @@ export const DetailActions = styled(Box)({
   gap: '.65rem',
 });
 
-export const GuideList = styled('ul')({
+export const PageLinkGrid = styled('ul')({
   padding: 0,
   listStyle: 'none',
   display: 'grid',
@@ -151,7 +151,15 @@ export const GuideList = styled('ul')({
     fontWeight: '680',
     '&:hover': { background: brand.contentActionHover },
   },
-  '& .guide-icon': {
+  '& .page-link-description': {
+    color: brand.muted,
+    display: 'block',
+    fontSize: '.9rem',
+    fontWeight: 400,
+    lineHeight: 1.5,
+    marginTop: '.25rem',
+  },
+  '& .page-link-icon': {
     background: brand.tint,
     borderRadius: '.75rem',
     color: brand.teal,

@@ -275,7 +275,7 @@
     "contact": "Contact",
     "contactAndVisitorInformation": "Contact and visitor information",
     "description": "Neuro-affirming counselling, practical support and resources for neurodivergent adults of all genders, online and in Worcester.",
-    "exploreOurSupport": "Explore our support",
+    "allSupport": "All support",
     "getInTouch": "Get in touch",
     "haveAQuestionAboutCounsellingOr": "Have a question about counselling or want to talk through your options?",
     "home": "Home",
@@ -389,7 +389,6 @@
     "perSession": "per session",
     "personCentredTherapy": "Person-centred therapy",
     "polyvagalAndSomaticApproaches": "Polyvagal and somatic approaches",
-    "practicalSupport": "Practical support",
     "recogniseWhatYouNeedAndPractise": "Recognise what you need and practise communicating it openly.",
     "relationships": "Relationships",
     "returnToTheHomepage": "Return to the homepage",
@@ -399,12 +398,13 @@
     "sleepHygieneWindDownGuide": "Sleep Hygiene & Wind Down Guide",
     "somaticResetGuide": "Somatic Reset Guide",
     "somaticYogaExercises": "Somatic yoga exercises",
-    "viewSessionFees": "View session fees",
+    "sessionFees": "Session fees",
+    "sessionFeesIntro": "Explore our reduced-cost, private and pay-it-forward counselling options.",
+    "supportHubIntro": "Explore counselling and practical support for neurodivergent adults, alongside guidance for workplaces and organisations.",
     "weOfferReducedCostTraumaInformed": "We offer reduced-cost, trauma-informed counselling to help close gaps in support. We also work with employers, public services and community organisations through training, talks and consultancy on practical neuro-inclusion.",
     "weWorkWithWorkplacesServicesAnd": "We work with workplaces, services and individuals to improve neuro-inclusion through consultancy, training and talks.",
     "wellbeingAndSafety": "Wellbeing and safety",
-    "workAndEducation": "Work and education",
-    "workingWithOrganisations": "Working with organisations"
+    "workAndEducation": "Work and education"
   },
   "home": {
     "heroCommunityAlt": "Three adults chatting over tea in a community space.",
@@ -596,7 +596,7 @@
     "staffPortal": "Staff Portal",
     "termsConditions": "Terms & Conditions",
     "therapy": "Therapy",
-    "whatWeDo": "What We Do",
+    "whatWeDo": "Our Support",
     "whoWeAre": "Who We Are"
   },
   "clientSpace": {

@@ -9,10 +9,10 @@ type BreadcrumbLink = { label: string; to: RoutePath };
 
 export const PageBreadcrumbs = ({
   current,
-  links,
+  links = [],
 }: {
   current: string;
-  links: BreadcrumbLink[];
+  links?: BreadcrumbLink[];
 }) => {
   const { t } = useTranslation();
 
@@ -21,6 +21,7 @@ export const PageBreadcrumbs = ({
       aria-label={t('siteLayout.breadcrumb')}
       sx={{ '& a': { textUnderlineOffset: '.16em' }, '& ol': { m: 0, p: 0 }, mb: 1.5 }}
     >
+      <Link to={routePaths.home}>{t('siteLayout.home')}</Link>
       {links.map(({ label, to }) => (
         <Link key={to} to={to}>
           {label}

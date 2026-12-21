@@ -1,5 +1,6 @@
 import { Action } from '../../components/Action';
 import heroImages from '../../hero-images.json';
+import { routePaths } from '../../routes/routePaths';
 import { consultationLink } from '../../site';
 import { useAccessibilityPreferences } from '../../theme/AccessibilityPreferences';
 import { HeroActions, HeroArt, HeroCopy, HeroEyebrow, HeroSection } from '../../theme/homeStyles';
@@ -59,7 +60,7 @@ export const Hero = () => {
           <Action calendar href={consultationLink}>
             {t('siteLayout.bookADiscoveryCall')}
           </Action>
-          <Action href="#support" outline>
+          <Action href={routePaths.whatWeDo} outline>
             {t('home.exploreOurSupport')}
           </Action>
         </HeroActions>
