@@ -45,6 +45,29 @@ export const publicPageFlow: CSSObject = {
   '&::after': footerCurve,
 };
 
+export const signInPageFlow: CSSObject = {
+  '&::after': { display: 'none' },
+  '&::before': {
+    clipPath:
+      'polygon(0 0, 100% 0, 100% 40%, 88% 55%, 76% 61%, 64% 56%, 50% 50%, 36% 45%, 24% 50%, 12% 62%, 0 66%)',
+    height: '100%',
+    '@supports (clip-path: shape(from 0 0, line to 100% 100%, close))': {
+      clipPath:
+        'shape(from 0 0, line to 100% 0, line to 100% 40%, curve to 50% 50% with 81% 75% / 65% 55%, curve to 0 66% with 29% 36% / 17% 65%, close)',
+    },
+    '@media (max-width: 899px)': {
+      clipPath: 'polygon(0 0, 100% 0, 100% 45%, 75% 48%, 50% 50%, 25% 53%, 0 58%)',
+      '@supports (clip-path: shape(from 0 0, line to 100% 100%, close))': {
+        clipPath:
+          'shape(from 0 0, line to 100% 0, line to 100% 45%, curve to 0 58% with 70% 52% / 35% 49%, close)',
+      },
+    },
+  },
+  display: 'grid',
+  paddingBottom: 0,
+  placeItems: 'center',
+};
+
 export const publicPagePhotos: Readonly<Partial<Record<string, string>>> = {
   [routePaths.contact]: 'contact-coach-house',
   [routePaths.practicalSupport]: 'practical-support-tools',
@@ -149,7 +172,7 @@ export const photoPageFlow = (photo: string, path: string): CSSObject => {
   const guide = path.startsWith(`${routePaths.resources}/`);
   const desktopTopPadding = 'clamp(1rem, 1.5vw, 1.5rem)';
   const desktopHeight = contact
-    ? 'clamp(22rem, 34vw, 34rem)'
+    ? 'clamp(21rem, 24vw, 28rem)'
     : guide
       ? desktopGuideHeight
       : 'clamp(15rem, 18vw, 21rem)';

@@ -30,9 +30,9 @@ export const ContactHeader = () => {
       sx={{
         '@media (max-width: 899px)': mobilePhotoHeadingStyles,
         display: 'grid',
-        minHeight: 'clamp(15.5rem, 23vw, 24rem)',
+        minHeight: 'clamp(15rem, 15.5vw, 18rem)',
         placeItems: 'start',
-        pt: 'clamp(0.75rem, 2vw, 2.5rem)',
+        pt: 'clamp(.25rem, .65vw, .75rem)',
       }}
     >
       <Stack spacing={2} sx={{ width: { md: '42%', xs: '100%' } }}>

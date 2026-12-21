@@ -7,6 +7,7 @@ import {
   portalWorkspaceMedia,
   publicPageFlow,
   publicPagePhotos,
+  signInPageFlow,
 } from '../../theme/pageFlowStyles';
 import { brand } from '../../theme/tokens';
 import { BookingReceiptContext } from '../booking/BookingReceiptContext';
@@ -41,6 +42,7 @@ export const SiteLayout = () => {
   const previousPathRef = useRef(path);
   const mainRef = useRef<HTMLElement>(null);
   const photo = publicPagePhotos[path];
+  const signIn = path === routePaths.signIn;
   const portal =
     path === routePaths.admin ||
     path.startsWith(routePaths.admin + '/') ||
@@ -94,9 +96,9 @@ export const SiteLayout = () => {
         sx={[
           {
             flex: '1 0 auto',
-            ...(path === routePaths.signIn && { display: 'grid', placeItems: 'center' }),
           },
           usePageFlow && publicPageFlow,
+          signIn && signInPageFlow,
           portal && portalPageFlow,
           photo ? photoPageFlow(photo, path) : false,
         ]}
@@ -106,7 +108,7 @@ export const SiteLayout = () => {
           <Outlet />
         </BookingReceiptContext>
       </Box>
-      {!portal && <SiteFooter />}
+      {!portal && !signIn && <SiteFooter />}
     </Box>
   );
 };
