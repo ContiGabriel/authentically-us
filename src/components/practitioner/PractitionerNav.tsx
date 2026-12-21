@@ -44,8 +44,8 @@ export const portalPages = {
   },
   settings: {
     path: routePaths.practitionerSettings,
-    tab: 'Cliniko settings',
-    title: 'Cliniko settings',
+    tab: 'Settings',
+    title: 'Settings',
   },
   supervision: {
     path: routePaths.practitionerSupervision,

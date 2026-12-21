@@ -1,7 +1,7 @@
 import { PortalFrame } from '../components/layout/PortalFrame';
 import { PlacementReview, usePlacementOverview } from '../components/placement/PlacementReview';
 import { BookingReviewInbox } from '../components/staff/BookingReviewInbox';
-import { ClinikoSettings } from '../components/staff/ClinikoSettings';
+import { Settings } from '../components/staff/Settings';
 import { StaffContactInbox } from '../components/staff/StaffContactInbox';
 import { translateError } from '../i18n/translateError';
 import { useBookingConfigQuery } from '../queries/bookingQueries';
@@ -151,9 +151,9 @@ export const StaffPortal = ({ placement = false }: { placement?: boolean }) => {
             }
           />
         )}
-        <Tab value={3} label="Cliniko settings" />
+        <Tab value={3} label="Settings" />
       </Tabs>
-      {section === 3 && <ClinikoSettings />}
+      {section === 3 && <Settings />}
       <Stack
         aria-labelledby="staff-tab-work"
         id="staff-panel-work"

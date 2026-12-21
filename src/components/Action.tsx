@@ -1,6 +1,7 @@
 import { useBookingConfigQuery } from '../queries/bookingQueries';
 import { routePaths } from '../routes/routePaths';
 import { consultationLink } from '../site';
+import { discoveryActionStyles } from '../theme/discoveryActionStyles';
 import ArrowForward from '@mui/icons-material/ArrowForward';
 import CalendarMonth from '@mui/icons-material/CalendarMonth';
 import Box from '@mui/material/Box';
@@ -38,7 +39,7 @@ export const Action = ({ calendar = false, children, href, outline = false }: Ac
       onMouseEnter={onBookingHover}
       onTouchStart={onBookingTouch}
       size="large"
-      sx={{ textTransform: 'none' }}
+      sx={{ ...(!outline && discoveryActionStyles), textTransform: 'none' }}
       variant={outline ? 'outlined' : 'contained'}
     >
       {content}

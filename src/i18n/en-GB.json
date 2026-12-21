@@ -6,10 +6,6 @@
     "guideNavigation": "Guide navigation",
     "nextGuide": "Next guide",
     "previousGuide": "Previous guide",
-    "nhsSleep": "NHS advice on winding down and sleeping better",
-    "nhsGrounding": "NHS guide to grounding with your senses",
-    "nhsBreathing": "NHS guidance on gentle breathing exercises",
-    "nhsMovement": "NHS exercises for breathing and body awareness",
     "sleep": {
       "intro": "Two simple routines to help you move from the demands of the day to a quieter evening.",
       "sections": [
@@ -126,14 +122,19 @@
     "website": "Website"
   },
   "customBooking": {
+    "additionalInformation": "Additional information (optional)",
+    "additionalInformationHelp": "Anything you would like us to know before your call. Up to {{limit}} characters.",
+    "additionalInformationProvided": "Additional information",
     "appointmentBooked": "Your discovery call is booked",
+    "appointmentRescheduled": "Your discovery call has been rearranged",
+    "rescheduledEmailBody": "Your appointment time has been updated. Check {{email}} for an updated confirmation.",
     "bookingSuccessIntro": "Thank you, {{name}}. We look forward to speaking with you.",
     "confirmationEmailTitle": "Check your email",
     "confirmationEmailBody": "A booking confirmation will be sent to {{email}} by Cliniko shortly.",
     "confirmationEmailHelp": "If it doesn’t arrive, check your junk or spam folder. Please contact us if you need help.",
     "cancellationTitle": "Need to cancel or rearrange?",
     "cancellationInstructions": "Use the cancellation link in your confirmation email to cancel your appointment. If you need to rearrange, or the link is unavailable, get in touch with us.",
-    "cancellationContact": "Call <phone>01905 982958</phone> or email <email>admin@authenticallyus.org</email> with your booking reference.",
+    "cancellationContact": "Call <phone>{{phone}}</phone> or email <email>{{email}}</email> with your booking reference.",
     "fullName": "Full name",
     "referenceLabel": "Booking reference",
     "returnHome": "Return to homepage",
@@ -150,6 +151,11 @@
     "chooseATime": "Choose a time",
     "checkBookingAgain": "Check booking again",
     "confirmBooking": "Confirm booking",
+    "closePrivacyPolicy": "Close privacy policy",
+    "returnToBooking": "Return to booking",
+    "existingDiscoveryBooking": "You already have an upcoming discovery call. Would you like to move your existing appointment to the date and time you have selected?",
+    "replaceExistingBooking": "Replace existing booking",
+    "keepExistingBooking": "Keep existing booking",
     "confirmedDateTime": "{{date}} at {{time}}",
     "consultationBooking": "Discovery call booking",
     "date": "Date",
@@ -169,6 +175,7 @@
     "pleaseTryAgain": "Please try again.",
     "pleaseWait": "Please wait…",
     "phone": "Telephone number",
+    "phoneNumberLengthError": "Enter a telephone number containing 7–15 digits.",
     "practitioner": "Practitioner",
     "privacyConsent": "I've read the <privacy>privacy policy</privacy>.",
     "service": "Service",
@@ -179,7 +186,8 @@
   "datePickerField": {
     "chooseAvailableDate": "Choose an available date.",
     "chooseTodayOrALaterDate": "Choose today or a later date.",
-    "enterAValidDate": "Enter a valid date."
+    "enterAValidDate": "Enter a valid date.",
+    "pleaseSelectADate": "Please select a date"
   },
   "siteLayout": {
     "about": "About",
@@ -284,7 +292,6 @@
     "breathworkBasicsGuide": "Breathwork Basics Guide",
     "carolynAndSarahMetWhileTraining": "Carolyn and Sarah met while training as counsellors. Both live with ADHD and have experience as parents of neurodivergent daughters. They founded Authentically Us to give women a place to access support without a formal diagnosis.",
     "carolynIsARegisteredCounsellorAnd": "Carolyn is a registered counsellor and co-founder. Her practice focuses on neurodivergent women and on how traits and overwhelm may intersect with menstrual cycles, pregnancy and menopause.",
-    "churchLaneNortonWorcesterWr52ps": "Church Lane, Norton, Worcester, WR5 2PS, UK",
     "cognitiveBehaviouralTherapyCbt": "Cognitive behavioural therapy (CBT)",
     "dailyGroundingTechniquesGuide": "Daily Grounding Techniques Guide",
     "dialecticalBehaviourTherapyDbt": "Dialectical behaviour therapy (DBT)",
@@ -318,9 +325,7 @@
     "sleepHygieneWindDownGuide": "Sleep Hygiene & Wind Down Guide",
     "somaticResetGuide": "Somatic Reset Guide",
     "somaticYogaExercises": "Somatic yoga exercises",
-    "theCoachHouseUnits12": "The Coach House, Units 1 & 2 Court Farm,",
     "viewSessionFees": "View session fees",
-    "visitUsInWorcester": "Visit us in Worcester",
     "weOfferReducedCostTraumaInformed": "We offer reduced-cost, trauma-informed counselling to help close gaps in support. We also work with employers, public services and community organisations through training, talks and consultancy on practical neuro-inclusion.",
     "weWorkWithWorkplacesServicesAnd": "We work with workplaces, services and individuals to improve neuro-inclusion through consultancy, training and talks.",
     "wellbeingAndSafety": "Wellbeing and safety",
@@ -383,13 +388,13 @@
   },
   "policies": {
     "accessibilityContact": "Accessibility contact",
-    "accessibilitySupport": "Contact Sarah Conti, MNCPS (Acc), at <email>sarah@authenticallyus.org</email> or <phone>07761 368664</phone> for help or to report an accessibility issue.",
+    "accessibilitySupport": "Contact {{name}} at <email>{{email}}</email> or <phone>{{phone}}</phone> for help or to report an accessibility issue.",
     "allocatedParkingIsAvailableDirectlyOutside": "Allocated parking is available directly outside. The offices are on the ground floor. There is a small raised threshold at reception and another at the main therapy room. The toilet is reached from the car park via a standard step and may be unsuitable for wheelchair users.",
     "artworkAndPhotographs": "Artwork and photographs",
-    "authenticallyUsCicAimsToMake": "Authentically Us CIC aims to make its site usable with assistive technology. The React site provides logical headings, keyboard navigation, visible focus indicators, image descriptions and support for reduced motion.",
-    "authenticallyUsCicIsACommunity": "Authentically Us CIC is a community interest company registered in England and Wales (company number 16957217). These terms apply to the use of this website and its services. Services are for adults aged 18 and over of all genders who have a neurodivergence diagnosis or self-identify as neurodivergent.",
-    "authenticallyUsCicOwnsItsLogo": "Authentically Us CIC owns its logo and materials. Its terms permit individual personal use and require written consent for copying, distribution or commercial use. The laws and courts of England and Wales govern these terms.",
-    "authenticallyUsCicSPrivacyPolicy": "Authentically Us CIC's privacy policy describes how it protects client information under GDPR and follows guidance from the NCPS and BACP.",
+    "authenticallyUsCicAimsToMake": "{{name}} aims to make its site usable with assistive technology. The React site provides logical headings, keyboard navigation, visible focus indicators, image descriptions and support for reduced motion.",
+    "authenticallyUsCicIsACommunity": "{{name}} is a community interest company registered in England and Wales (company number {{companyNumber}}). These terms apply to the use of this website and its services. Services are for adults aged 18 and over of all genders who have a neurodivergence diagnosis or self-identify as neurodivergent.",
+    "authenticallyUsCicOwnsItsLogo": "{{name}} owns its logo and materials. Its terms permit individual personal use and require written consent for copying, distribution or commercial use. The laws and courts of England and Wales govern these terms.",
+    "authenticallyUsCicSPrivacyPolicy": "{{name}}'s privacy policy describes how it protects client information under GDPR and follows guidance from the NCPS and BACP.",
     "cancellationsAndRefunds": "Cancellations and refunds",
     "clientNotesAreAnonymisedAndHeld": "Client notes are anonymised and held in the password-protected patient management system, with additional device safeguards. Anonymised handwritten information is kept in a locked cabinet.",
     "complaints": "Complaints",
@@ -403,12 +408,12 @@
     "onlineBookingPolicy": "Online bookings are handled by <cliniko>Cliniko</cliniko>. Cliniko has its own privacy policy.",
     "perSession": "per session.",
     "personalDetailsAndSessionNotesAre": "Personal details and session notes are held securely for five years after the final session and then disposed of securely. Your phone number and correspondence are archived in the patient management system after your last session. Include your name if you contact the team again.",
-    "privacyComplaints": "<practice>Contact Authentically Us CIC</practice> first. If the issue remains unresolved, you can contact the <ico>Information Commissioner's Office</ico>. Authentically Us CIC can provide its ICO registration reference on request. Source policy last edited May 2026.",
+    "privacyComplaints": "<practice>Contact {{name}}</practice> first. If the issue remains unresolved, you can contact the <ico>Information Commissioner's Office</ico>. {{name}} can provide its ICO registration reference on request. Source policy last edited May 2026.",
     "retention": "Retention",
     "servicesAndBookings": "Services and bookings",
     "servicesIncludePsychotherapyGroupCounsellingAnd": "Services include psychotherapy, group counselling and psychoeducation. They do not replace medical advice, psychiatric diagnosis or emergency mental health care. In an emergency, call 999.",
     "sessionsAreConfidentialUnderTheApplicable": "Sessions are confidential under the applicable professional ethical frameworks. Treat staff and other participants with respect. In group sessions, keep the identities and disclosures of others private. Respect the privacy of other clients when arriving at or leaving The Coach House.",
-    "termsContact": "For questions, <contact>contact Authentically Us CIC</contact>.",
+    "termsContact": "For questions, <contact>contact {{name}}</contact>.",
     "thePremisesAreUsuallyQuietWith": "The premises are usually quiet, with subdued lighting. Ask a member of staff for brighter lighting or to discuss any adjustments you need.",
     "theTeamUsesContactDetailsTo": "The team uses contact details to reply and share important information between sessions. Email is held on password-protected equipment. Contact details on the dedicated work phone are anonymised, and the phone uses PIN and biometric protection. Paper records are locked away.",
     "visitingTheCoachHouse": "Visiting The Coach House",
@@ -426,7 +431,7 @@
     "workHours": "Work hours"
   },
   "staffPortal": {
-    "clinikoSettings": "Cliniko settings",
+    "settings": "Settings",
     "contactInboxTab": "Contact inbox",
     "contactInbox": "Contact inbox",
     "loadingTheDashboard": "Loading the dashboard…",
@@ -466,9 +471,11 @@
     "upToSixSessions": "Up to six sessions"
   },
   "contactPage": {
-    "locationMap": "Map showing Authentically Us at The Coach House in Norton, Worcester",
+    "locationMap": "Map showing the practice location",
+    "visitUs": "Visit us",
+    "openingHours": "Opening hours",
     "directions": "Get directions",
     "heading": "Get in touch",
-    "intro": "Ask about counselling, practical support or visiting our Worcester practice."
+    "intro": "Ask about counselling, practical support or visiting our practice."
   }
 }

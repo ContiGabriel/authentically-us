@@ -46,12 +46,28 @@ const discoveryCallRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: routePaths.discoveryCall,
 });
+const bookingConfirmationRoute = createRoute({
+  component: lazyRouteComponent(
+    () => import('../pages/BookingConfirmation'),
+    'BookingConfirmation',
+  ),
+  getParentRoute: () => rootRoute,
+  path: routePaths.bookingConfirmation,
+});
 const legacyBookingRoute = createRoute({
   beforeLoad: () => {
     throw redirect({ replace: true, to: routePaths.discoveryCall });
   },
   getParentRoute: () => rootRoute,
   path: routePaths.legacyClientPortal,
+});
+
+const legacyClinikoSettingsRoute = createRoute({
+  beforeLoad: () => {
+    throw redirect({ replace: true, to: routePaths.practitionerSettings });
+  },
+  getParentRoute: () => rootRoute,
+  path: routePaths.legacyClinikoSettings,
 });
 
 const practitionerViews = {
@@ -70,7 +86,9 @@ const pageRoutes = (Object.keys(routes) as Array<keyof typeof routes>)
     path =>
       path !== routePaths.home &&
       path !== routePaths.discoveryCall &&
-      path !== routePaths.legacyClientPortal,
+      path !== routePaths.bookingConfirmation &&
+      path !== routePaths.legacyClientPortal &&
+      path !== routePaths.legacyClinikoSettings,
   )
   .map(path =>
     createRoute({
@@ -108,7 +126,9 @@ export const router = createRouter({
   routeTree: rootRoute.addChildren([
     indexRoute,
     discoveryCallRoute,
+    bookingConfirmationRoute,
     legacyBookingRoute,
+    legacyClinikoSettingsRoute,
     ...pageRoutes,
     ...previewRoutes,
   ]),

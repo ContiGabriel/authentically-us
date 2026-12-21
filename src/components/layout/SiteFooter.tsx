@@ -1,5 +1,6 @@
+import { useBusinessDetails } from '../../queries/businessQueries';
 import { routePaths } from '../../routes/routePaths';
-import { consultationLink, review } from '../../site';
+import { consultationLink } from '../../site';
 import { brand } from '../../theme/tokens';
 import { Action } from '../Action';
 import { ContactDetails } from './ContactDetails';
@@ -10,11 +11,6 @@ import { useTranslation } from 'react-i18next';
 
 const Footer = styled('footer')({
   '& :focus-visible': { outlineColor: brand.leaf },
-  '& .MuiButton-contained': {
-    '&:hover, &:focus-visible': { background: brand.footerActionHover, color: brand.teal },
-    background: brand.leaf,
-    color: brand.teal,
-  },
   '& a:not(.MuiButton-root):hover': { color: brand.leaf },
   '& address svg': { color: brand.leaf },
   '& h2': { color: brand.white },
@@ -41,6 +37,7 @@ const FooterContactLink = styled(Link)({
 
 export const SiteFooter = () => {
   const { t } = useTranslation();
+  const details = useBusinessDetails();
   return (
     <Footer id="contact">
       <Box
@@ -74,11 +71,15 @@ export const SiteFooter = () => {
           </div>
         </Box>
         <FooterLinks>
-          <span>Authentically Us CIC</span>
+          <span>{details.name}</span>
           <Link to={routePaths.terms}>{t('siteLayout.termsConditions')}</Link>
           <Link to={routePaths.privacy}>{t('siteLayout.privacyPolicy')}</Link>
           <Link to={routePaths.accessibility}>{t('siteLayout.accessibilityStatement')}</Link>
-          <a href={review}>{t('siteLayout.leaveAGoogleReview')}</a>
+          {details.reviewUrl && (
+            <a href={details.reviewUrl} rel="noopener noreferrer" target="_blank">
+              {t('siteLayout.leaveAGoogleReview')}
+            </a>
+          )}
         </FooterLinks>
       </Box>
     </Footer>

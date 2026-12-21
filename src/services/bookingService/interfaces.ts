@@ -1,9 +1,11 @@
 export type BookingConfirmation = {
   email?: FormDataEntryValue;
   firstName?: FormDataEntryValue;
+  information?: FormDataEntryValue;
   lastName?: FormDataEntryValue;
   phone?: FormDataEntryValue;
   privacy: boolean;
+  replaceExisting?: boolean;
   requestId: string;
   start: string;
 } & BookingSelection;

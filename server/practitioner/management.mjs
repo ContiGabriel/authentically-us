@@ -1,3 +1,4 @@
+import { linkId } from '../appointment-availability.mjs';
 import { auditActor } from '../audit-events.mjs';
 import { practitionerFullName } from '../cliniko.mjs';
 import {
@@ -157,4 +158,21 @@ export const listPractitionerOptions = async reply => {
     if (!data.links?.next) return reply(200, { options });
   }
   throw new Error('Practitioner list exceeds paging limit.');
+};
+
+export const practitionerInvitationEmail = async (id, reply) => {
+  if (!id || !clinikoId.test(id)) return reply(400, { error: 'Choose a practitioner.' });
+  const profile = await fromCliniko('practitioners/' + id);
+  if (recordId(profile) !== id || profile.active === false)
+    return reply(400, { error: 'Choose an active Cliniko practitioner.' });
+  const userId = linkId(profile.user);
+  if (!userId) return reply(200, { email: null });
+  const user = await fromCliniko('users/' + userId);
+  const email = typeof user.email === 'string' ? user.email.trim() : '';
+  return reply(200, {
+    email:
+      recordId(user) === userId && email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+        ? email
+        : null,
+  });
 };

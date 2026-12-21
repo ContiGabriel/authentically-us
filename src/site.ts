@@ -1,14 +1,6 @@
-import { routePaths } from './routes/routePaths';
-
-export const practiceContact = {
-  email: 'admin@authenticallyus.org',
-  emailHref: 'mailto:admin@authenticallyus.org',
-  phone: '01905 982958',
-  phoneHref: 'tel:+441905982958',
-} as const;
+import { routePaths } from './routes/routePaths.ts';
 
 export const consultationLink = routePaths.discoveryCall;
-export const review = 'https://g.page/r/CYumRpDfoMkzEBM/review';
 
 export const sessionOptions = [
   {

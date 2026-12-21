@@ -1,5 +1,6 @@
 import { accountSession } from './account-session.mjs';
 import { bookingConfig } from './booking-config.mjs';
+import { businessSettings } from './business-settings.mjs';
 import { clinikoSetup } from './cliniko-setup.mjs';
 import { contactForm } from './contact-form.mjs';
 import { customBooking } from './custom-booking.mjs';
@@ -28,7 +29,11 @@ const serve = async (req, res) => {
     return res.writeHead(405, { Allow: 'GET, HEAD' }).end();
   if (path === '/client-portal' || path === '/client-portal/')
     return res.writeHead(308, { Location: '/book-a-discovery-call' }).end();
-  if (!path || !/^\/(?:[\w-]+\/?)*(?:[\w-]+\.[\w]+)?$/.test(path) || path.startsWith('/api/'))
+  if (
+    !path ||
+    !/^\/(?:[\w-]+\/)*(?:[\w-]+(?:\.[\w-]+)*)?\/?$/.test(path) ||
+    path.startsWith('/api/')
+  )
     return res.writeHead(404).end();
   const file = extname(path) ? path : path.replace(/\/$/, '') + '/index.html';
   const type = types[extname(file)];
@@ -58,6 +63,7 @@ const handlers = [
   accountSession,
   clinikoSetup,
   bookingConfig,
+  businessSettings,
   customBooking,
   practitionerAccess,
   staffAccess,

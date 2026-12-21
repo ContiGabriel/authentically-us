@@ -15,7 +15,11 @@ import {
 } from './practitioner-store.mjs';
 import { supervision } from './practitioner-supervision.mjs';
 import { appointments, fromCliniko, recordId } from './practitioner/cliniko-records.mjs';
-import { listPractitionerOptions, mutatePractitioner } from './practitioner/management.mjs';
+import {
+  listPractitionerOptions,
+  mutatePractitioner,
+  practitionerInvitationEmail,
+} from './practitioner/management.mjs';
 import {
   bounds,
   day,
@@ -97,6 +101,8 @@ export const practitionerAccess = async (req, res, next) => {
       }
       if (management && url.searchParams.get('view') === 'cliniko')
         return await listPractitionerOptions(reply);
+      if (management && url.searchParams.get('view') === 'cliniko-email')
+        return await practitionerInvitationEmail(url.searchParams.get('id'), reply);
       if (url.searchParams.get('view') === 'placement-overview')
         return reply(200, { students: await placementOverview() });
       if (sharedReview && url.searchParams.get('view') === 'placement-tasks') {

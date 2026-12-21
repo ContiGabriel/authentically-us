@@ -9,7 +9,10 @@ import type {
 const fallback = 'Online booking is unavailable.';
 const bookingService = {
   confirm: (body: BookingConfirmation) =>
-    request<{ reference: string; start: string }>('/api/booking/confirm', { body, fallback }),
+    request<{ reference: string; rescheduled?: boolean; start: string }>('/api/booking/confirm', {
+      body,
+      fallback,
+    }),
   getConfig: (signal?: AbortSignal) =>
     request<{
       bookingEnabled: boolean;

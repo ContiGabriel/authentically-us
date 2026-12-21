@@ -1,5 +1,7 @@
 import { useBookingConfigQuery } from '../queries/bookingQueries';
+import { useBusinessDetails } from '../queries/businessQueries';
 import { routePaths } from '../routes/routePaths';
+import { emailHref, telephoneHref } from '../services/businessDetails';
 import { sessionOptions } from '../site.js';
 import { PolicyContent } from '../theme/contentStyles';
 import { Link } from '@tanstack/react-router';
@@ -7,9 +9,10 @@ import { Trans, useTranslation } from 'react-i18next';
 
 export const Accessibility = () => {
   const { t } = useTranslation();
+  const details = useBusinessDetails();
   return (
     <PolicyContent>
-      <p>{t('policies.authenticallyUsCicAimsToMake')}</p>
+      <p>{t('policies.authenticallyUsCicAimsToMake', { name: details.name })}</p>
       <h2>{t('policies.visitingTheCoachHouse')}</h2>
       <p>{t('policies.allocatedParkingIsAvailableDirectlyOutside')}</p>
       <p>{t('policies.thePremisesAreUsuallyQuietWith')}</p>
@@ -17,21 +20,27 @@ export const Accessibility = () => {
       <p>
         <Trans
           components={{
-            email: <a href="mailto:sarah@authenticallyus.org" />,
-            phone: <a href="tel:+447761368664" />,
+            email: <a href={emailHref(details.accessibilityEmail)} />,
+            phone: <a href={telephoneHref(details.accessibilityPhone)} />,
           }}
           i18nKey="policies.accessibilitySupport"
+          values={{
+            email: details.accessibilityEmail,
+            name: details.accessibilityName,
+            phone: details.accessibilityPhone,
+          }}
         />
       </p>
     </PolicyContent>
   );
 };
 
-export const Privacy = () => {
+export const Privacy = ({ inDialog = false }: { inDialog?: boolean }) => {
   const { t } = useTranslation();
+  const details = useBusinessDetails();
   return (
     <PolicyContent>
-      <p>{t('policies.authenticallyUsCicSPrivacyPolicy')}</p>
+      <p>{t('policies.authenticallyUsCicSPrivacyPolicy', { name: details.name })}</p>
       <h2>{t('policies.contactDetailsAndSessionRecords')}</h2>
       <p>{t('policies.theTeamUsesContactDetailsTo')}</p>
       <p>{t('policies.clientNotesAreAnonymisedAndHeld')}</p>
@@ -47,10 +56,23 @@ export const Privacy = () => {
       <p>
         <Trans
           components={{
-            ico: <a href="https://ico.org.uk/make-a-complaint/" />,
-            practice: <Link to={routePaths.contact} />,
+            ico: (
+              <a
+                href="https://ico.org.uk/make-a-complaint/"
+                target={inDialog ? '_blank' : undefined}
+                rel={inDialog ? 'noopener noreferrer' : undefined}
+              />
+            ),
+            practice: (
+              <Link
+                to={routePaths.contact}
+                target={inDialog ? '_blank' : undefined}
+                rel={inDialog ? 'noopener noreferrer' : undefined}
+              />
+            ),
           }}
           i18nKey="policies.privacyComplaints"
+          values={{ name: details.name }}
         />
       </p>
     </PolicyContent>
@@ -60,9 +82,15 @@ export const Privacy = () => {
 export const Terms = () => {
   const config = useBookingConfigQuery();
   const { t } = useTranslation();
+  const details = useBusinessDetails();
   return (
     <PolicyContent>
-      <p>{t('policies.authenticallyUsCicIsACommunity')}</p>
+      <p>
+        {t('policies.authenticallyUsCicIsACommunity', {
+          companyNumber: details.companyNumber,
+          name: details.name,
+        })}
+      </p>
       <h2>{t('policies.servicesAndBookings')}</h2>
       <p>{t('policies.servicesIncludePsychotherapyGroupCounsellingAnd')}</p>
       <p>
@@ -94,11 +122,12 @@ export const Terms = () => {
       <h2>{t('policies.confidentialityAndConduct')}</h2>
       <p>{t('policies.sessionsAreConfidentialUnderTheApplicable')}</p>
       <h2>{t('policies.materialsAndGoverningLaw')}</h2>
-      <p>{t('policies.authenticallyUsCicOwnsItsLogo')}</p>
+      <p>{t('policies.authenticallyUsCicOwnsItsLogo', { name: details.name })}</p>
       <p>
         <Trans
           components={{ contact: <Link to={routePaths.contact} /> }}
           i18nKey="policies.termsContact"
+          values={{ name: details.name }}
         />
       </p>
     </PolicyContent>

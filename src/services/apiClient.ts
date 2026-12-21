@@ -2,6 +2,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly code?: string,
   ) {
     super(message);
   }
@@ -35,6 +36,10 @@ export const request = async <T>(
     return null;
   });
   if (!response.ok)
-    throw new ApiError(typeof data?.error === 'string' ? data.error : fallback, response.status);
+    throw new ApiError(
+      typeof data?.error === 'string' ? data.error : fallback,
+      response.status,
+      typeof data?.code === 'string' ? data.code : undefined,
+    );
   return data as T;
 };

@@ -76,6 +76,8 @@ export const practitionerPortal = {
     request<{ minutes: number; rows: HoursRow[]; totalMinutes: number }>(
       portal + '/hours' + search(range),
     ),
+  invitationEmail: (id: string, signal?: AbortSignal) =>
+    request<{ email: string | null }>(admin + search({ id, view: 'cliniko-email' }), { signal }),
   issueReset: (id: string, authenticator: boolean) =>
     request<{ resetLink: string }>(admin, {
       body: { action: authenticator ? 'issue-authenticator-reset' : 'issue-password-reset', id },

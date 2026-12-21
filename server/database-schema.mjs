@@ -6,6 +6,8 @@ const tableDefinitions = {
   auth_factors: 'owner VARCHAR(34) PRIMARY KEY, last_step BIGINT UNSIGNED NOT NULL',
   booking_requests:
     'id CHAR(36) PRIMARY KEY, fingerprint CHAR(64) NOT NULL, appointment VARCHAR(20), starts VARCHAR(40)',
+  business_configuration:
+    'id TINYINT PRIMARY KEY, details JSON NOT NULL, revision CHAR(36) NOT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
   cliniko_configuration:
     'id TINYINT PRIMARY KEY, settings JSON NOT NULL, encrypted_key TEXT NOT NULL, revision CHAR(36) NOT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
   contact_messages:

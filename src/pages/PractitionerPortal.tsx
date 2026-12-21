@@ -14,9 +14,9 @@ import { PractitionerWorkHours } from '../components/practitioner/PractitionerWo
 import { useOneTimeLink } from '../components/practitioner/useOneTimeLink';
 import { usePractitionerActivity } from '../components/practitioner/usePractitionerActivity';
 import { useSupervisionRecords } from '../components/practitioner/useSupervisionRecords';
-import { ClinikoSettings } from '../components/staff/ClinikoSettings';
 import { PractitionerInbox } from '../components/staff/PractitionerInbox';
 import { PractitionerManagement } from '../components/staff/PractitionerManagement';
+import { Settings } from '../components/staff/Settings';
 import { practitionerSessionKey } from '../queries/accountQueries';
 import { useBookingConfigQuery } from '../queries/bookingQueries';
 import { usePlacementTasks } from '../queries/placementTaskQueries';
@@ -171,7 +171,7 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
           Cliniko-powered features will be available after an administrator completes setup.
         </Alert>
       )}
-      {view === 'settings' && canManagePractitioners && <ClinikoSettings />}
+      {view === 'settings' && canManagePractitioners && <Settings />}
       {configured && error && <Alert severity="error">{message(error)}</Alert>}
       {configured && loading && <p role="status">Loading…</p>}
       {configured &&
