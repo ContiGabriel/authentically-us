@@ -17,14 +17,14 @@ const founders = [
       'detailPages.carolynIsARegisteredCounsellorAnd',
       'detailPages.sheWorksCollaborativelyAndDrawsOn',
     ],
-    watercolour: 'carolyn-watercolour.jpg',
+    watercolour: 'carolyn-watercolour',
   },
   {
     credentials: 'MNCPS (Acc)',
     image: 'sarah-portrait.jpg',
     name: 'Sarah Conti',
     paragraphs: ['detailPages.sarahIsACoFounderAnd', 'detailPages.sheHasWorkedInTheFields'],
-    watercolour: 'sarah-watercolour.jpg',
+    watercolour: 'sarah-watercolour',
   },
 ];
 
@@ -48,12 +48,15 @@ export const Who = () => {
                 component="article"
                 key={name}
                 sx={{
+                  '[data-theme="dark"] &::before': {
+                    backgroundImage: `url('/images/team/${watercolour}-dark.jpg')`,
+                  },
                   '&::before': {
-                    backgroundImage: `url('/images/team/${watercolour}')`,
+                    backgroundImage: `url('/images/team/${watercolour}.jpg')`,
                     ...(flipWatercolour && {
-                    backgroundPosition: 'left top',
-                    maskImage: 'radial-gradient(ellipse at 28% 25%, black 18%, transparent 70%)',
-                    transform: 'scaleX(-1)',
+                      backgroundPosition: 'left top',
+                      maskImage: 'radial-gradient(ellipse at 28% 25%, black 18%, transparent 70%)',
+                      transform: 'scaleX(-1)',
                     }),
                   },
                 }}

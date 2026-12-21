@@ -27,8 +27,8 @@ const heroEdgeHeight = 'clamp(1rem, 2.7vw, 2.75rem)';
 
 export const HeroSection = styled('section')({
   alignItems: 'center',
-  background: brand.teal,
-  color: brand.surface,
+  background: brand.tealSurface,
+  color: brand.white,
   display: 'grid',
   isolation: 'isolate',
   minHeight: 'clamp(31rem, 43vw, 43rem)',
@@ -61,7 +61,7 @@ export const HeroCopy = styled('div')({
   zIndex: 1,
   '& > *': { pointerEvents: 'auto' },
   '& h1': {
-    color: brand.surface,
+    color: brand.white,
     fontSize: 'clamp(2.8rem, 5.1vw, 5.25rem)',
     fontWeight: 750,
     letterSpacing: '-.055em',
@@ -115,13 +115,13 @@ export const HeroActions = styled('div')({
   },
   '& .MuiButton-outlined': {
     borderColor: brand.heroOutline,
-    color: brand.surface,
-    '&:hover': { background: brand.whiteHoverOverlay, borderColor: brand.surface },
+    color: brand.white,
+    '&:hover': { background: brand.whiteHoverOverlay, borderColor: brand.white },
   },
   '@media (max-width: 760px)': { maxWidth: 'none' },
 });
 
-const heroQuoteFade = `linear-gradient(to top, ${brand.heroQuoteFade}, transparent 42%)`;
+const heroQuoteFade = `linear-gradient(to top, ${brand.heroQuoteFade} 0%, ${brand.heroQuoteFade} 25%, transparent 72%)`;
 
 export const HeroArt = styled('div')({
   background: brand.heroImageFallback,
@@ -130,7 +130,7 @@ export const HeroArt = styled('div')({
   position: 'absolute',
   width: '58%',
   '&::after': {
-    background: `${heroQuoteFade}, linear-gradient(90deg, ${brand.teal} 0%, ${brand.heroImageFade} 22%, transparent 62%)`,
+    background: `${heroQuoteFade}, linear-gradient(90deg, ${brand.tealSurface} 0%, ${brand.heroImageFade} 22%, transparent 62%)`,
     content: '""',
     inset: 0,
     pointerEvents: 'none',
@@ -154,7 +154,7 @@ export const HeroArt = styled('div')({
     position: 'relative',
     width: '100%',
     '&::after': {
-      background: `${heroQuoteFade}, linear-gradient(180deg, ${brand.teal} 0%, transparent 21%)`,
+      background: `${heroQuoteFade}, linear-gradient(180deg, ${brand.tealSurface} 0%, transparent 21%)`,
     },
   },
 });
@@ -291,7 +291,7 @@ export const WelcomeHeading = styled('h2')({ maxWidth: '15ch', textWrap: 'balanc
 
 export const HeroQuote = styled('div')({
   bottom: heroEdgeHeight,
-  color: brand.surface,
+  color: brand.white,
   insetInline: 0,
   padding: '.75rem clamp(1rem, 3vw, 2.5rem)',
   position: 'absolute',

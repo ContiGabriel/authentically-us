@@ -250,6 +250,18 @@
     "enterAValidDate": "Enter a valid date.",
     "pleaseSelectADate": "Please select a date"
   },
+  "displayPreferences": {
+    "title": "Accessibility settings",
+    "theme": "Colour theme",
+    "system": "Use device setting",
+    "light": "Light",
+    "dark": "Dark",
+    "largerText": "Larger text",
+    "pauseRotation": "Reduce motion",
+    "pauseRotationHelp": "Pauses rotating images and quotes and reduces visual transitions.",
+    "systemReducedMotion": "Rotating content is paused because your device requests reduced motion.",
+    "done": "Done"
+  },
   "siteLayout": {
     "about": "About",
     "accessibilityStatement": "Accessibility Statement",
@@ -263,7 +275,7 @@
     "contact": "Contact",
     "contactAndVisitorInformation": "Contact and visitor information",
     "description": "Neuro-affirming counselling, practical support and resources for neurodivergent adults of all genders, online and in Worcester.",
-    "exploreOurSupport": "Explore our support",
+    "allSupport": "All support",
     "getInTouch": "Get in touch",
     "haveAQuestionAboutCounsellingOr": "Have a question about counselling or want to talk through your options?",
     "home": "Home",
@@ -355,7 +367,7 @@
     "carolynAndSarahMetWhileTraining": "Carolyn and Sarah met while training as counsellors. Both live with ADHD and have experience as parents of neurodivergent daughters. They founded Authentically Us to give women a place to access support without a formal diagnosis.",
     "carolynIsARegisteredCounsellorAnd": "Carolyn is a registered counsellor and co-founder. Her practice focuses on neurodivergent women and on how traits and overwhelm may intersect with menstrual cycles, pregnancy and menopause.",
     "cognitiveBehaviouralTherapyCbt": "Cognitive behavioural therapy (CBT)",
-    "dailyGroundingTechniquesGuide": "Daily Grounding Techniques Guide",
+    "dailyGroundingTechniquesGuide": "Daily Grounding Guide",
     "dialecticalBehaviourTherapyDbt": "Dialectical behaviour therapy (DBT)",
     "egoStateTherapy": "Ego state therapy",
     "executiveFunctioning": "Executive functioning",
@@ -377,7 +389,6 @@
     "perSession": "per session",
     "personCentredTherapy": "Person-centred therapy",
     "polyvagalAndSomaticApproaches": "Polyvagal and somatic approaches",
-    "practicalSupport": "Practical support",
     "recogniseWhatYouNeedAndPractise": "Recognise what you need and practise communicating it openly.",
     "relationships": "Relationships",
     "returnToTheHomepage": "Return to the homepage",
@@ -387,12 +398,13 @@
     "sleepHygieneWindDownGuide": "Sleep Hygiene & Wind Down Guide",
     "somaticResetGuide": "Somatic Reset Guide",
     "somaticYogaExercises": "Somatic yoga exercises",
-    "viewSessionFees": "View session fees",
+    "sessionFees": "Session fees",
+    "sessionFeesIntro": "Explore our reduced-cost, private and pay-it-forward counselling options.",
+    "supportHubIntro": "Explore counselling and practical support for neurodivergent adults, alongside guidance for workplaces and organisations.",
     "weOfferReducedCostTraumaInformed": "We offer reduced-cost, trauma-informed counselling to help close gaps in support. We also work with employers, public services and community organisations through training, talks and consultancy on practical neuro-inclusion.",
     "weWorkWithWorkplacesServicesAnd": "We work with workplaces, services and individuals to improve neuro-inclusion through consultancy, training and talks.",
     "wellbeingAndSafety": "Wellbeing and safety",
-    "workAndEducation": "Work and education",
-    "workingWithOrganisations": "Working with organisations"
+    "workAndEducation": "Work and education"
   },
   "home": {
     "heroCommunityAlt": "Three adults chatting over tea in a community space.",
@@ -425,7 +437,7 @@
     "way": "way.",
     "weReACommunityInterestCompany": "We're a community interest company founded by two neurodivergent counsellors. We support autistic and ADHD adults of all genders, including people who are exploring whether they might be neurodivergent.",
     "whetherYouReSeekingSupportAfter": "Whether you're seeking support after a diagnosis, exploring your identity or simply want to feel more understood, you're in the right place.",
-    "workWithAQualifiedCounsellorTo": "Work with a qualified counsellor to explore your experiences, needs and identity at your own pace. Ongoing and reduced-cost sessions are available.",
+    "workWithAQualifiedCounsellorTo": "Work with our team to explore your experiences, needs and identity at your own pace. Ongoing and reduced-cost sessions are available.",
     "workplaceWellbeing": "Workplace Wellbeing",
     "your": "your"
   },
@@ -500,7 +512,7 @@
     "accessibilitySupport": "Contact {{name}} at <email>{{email}}</email> or <phone>{{phone}}</phone> for help or to report an accessibility issue.",
     "allocatedParkingIsAvailableDirectlyOutside": "Allocated parking is available directly outside. The offices are on the ground floor. There is a small raised threshold at reception and another at the main therapy room. The toilet is reached from the car park via a standard step and may be unsuitable for wheelchair users.",
     "artworkAndPhotographs": "Artwork and photographs",
-    "authenticallyUsCicAimsToMake": "{{name}} aims to make its site usable with assistive technology. The React site provides logical headings, keyboard navigation, visible focus indicators, image descriptions and support for reduced motion.",
+    "authenticallyUsCicAimsToMake": "{{name}} aims to meet WCAG 2.2 Level AA. The site provides logical headings, keyboard navigation, visible focus indicators and image descriptions. You can choose a colour theme, larger text or reduced motion in Accessibility settings.",
     "authenticallyUsCicIsACommunity": "{{name}} is a community interest company registered in England and Wales (company number {{companyNumber}}). These terms apply to the use of this website and its services. Services are for adults aged 18 and over of all genders who have a neurodivergence diagnosis or self-identify as neurodivergent.",
     "authenticallyUsCicOwnsItsLogo": "{{name}} owns its logo and materials. Its terms permit individual personal use and require written consent for copying, distribution or commercial use. The laws and courts of England and Wales govern these terms.",
     "authenticallyUsCicSPrivacyPolicy": "{{name}}'s privacy policy describes how it protects client information under GDPR and follows guidance from the NCPS and BACP.",
@@ -584,7 +596,7 @@
     "staffPortal": "Staff Portal",
     "termsConditions": "Terms & Conditions",
     "therapy": "Therapy",
-    "whatWeDo": "What We Do",
+    "whatWeDo": "Our Support",
     "whoWeAre": "Who We Are"
   },
   "clientSpace": {

@@ -1,5 +1,6 @@
 import { router } from './routes/router';
 import { theme } from './theme';
+import { AccessibilityPreferences } from './theme/AccessibilityPreferences';
 import { CssBaseline, ThemeProvider } from '@mui/material';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import './i18n';
@@ -13,11 +14,13 @@ if (!rootElement) throw new Error('Missing root element');
 
 const root = createRoot(rootElement);
 root.render(
-  <ThemeProvider theme={theme}>
+  <ThemeProvider theme={theme} defaultMode="light" modeStorageKey="authentically-us-theme">
     <CssBaseline />
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+    <AccessibilityPreferences>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </AccessibilityPreferences>
   </ThemeProvider>,
 );
 if (import.meta.hot) import.meta.hot.dispose(() => root.unmount());

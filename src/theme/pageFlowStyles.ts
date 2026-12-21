@@ -1,9 +1,9 @@
 import { routePaths } from '../routes/routePaths';
-import { brand, mobilePhotoHeaderHeight } from './tokens';
+import { brand } from './tokens';
 import type { CSSObject } from '@mui/material/styles';
 
 export const footerCurve: CSSObject = {
-  background: brand.teal,
+  background: brand.tealSurface,
   borderRadius: '40% 60% 0 0 / 85% 100% 0 0',
   bottom: -1,
   content: '""',
@@ -45,6 +45,29 @@ export const publicPageFlow: CSSObject = {
   '&::after': footerCurve,
 };
 
+export const signInPageFlow: CSSObject = {
+  '&::after': { display: 'none' },
+  '&::before': {
+    clipPath:
+      'polygon(0 0, 100% 0, 100% 40%, 88% 55%, 76% 61%, 64% 56%, 50% 50%, 36% 45%, 24% 50%, 12% 62%, 0 66%)',
+    height: '100%',
+    '@supports (clip-path: shape(from 0 0, line to 100% 100%, close))': {
+      clipPath:
+        'shape(from 0 0, line to 100% 0, line to 100% 40%, curve to 50% 50% with 81% 75% / 65% 55%, curve to 0 66% with 29% 36% / 17% 65%, close)',
+    },
+    '@media (max-width: 899px)': {
+      clipPath: 'polygon(0 0, 100% 0, 100% 45%, 75% 48%, 50% 50%, 25% 53%, 0 58%)',
+      '@supports (clip-path: shape(from 0 0, line to 100% 100%, close))': {
+        clipPath:
+          'shape(from 0 0, line to 100% 0, line to 100% 45%, curve to 0 58% with 70% 52% / 35% 49%, close)',
+      },
+    },
+  },
+  display: 'grid',
+  paddingBottom: 0,
+  placeItems: 'center',
+};
+
 export const publicPagePhotos: Readonly<Partial<Record<string, string>>> = {
   [routePaths.contact]: 'contact-coach-house',
   [routePaths.practicalSupport]: 'practical-support-tools',
@@ -76,26 +99,70 @@ export const portalPageFlow: CSSObject = {
   },
 };
 
+const desktopGuideHeight = 'clamp(16rem, 18vw, 22rem)';
+const desktopPhotoWidth = 'clamp(28rem, 48vw, 55rem)';
+const desktopPhotoFade = `calc(100% - ${desktopPhotoWidth}), transparent calc(100% - ${desktopPhotoWidth} * .35)`;
+
 const desktopPhotoFraming: Partial<
-  Record<string, { height?: string; position: string; size: string; stops: string }>
+  Record<string, { position: string; size: string; stops: string }>
 > = {
   'guide-breathwork': {
-    height: 'clamp(18rem, 27vw, 38rem)',
     position: 'right top',
-    size: '56% auto',
-    stops: `46%, color-mix(in srgb, ${brand.welcomeLeftWave} 50%, transparent) 60%, transparent 78%`,
+    size: `${desktopPhotoWidth} auto`,
+    stops: desktopPhotoFade,
   },
   'guide-grounding-wide': {
-    height: 'clamp(18rem, 31vw, 40rem)',
     position: 'right top',
-    size: 'auto 92%',
-    stops: `calc(100% - clamp(25rem, 48vw, 62rem)), color-mix(in srgb, ${brand.welcomeLeftWave} 52%, transparent) 67%, transparent 79%`,
+    size: 'auto 100%',
+    stops: `calc(100% - ${desktopGuideHeight} * 1.78), transparent calc(100% - ${desktopGuideHeight} * .65)`,
   },
   'guide-sleep': {
-    height: 'clamp(18rem, 27vw, 38rem)',
     position: 'right 60%',
-    size: '56% auto',
-    stops: `46%, color-mix(in srgb, ${brand.welcomeLeftWave} 50%, transparent) 60%, transparent 78%`,
+    size: `${desktopPhotoWidth} auto`,
+    stops: desktopPhotoFade,
+  },
+};
+
+const mobilePhotoAspectRatios: Partial<Record<string, string>> = {
+  'contact-coach-house': '8 / 5',
+  'guide-grounding-wide': '16 / 9',
+  'guide-somatic': '16 / 9',
+  'practical-support-tools': '8 / 5',
+  'therapy-room': '8 / 5',
+};
+
+export const mobilePhotoHeadingStyles: CSSObject = {
+  backgroundColor: brand.tint,
+  clipPath:
+    'polygon(0 0, 100% 0, 100% calc(100% - .7rem), 65% calc(100% - .15rem), 30% calc(100% - .4rem), 0 100%)',
+  display: 'block',
+  marginInline: 'calc(-1 * var(--photo-content-inline-padding))',
+  marginTop: 'calc(-1 * var(--photo-header-top-padding))',
+  minHeight: 0,
+  paddingInline: 'var(--photo-content-inline-padding)',
+  paddingTop: 'var(--photo-header-top-padding)',
+  '&::after': {
+    aspectRatio: 'var(--mobile-photo-aspect, 2 / 1)',
+    backgroundImage: 'var(--mobile-photo-image)',
+    backgroundPosition: 'center',
+    backgroundRepeat: 'no-repeat',
+    backgroundSize: 'cover',
+    clipPath:
+      'polygon(0 .1rem, 15% .25rem, 30% .55rem, 44% .6rem, 60% .4rem, 76% .1rem, 90% .05rem, 100% .2rem, 100% 100%, 0 100%)',
+    content: '""',
+    display: 'block',
+    marginInline: 'calc(-1 * var(--photo-content-inline-padding))',
+    marginTop: '.5rem',
+    pointerEvents: 'none',
+    width: 'calc(100% + 2 * var(--photo-content-inline-padding))',
+  },
+  '@supports (clip-path: shape(from 0 0, line to 100% 100%, close))': {
+    '&::after': {
+      clipPath:
+        'shape(from 0 .1rem, curve to 44% .6rem with 16% .05rem / 28% .75rem, curve to 100% .2rem with 65% .45rem / 82% -.15rem, line to 100% 100%, line to 0 100%, close)',
+    },
+    clipPath:
+      'shape(from 0 0, line to 100% 0, line to 100% calc(100% - .7rem), curve to 0 100% with 64% 100% / 36% calc(100% - .5rem), close)',
   },
 };
 
@@ -103,41 +170,43 @@ export const photoPageFlow = (photo: string, path: string): CSSObject => {
   const desktop = desktopPhotoFraming[photo];
   const contact = path === routePaths.contact;
   const guide = path.startsWith(`${routePaths.resources}/`);
-  const desktopStops =
-    desktop?.stops ?? `37%, transparent ${path === routePaths.whoWeAre ? '64%' : '78%'}`;
-  const mobileStops = contact
-    ? '47%, transparent 87%'
+  const desktopTopPadding = 'clamp(1rem, 1.5vw, 1.5rem)';
+  const desktopHeight = contact
+    ? 'clamp(21rem, 24vw, 28rem)'
     : guide
-      ? '9.5rem, transparent 12rem'
-      : '6rem, transparent 10.5rem';
-
+      ? desktopGuideHeight
+      : 'clamp(15rem, 18vw, 21rem)';
+  const desktopStops = desktop?.stops ?? (contact ? '37%, transparent 78%' : desktopPhotoFade);
   return {
-    '--desktop-photo-heading-height': desktop?.height
-      ? `calc(${desktop.height} - clamp(3.25rem, 6vw, 5.75rem))`
-      : undefined,
+    '--desktop-photo-heading-height': contact
+      ? undefined
+      : `calc(${desktopHeight} - ${desktopTopPadding} + 1rem)`,
+    '--photo-header-top-padding': contact ? undefined : desktopTopPadding,
     '@media (max-width: 899px)': {
       '--photo-header-top-padding': 'clamp(1rem, 4vw, 1.5rem)',
-      '--photo-header-height': contact
-        ? 'clamp(24rem, 65vw, 30rem)'
-        : guide
-          ? 'calc(10rem + min(56vw, 28rem))'
-          : mobilePhotoHeaderHeight,
+      '--mobile-photo-aspect': mobilePhotoAspectRatios[photo] ?? '2 / 1',
+      '--mobile-photo-image': `url('/images/page-headers/${photo}-800.jpg')`,
     },
     '&::before': {
       backgroundColor: brand.welcomeLeftWave,
       backgroundImage: `linear-gradient(90deg, ${brand.welcomeLeftWave} ${desktopStops}),
         url('/images/page-headers/${photo}-1040.jpg')`,
-      backgroundPosition: `center, ${desktop?.position ?? 'right 58%'}`,
+      backgroundPosition: `center, ${desktop?.position ?? (contact ? 'right 58%' : 'right 40%')}`,
       backgroundRepeat: 'no-repeat',
-      backgroundSize: `cover, ${desktop?.size ?? '62% auto'}`,
-      height:
-        desktop?.height ?? (contact ? 'clamp(22rem, 34vw, 34rem)' : 'clamp(18rem, 26vw, 26rem)'),
+      backgroundSize: `cover, ${desktop?.size ?? (contact ? '62% auto' : `${desktopPhotoWidth} auto`)}`,
+      height: desktopHeight,
+      ...(!contact && {
+        '@media (min-width: 900px)': {
+          clipPath:
+            'polygon(0 95%, 15% 91%, 30% 84%, 45% 80%, 55% 81%, 70% 88%, 85% 85%, 100% 68%, 100% 0, 0 0)',
+          '@supports (clip-path: shape(from 0 0, line to 100% 100%, close))': {
+            clipPath:
+              'shape(from 0 0, line to 100% 0, line to 100% 68%, curve to 55% 81% with 82% 100% / 71% 87%, curve to 0 95% with 38% 75% / 16% 94%, close)',
+          },
+        },
+      }),
       '@media (max-width: 899px)': {
-        backgroundImage: `linear-gradient(180deg, ${brand.tint} ${mobileStops}),
-          url('/images/page-headers/${photo}-800.jpg')`,
-        backgroundPosition: 'center, center bottom',
-        backgroundSize: 'cover, 100% auto',
-        height: 'var(--photo-header-height)',
+        display: 'none',
       },
     },
   };

@@ -31,7 +31,7 @@ export const customBookingSx: CSSObject = {
   '& .MuiOutlinedInput-root, & .MuiPickersOutlinedInput-root': {
     minHeight: '3rem',
     borderRadius: '.55rem',
-    background: brand.white,
+    background: brand.surface,
     color: brand.ink,
   },
   '& .MuiOutlinedInput-input, & .MuiPickersInputBase-sectionsContainer': { paddingBlock: '.7rem' },
@@ -113,7 +113,7 @@ export const bookingSlotSx: CSSObject = {
   padding: 0,
   border: `1px solid ${brand.bookingControlBorder}`,
   borderRadius: '.65rem',
-  background: brand.white,
+  background: brand.surface,
   color: brand.ink,
   fontWeight: 700,
   '&:hover:not(.Mui-disabled, .Mui-checked)': {
@@ -122,7 +122,7 @@ export const bookingSlotSx: CSSObject = {
   },
   '&.Mui-checked': {
     borderColor: brand.action,
-    background: brand.action,
+    background: brand.primary,
     color: brand.white,
   },
   '&:has(input:focus-visible)': { outline: `3px solid ${brand.focus}`, outlineOffset: '2px' },

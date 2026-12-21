@@ -1,6 +1,6 @@
 import { resourceGuidePaths } from '../../routes/resourceGuides';
 import routeTitles from '../../routes/site-routes.json';
-import { DetailIntro, GuideList } from '../../theme/contentStyles';
+import { DetailIntro, PageLinkGrid } from '../../theme/contentStyles';
 import AirOutlined from '@mui/icons-material/AirOutlined';
 import ArrowForward from '@mui/icons-material/ArrowForward';
 import BedtimeOutlined from '@mui/icons-material/BedtimeOutlined';
@@ -21,13 +21,13 @@ export const ResourceHub = () => {
   return (
     <>
       <DetailIntro>{t('detailPages.freeGuidesWorkbooksAndTemplatesFor')}</DetailIntro>
-      <GuideList>
+      <PageLinkGrid>
         {resourceGuidePaths.map(path => {
           const Icon = guideIcons[path];
           return (
             <li key={path}>
               <Link to={path}>
-                <span aria-hidden="true" className="guide-icon">
+                <span aria-hidden="true" className="page-link-icon">
                   <Icon />
                 </span>
                 <span>{t(routeTitles[path])}</span>
@@ -36,7 +36,7 @@ export const ResourceHub = () => {
             </li>
           );
         })}
-      </GuideList>
+      </PageLinkGrid>
     </>
   );
 };

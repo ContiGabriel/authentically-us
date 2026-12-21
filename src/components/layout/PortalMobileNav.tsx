@@ -118,7 +118,7 @@ export const PortalMobileNav = ({
                   },
                   '&.Mui-selected:hover': {
                     bgcolor: brand.practitionerAdminSurface,
-                    color: brand.discoveryHover,
+                    color: brand.linkHover,
                   },
                   gap: 1.5,
                   justifyContent: 'space-between',
