@@ -49,6 +49,28 @@ export const updateBooking = (connection, id, state, patient = null, appointment
     [state, patient, appointment, id],
   );
 
+export const saveReplacementTargets = async (connection, id, targets) => {
+  for (const target of targets)
+    await connection.execute(
+      'INSERT INTO discovery_booking_replacements (request_id, appointment, patient, revision) VALUES (?,?,?,?)',
+      [id, target.appointment, target.patient, target.revision],
+    );
+};
+
+export const replacementTargets = async (connection, id) => {
+  const [rows] = await connection.execute(
+    'SELECT appointment, patient, revision FROM discovery_booking_replacements WHERE request_id=? AND completed=FALSE',
+    [id],
+  );
+  return rows;
+};
+
+export const completeReplacementTarget = (connection, id, appointment) =>
+  connection.execute(
+    'UPDATE discovery_booking_replacements SET completed=TRUE WHERE request_id=? AND appointment=?',
+    [id, appointment],
+  );
+
 export const hasUncertainAppointment = async (connection, id, starts, ends) => {
   const [[row]] = await connection.execute(
     "SELECT id FROM discovery_booking_requests WHERE state='appointment-pending' AND id<>? AND starts<? AND ends>? LIMIT 1",
@@ -61,7 +83,7 @@ export const hasPendingPatientAppointment = async (connection, id, patients) => 
   if (!patients.length) return false;
   const placeholders = patients.map(() => '?').join(',');
   const [[row]] = await connection.execute(
-    "SELECT id FROM discovery_booking_requests WHERE state='appointment-pending' AND id<>? AND ends>? AND patient IN (" +
+    "SELECT id FROM discovery_booking_requests WHERE state IN ('appointment-pending','replacement-pending') AND id<>? AND ends>? AND patient IN (" +
       placeholders +
       ') LIMIT 1',
     [id, new Date().toISOString(), ...patients],
@@ -71,7 +93,7 @@ export const hasPendingPatientAppointment = async (connection, id, patients) => 
 
 export const hasUnconfirmedDiscoveryCall = async (connection, appointment, patient, starts) => {
   const [[row]] = await connection.execute(
-    "SELECT id FROM discovery_booking_requests WHERE state='appointment-pending' AND (appointment=? OR (appointment IS NULL AND patient=? AND starts=?)) LIMIT 1",
+    "SELECT id FROM discovery_booking_requests WHERE state IN ('appointment-pending','replacement-pending') AND (appointment=? OR (appointment IS NULL AND patient=? AND starts=?)) LIMIT 1",
     [appointment, patient, starts],
   );
   return Boolean(row);
@@ -86,7 +108,7 @@ export const uncertainBookingIntervals = async (starts, ends) => {
 };
 
 const needsReview =
-  "state IN ('patient-pending','patient-created','appointment-pending','appointment-rejected') AND updated_at <= CURRENT_TIMESTAMP - INTERVAL 90 SECOND";
+  "state IN ('patient-pending','patient-created','appointment-pending','appointment-rejected','replacement-pending') AND updated_at <= CURRENT_TIMESTAMP - INTERVAL 90 SECOND";
 
 export const bookingReviewCount = async () => {
   const [[row]] = await database().execute(

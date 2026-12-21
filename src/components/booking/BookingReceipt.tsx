@@ -8,6 +8,7 @@ import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import EmailOutlined from '@mui/icons-material/EmailOutlined';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Divider from '@mui/material/Divider';
@@ -22,6 +23,7 @@ import type { BookingConfirmation } from '../../services/bookingService/interfac
 export type BookingReceiptDetails = {
   duration: number;
   reference: string;
+  replacementNeedsAttention?: boolean;
   rescheduled?: boolean;
   start: string;
   submitted: BookingConfirmation;
@@ -30,6 +32,7 @@ export type BookingReceiptDetails = {
 export const BookingReceipt = ({
   duration,
   reference,
+  replacementNeedsAttention,
   rescheduled,
   start,
   submitted,
@@ -102,6 +105,9 @@ export const BookingReceipt = ({
             })}
           </Typography>
         </Stack>
+        {replacementNeedsAttention && (
+          <Alert severity="warning">{t('customBooking.replacementNeedsAttention')}</Alert>
+        )}
 
         <Paper
           variant="outlined"

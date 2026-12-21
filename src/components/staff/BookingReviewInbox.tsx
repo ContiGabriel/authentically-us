@@ -63,6 +63,12 @@ export const BookingReviewInbox = ({
                     ? ' · Appointment ID ' + issue.appointment
                     : ' · Appointment needs checking'}
                 </Typography>
+                {issue.state === 'replacement-pending' && (
+                  <Typography color="text.secondary" variant="body2">
+                    Replacement confirmed. Check for earlier discovery calls that still need to be
+                    cancelled.
+                  </Typography>
+                )}
               </Stack>
               <Button disabled={busy} onClick={() => setSelected(issue.id)} variant="outlined">
                 Mark reviewed

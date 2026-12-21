@@ -164,7 +164,7 @@ export const clinikoSetup = async (req, res, next) => {
         ].some(key => latest[key] !== draft[key]);
         if (!direct && latest.setupComplete && routingChanged) {
           const [[pending]] = await connection.execute(
-            "SELECT COUNT(*) AS total FROM discovery_booking_requests WHERE state IN ('patient-pending','patient-created','appointment-pending','appointment-rejected')",
+            "SELECT COUNT(*) AS total FROM discovery_booking_requests WHERE state IN ('patient-pending','patient-created','appointment-pending','appointment-rejected','replacement-pending')",
           );
           if (Number(pending.total)) {
             await connection.rollback();

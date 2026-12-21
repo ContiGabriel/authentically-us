@@ -19,6 +19,7 @@ import {
 } from '../theme/bookingStyles';
 import { brand } from '../theme/tokens';
 import { BookingContactFields } from './booking/BookingContactFields';
+import { BookingNeedsChecking } from './booking/BookingNeedsChecking';
 import { BookingSearchForm } from './booking/BookingSearchForm';
 import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
@@ -95,6 +96,7 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
       const receipt = {
         duration: options?.services[0]?.duration ?? 15,
         reference: data.reference,
+        replacementNeedsAttention: data.replacementNeedsAttention,
         rescheduled: data.rescheduled,
         start: data.start,
         submitted: body,
@@ -105,8 +107,18 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
       setCompleted(true);
       onBooked(receipt);
     } catch (issue) {
-      if (issue instanceof ApiError && issue.code === 'existing_discovery_booking') {
-        setReplacement({ ...body, replaceExisting: true, requestId: crypto.randomUUID() });
+      if (
+        issue instanceof ApiError &&
+        ['existing_discovery_booking', 'multiple_existing_discovery_bookings'].includes(
+          issue.code ?? '',
+        )
+      ) {
+        setReplacement({
+          ...body,
+          replaceAllExisting: issue.code === 'multiple_existing_discovery_bookings',
+          replaceExisting: true,
+          requestId: crypto.randomUUID(),
+        });
         return;
       }
       if (issue instanceof ApiError && issue.code === 'existing_discovery_booking_changed')
@@ -117,9 +129,11 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
       )
         setUncertain(body);
       setActionError(
-        issue instanceof Error
-          ? issue.message
-          : t('customBooking.pleaseCheckWithThePracticeBefore'),
+        issue instanceof ApiError
+          ? issue.code === 'booking_needs_review'
+            ? ''
+            : issue.message
+          : t('customBooking.bookingCheckConnectionError'),
       );
       if (
         issue instanceof ApiError &&
@@ -167,25 +181,14 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
 
   if (uncertain)
     return (
-      <Box component="section" role="status" sx={{ ...accountCardSx, ...customBookingSx }}>
-        <h2>{t('customBooking.bookingNeedsChecking')}</h2>
-        <p>{t('customBooking.bookingNeedsCheckingHelp')}</p>
-        <Box component="p" sx={{ overflowWrap: 'anywhere' }}>
-          {t('customBooking.bookingReference', { reference: uncertain.requestId })}
-        </Box>
-        <p>
-          <a href={telephoneHref(practiceContact.phone)}>{practiceContact.phone}</a> ·{' '}
-          <a href={emailHref(practiceContact.email)}>{practiceContact.email}</a>
-        </p>
-        <Button disabled={busy} onClick={() => void sendBooking(uncertain)} variant="outlined">
-          {t('customBooking.checkBookingAgain')}
-        </Button>
-        {actionError && (
-          <Box component="p" role="alert" sx={accountAlertSx}>
-            {translateError(t, actionError)}
-          </Box>
-        )}
-      </Box>
+      <BookingNeedsChecking
+        busy={busy}
+        email={practiceContact.email}
+        error={actionError}
+        onRetry={() => void sendBooking(uncertain)}
+        phone={practiceContact.phone}
+        reference={uncertain.requestId}
+      />
     );
 
   return (
@@ -275,7 +278,13 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
                   </Box>
                   {replacement && (
                     <Alert severity="warning">
-                      <Box>{t('customBooking.existingDiscoveryBooking')}</Box>
+                      <Box>
+                        {t(
+                          replacement.replaceAllExisting
+                            ? 'customBooking.multipleExistingDiscoveryBookings'
+                            : 'customBooking.existingDiscoveryBooking',
+                        )}
+                      </Box>
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1 }}>
                         <Button
                           disabled={busy}
@@ -283,7 +292,11 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
                           type="button"
                           variant="contained"
                         >
-                          {t('customBooking.replaceExistingBooking')}
+                          {t(
+                            replacement.replaceAllExisting
+                              ? 'customBooking.replaceAllExistingBookings'
+                              : 'customBooking.replaceExistingBooking',
+                          )}
                         </Button>
                         <Button
                           disabled={busy}
@@ -294,7 +307,11 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
                           }}
                           type="button"
                         >
-                          {t('customBooking.keepExistingBooking')}
+                          {t(
+                            replacement.replaceAllExisting
+                              ? 'customBooking.keepExistingBookings'
+                              : 'customBooking.keepExistingBooking',
+                          )}
                         </Button>
                       </Box>
                     </Alert>

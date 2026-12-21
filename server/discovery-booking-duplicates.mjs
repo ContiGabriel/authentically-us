@@ -1,4 +1,6 @@
 import { linkId } from './appointment-availability.mjs';
+import { clinikoRequest } from './cliniko.mjs';
+import { activeAppointment, appointmentRevision } from './practitioner/discovery-call-cliniko.mjs';
 
 const normalEmail = value => (typeof value === 'string' ? value.trim().toLowerCase() : '');
 const idPattern = /^[1-9]\d{0,19}$/;
@@ -51,4 +53,54 @@ export const existingDiscoveryBooking = async (read, email, service) => {
     }
   }
   return { appointments: [...appointments.values()], patientIds: ids };
+};
+
+export const replacementTarget = appointment => ({
+  appointment: String(appointment.id),
+  patient: linkId(appointment.patient),
+  revision: appointmentRevision(appointment),
+});
+
+const readAppointment = async (read, id) => {
+  try {
+    return await read('individual_appointments/' + id, {
+      query: new URLSearchParams({ 'q[]': 'cancelled_at:*' }),
+    });
+  } catch (error) {
+    if (error.status === 404) return null;
+    throw error;
+  }
+};
+
+export const cancelReplacementTarget = async (read, target, eligibleIds, service) => {
+  const current = await readAppointment(read, target.appointment);
+  if (!current || !activeAppointment(current)) return true;
+  if (
+    String(current.id) !== target.appointment ||
+    !eligibleIds.has(target.appointment) ||
+    linkId(current.patient) !== target.patient ||
+    linkId(current.appointment_type) !== service ||
+    Date.parse(current.starts_at) < Date.now() ||
+    appointmentRevision(current) !== target.revision
+  )
+    return false;
+
+  try {
+    const response = await clinikoRequest(
+      'individual_appointments/' + target.appointment + '/cancel',
+      {
+        body: {
+          apply_to_repeats: false,
+          cancellation_note: 'Replaced by a discovery call rearranged online.',
+          cancellation_reason: 50,
+        },
+        method: 'PATCH',
+      },
+    );
+    await response.body?.cancel();
+  } catch {
+    // The request may have succeeded despite a connection failure. Verify before retrying.
+  }
+  const updated = await readAppointment(read, target.appointment);
+  return !updated || !activeAppointment(updated);
 };

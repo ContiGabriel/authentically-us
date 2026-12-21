@@ -116,6 +116,7 @@ export const photoPageFlow = (photo: string, path: string): CSSObject => {
       ? `calc(${desktop.height} - clamp(3.25rem, 6vw, 5.75rem))`
       : undefined,
     '@media (max-width: 899px)': {
+      '--photo-header-top-padding': 'clamp(1rem, 4vw, 1.5rem)',
       '--photo-header-height': contact
         ? 'clamp(24rem, 65vw, 30rem)'
         : guide
