@@ -19,7 +19,7 @@ type GuideContent = {
 
 export const ResourceGuide = ({ path }: { path: ResourceGuidePath }) => {
   const { t } = useTranslation();
-  const { content, source } = resourceGuides[path];
+  const { content } = resourceGuides[path];
   const guide = t(content, { returnObjects: true }) as GuideContent;
 
   return (
@@ -48,9 +48,6 @@ export const ResourceGuide = ({ path }: { path: ResourceGuidePath }) => {
             </DetailCard>
           ))}
         </Stack>
-        <p>
-          <a href={source.url}>{t(source.label)}</a>
-        </p>
         <ResourceGuideNavigation path={path} />
       </Stack>
     </>

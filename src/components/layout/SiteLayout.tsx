@@ -1,19 +1,23 @@
+import { useBusinessDetails } from '../../queries/businessQueries';
 import { routePaths } from '../../routes/routePaths';
 import routes from '../../routes/site-routes.json';
 import {
   photoPageFlow,
   portalPageFlow,
+  portalWorkspaceMedia,
   publicPageFlow,
   publicPagePhotos,
 } from '../../theme/pageFlowStyles';
 import { brand } from '../../theme/tokens';
+import { BookingReceiptContext } from '../booking/BookingReceiptContext';
 import { SiteFooter } from './SiteFooter';
 import { SiteHeader } from './SiteHeader';
 import Box from '@mui/material/Box';
 import { styled } from '@mui/material/styles';
 import { Outlet, useRouterState } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { BookingReceiptDetails } from '../booking/BookingReceipt';
 
 const SkipLink = styled('a')({
   '&:focus': { transform: 'translateY(0)' },
@@ -28,6 +32,8 @@ const SkipLink = styled('a')({
 
 export const SiteLayout = () => {
   const { t } = useTranslation();
+  const { name } = useBusinessDetails();
+  const [receipt, setReceipt] = useState<BookingReceiptDetails | null>(null);
 
   const location = useRouterState({ select: state => state.location });
   const path = location.pathname.replace(/\/$/, '') || routePaths.home;
@@ -52,17 +58,24 @@ export const SiteLayout = () => {
           : (routes[path as keyof typeof routes] && t(routes[path as keyof typeof routes])) ||
             t('siteLayout.pageNotFound');
 
-    document.title = `${title} | Authentically Us CIC`;
+    document.title = `${title} | ${name}`;
     document
       .querySelector('meta[name=description]')
       ?.setAttribute('content', t('siteLayout.description'));
 
     const target = document.getElementById(location.hash.replace(/^#/, ''));
     target?.scrollIntoView();
-  }, [path, location.hash, t]);
+  }, [path, location.hash, t, name]);
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        minHeight: '100dvh',
+        ...(portal && { [portalWorkspaceMedia]: { height: '100dvh', overflow: 'hidden' } }),
+      }}
+    >
       <SkipLink href="#main-content">{t('siteLayout.skipToContent')}</SkipLink>
       <SiteHeader hash={location.hash} path={path} />
       <Box
@@ -79,7 +92,9 @@ export const SiteLayout = () => {
         ]}
         tabIndex={-1}
       >
-        <Outlet />
+        <BookingReceiptContext value={{ receipt, setReceipt }}>
+          <Outlet />
+        </BookingReceiptContext>
       </Box>
       {!portal && <SiteFooter />}
     </Box>

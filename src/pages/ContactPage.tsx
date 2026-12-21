@@ -1,5 +1,6 @@
 import { ContactForm } from '../components/ContactForm';
 import { ContactHeader } from '../components/ContactHeader';
+import { useBusinessDetails } from '../queries/businessQueries';
 import { routePaths } from '../routes/routePaths';
 import { brand } from '../theme/tokens';
 import DirectionsOutlined from '@mui/icons-material/DirectionsOutlined';
@@ -14,13 +15,13 @@ import { useTranslation } from 'react-i18next';
 
 export const ContactPage = () => {
   const { t } = useTranslation();
-  const address =
-    t('detailPages.theCoachHouseUnits12') + ' ' + t('detailPages.churchLaneNortonWorcesterWr52ps');
+  const details = useBusinessDetails();
+  const address = details.addressLine1 + ' ' + details.addressLine2;
   const directions =
     'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(address);
   const mapUrl =
     'https://maps.google.com/maps?output=embed&q=' +
-    encodeURIComponent('Authentically Us CIC, ' + address);
+    encodeURIComponent(details.name + ', ' + address);
 
   return (
     <Box
@@ -41,7 +42,7 @@ export const ContactPage = () => {
           display: 'grid',
           gap: { md: 3, xs: 2 },
           gridTemplateColumns: { md: 'minmax(0, 1.3fr) minmax(0, 1fr)', xs: 'minmax(0, 1fr)' },
-          mt: { md: 4, xs: 3 },
+          mt: { md: 2, xs: 3 },
         }}
       >
         <ContactForm />
@@ -65,14 +66,22 @@ export const ContactPage = () => {
                 sx={{ fontWeight: 760 }}
                 variant="h6"
               >
-                {t('detailPages.visitUsInWorcester')}
+                {t('contactPage.visitUs')}
               </Typography>
             </Stack>
             <Box component="address" sx={{ fontStyle: 'normal', lineHeight: 1.6 }}>
-              {t('detailPages.theCoachHouseUnits12')}
+              {details.addressLine1}
               <br />
-              {t('detailPages.churchLaneNortonWorcesterWr52ps')}
+              {details.addressLine2}
             </Box>
+            {details.openingHours && (
+              <Box>
+                <Typography component="h3" sx={{ fontWeight: 700 }} variant="subtitle1">
+                  {t('contactPage.openingHours')}
+                </Typography>
+                <Typography sx={{ whiteSpace: 'pre-line' }}>{details.openingHours}</Typography>
+              </Box>
+            )}
             <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
               <Button
                 component="a"

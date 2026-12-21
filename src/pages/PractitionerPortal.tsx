@@ -3,6 +3,7 @@ import { recentRange } from '../components/placement/hours';
 import { PlacementReport } from '../components/placement/PlacementReport';
 import { PlacementReview, usePlacementOverview } from '../components/placement/PlacementReview';
 import { AppointmentSchedule } from '../components/practitioner/AppointmentSchedule';
+import { PractitionerDiscoveryCalls } from '../components/practitioner/PractitionerDiscoveryCalls';
 import { PractitionerEnrollment } from '../components/practitioner/PractitionerEnrollment';
 import {
   PractitionerNav,
@@ -14,12 +15,14 @@ import { PractitionerWorkHours } from '../components/practitioner/PractitionerWo
 import { useOneTimeLink } from '../components/practitioner/useOneTimeLink';
 import { usePractitionerActivity } from '../components/practitioner/usePractitionerActivity';
 import { useSupervisionRecords } from '../components/practitioner/useSupervisionRecords';
+import { BusinessSettings } from '../components/staff/BusinessSettings';
 import { ClinikoSettings } from '../components/staff/ClinikoSettings';
 import { PractitionerInbox } from '../components/staff/PractitionerInbox';
 import { PractitionerManagement } from '../components/staff/PractitionerManagement';
 import { translateError } from '../i18n/translateError';
 import { practitionerSessionKey } from '../queries/accountQueries';
 import { useBookingConfigQuery } from '../queries/bookingQueries';
+import { useDiscoveryAttention } from '../queries/discoveryCallQueries';
 import { usePlacementTasks } from '../queries/placementTaskQueries';
 import { useInboxTaskCount, useStaffClinikoQuery } from '../queries/staffQueries';
 import { routePaths } from '../routes/routePaths';
@@ -64,6 +67,9 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
   );
   const hasStudents = Boolean(placements.data?.students.length);
   const canReviewTasks = signedIn && account?.role === 'practitioner';
+  const discoveryAttention = useDiscoveryAttention(
+    configured && canReviewTasks ? account?.id : undefined,
+  );
   const inbox = useInboxTaskCount(canReviewTasks);
   const placementTasks = usePlacementTasks(configured && canReviewTasks && hasStudents);
   const supervision = useSupervisionRecords(
@@ -135,70 +141,89 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
         ? ['appointments', 'placement']
         : []
       : configured
-        ? ['appointments', 'work', 'supervision', 'inbox']
+        ? ['appointments', 'discovery', 'work', 'supervision', 'inbox']
         : ['supervision', 'inbox'];
   if (configured && account.role === 'practitioner' && hasStudents) tabs.push('review');
   const canManagePractitioners = account.role === 'practitioner' && Boolean(account.isAdmin);
   if (canManagePractitioners) {
     if (configured) tabs.push('management');
-    tabs.push('settings');
+    tabs.push('business', 'cliniko');
   }
   if (!config.isPending && !configured && !tabs.includes(view) && canManagePractitioners)
-    return <Navigate replace to={routePaths.practitionerSettings} />;
+    return <Navigate replace to={routePaths.practitionerClinikoSettings} />;
   if (!config.isPending && !configured && !tabs.includes(view) && account.role === 'practitioner')
     return <Navigate replace to={routePaths.practitionerSupervision} />;
   return (
-    <PortalFrame labelledBy="practitioner-title">
-      <Stack
-        direction={{ sm: 'row', xs: 'column' }}
-        spacing={1.5}
-        sx={{
-          alignItems: { sm: 'center', xs: 'stretch' },
-          justifyContent: 'space-between',
-        }}
-      >
-        <div>
-          <h1 id="practitioner-title">{t(portalPages[view].title)}</h1>
-          <Typography color="text.secondary">{account.name}</Typography>
-        </div>
-        {account.role === 'practitioner' && cliniko.data?.cliniko && (
-          <Button
-            component="a"
-            href={cliniko.data.cliniko}
-            rel="noreferrer"
-            startIcon={<OpenInNewOutlined />}
-            sx={{ alignSelf: { sm: 'center', xs: 'stretch' }, width: { sm: 'auto', xs: '100%' } }}
-            target="_blank"
-            variant="outlined"
-          >
-            {t('staffPortal.openCliniko')}
-          </Button>
-        )}
-      </Stack>
-      {tabs.length > 0 && (
-        <PractitionerNav
-          attention={{
-            inbox: {
-              count: inbox.isError ? 0 : (inbox.data?.pendingCount ?? 0),
-              description: t('practitionerPortal.unresolvedMessages'),
-            },
-            review: {
-              count: placementTasks.isError ? 0 : (placementTasks.data?.studentCount ?? 0),
-              description: t('practitionerPortal.studentsWithHoursToReview'),
-            },
-            supervision: {
-              count: supervision.schedule.isError ? 0 : attentionCount,
-              description: t('practitionerPortal.sessionsAwaitingConfirmation'),
-            },
+    <PortalFrame
+      fitRecords={[
+        'appointments',
+        'discovery',
+        'supervision',
+        'work',
+        'placement',
+        'management',
+      ].includes(view)}
+      labelledBy="practitioner-title"
+      heading={
+        <Stack
+          direction={{ sm: 'row', xs: 'column' }}
+          spacing={1.5}
+          sx={{
+            alignItems: { sm: 'center', xs: 'stretch' },
+            justifyContent: 'space-between',
           }}
-          tabs={tabs}
-          view={view}
-        />
-      )}
-      {!configured && !config.isPending && (
+        >
+          <div>
+            <h1 id="practitioner-title">{t(portalPages[view].title)}</h1>
+            <Typography color="text.secondary">{account.name}</Typography>
+          </div>
+          {account.role === 'practitioner' && cliniko.data?.cliniko && (
+            <Button
+              component="a"
+              href={cliniko.data.cliniko}
+              rel="noreferrer"
+              startIcon={<OpenInNewOutlined />}
+              sx={{ alignSelf: { sm: 'center', xs: 'stretch' }, width: { sm: 'auto', xs: '100%' } }}
+              target="_blank"
+              variant="outlined"
+            >
+              {t('staffPortal.openCliniko')}
+            </Button>
+          )}
+        </Stack>
+      }
+      navigation={
+        tabs.length > 0 ? (
+          <PractitionerNav
+            attention={{
+              discovery: {
+                count: discoveryAttention.isError ? 0 : (discoveryAttention.data?.count ?? 0),
+                description: t('practitionerPortal.unassignedDiscoveryCalls'),
+              },
+              inbox: {
+                count: inbox.isError ? 0 : (inbox.data?.pendingCount ?? 0),
+                description: t('practitionerPortal.unresolvedMessages'),
+              },
+              review: {
+                count: placementTasks.isError ? 0 : (placementTasks.data?.studentCount ?? 0),
+                description: t('practitionerPortal.studentsWithHoursToReview'),
+              },
+              supervision: {
+                count: supervision.schedule.isError ? 0 : attentionCount,
+                description: t('practitionerPortal.sessionsAwaitingConfirmation'),
+              },
+            }}
+            tabs={tabs}
+            view={view}
+          />
+        ) : undefined
+      }
+    >
+      {!configured && !config.isPending && view !== 'business' && view !== 'cliniko' && (
         <Alert severity="info">{t('practitionerPortal.clinikoFeaturesRequireSetup')}</Alert>
       )}
-      {view === 'settings' && canManagePractitioners && <ClinikoSettings />}
+      {view === 'business' && canManagePractitioners && <BusinessSettings />}
+      {view === 'cliniko' && canManagePractitioners && <ClinikoSettings />}
       {configured && error && <Alert severity="error">{errorMessage(error)}</Alert>}
       {configured && loading && <p role="status">{t('practitionerPortal.loading')}</p>}
       {configured &&
@@ -220,6 +245,9 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
         <PlacementReview canRemoveApproval={Boolean(account.isAdmin)} />
       )}
       {view === 'inbox' && account.role === 'practitioner' && <PractitionerInbox />}
+      {configured && account.role === 'practitioner' && view === 'discovery' && (
+        <PractitionerDiscoveryCalls key={account.id} accountId={account.id} />
+      )}
       {configured && view === 'management' && canManagePractitioners && <PractitionerManagement />}
       {tabs.includes(view) && hours && (
         <PlacementReport

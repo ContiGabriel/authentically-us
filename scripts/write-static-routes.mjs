@@ -1,3 +1,4 @@
+import { defaultBusinessDetails } from '../src/services/businessDetails.ts';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 const dist = new URL('../dist/', import.meta.url);
 const entry = await readFile(new URL('index.html', dist), 'utf8');
@@ -24,12 +25,15 @@ for (const [path, titleKey] of Object.entries(routes)) {
   const [section, key] = titleKey.split('.');
   const title = translations[section][key];
   const safeTitle = escapeHtml(title);
+  const businessName = escapeHtml(defaultBusinessDetails.name);
   const head =
     path === '/'
-      ? `<title>Authentically Us CIC | ${safeTitle}</title>`
-      : `<title>${safeTitle} | Authentically Us CIC</title>`;
+      ? `<title>${businessName} | ${safeTitle}</title>`
+      : `<title>${safeTitle} | ${businessName}</title>`;
   const robots =
-    ['/admin', '/practitioner', '/sign-in', '/client-portal'].includes(path) ||
+    ['/admin', '/practitioner', '/sign-in', '/client-portal', '/booking-confirmation'].includes(
+      path,
+    ) ||
     path.startsWith('/admin/') ||
     path.startsWith('/practitioner/')
       ? '<meta name="robots" content="noindex" />'

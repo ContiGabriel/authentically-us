@@ -31,7 +31,7 @@ export const PlacementStudentCard = ({
       variant="outlined"
       sx={{
         bgcolor: selected ? brand.tint : brand.surface,
-        borderColor: needsReview ? brand.attentionBorder : brand.border,
+        borderColor: needsReview ? brand.action : brand.border,
         borderRadius: 2,
         p: 2,
       }}
@@ -91,10 +91,14 @@ export const PlacementStudentCard = ({
           </Button>
           {needsReview && (
             <Chip
-              color="warning"
               icon={<PendingActionsOutlined />}
               label="Hours awaiting review"
               size="small"
+              sx={{
+                '& .MuiChip-icon': { color: 'inherit' },
+                bgcolor: brand.discoveryHover,
+                color: brand.white,
+              }}
             />
           )}
         </Stack>

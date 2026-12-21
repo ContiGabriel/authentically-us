@@ -4,7 +4,9 @@ import {
   useConfirmBookingMutation,
   useBookingTimesQuery,
 } from '../queries/bookingQueries';
+import { useBusinessDetails } from '../queries/businessQueries';
 import { ApiError } from '../services/apiClient';
+import { emailHref, telephoneHref } from '../services/businessDetails';
 import { accountAlertSx, accountCardSx, accountIconSx } from '../theme/accountStyles';
 import {
   bookingBodySx,
@@ -17,7 +19,6 @@ import {
 } from '../theme/bookingStyles';
 import { brand } from '../theme/tokens';
 import { BookingContactFields } from './booking/BookingContactFields';
-import { BookingReceipt, type BookingReceiptDetails } from './booking/BookingReceipt';
 import { BookingSearchForm } from './booking/BookingSearchForm';
 import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
@@ -34,16 +35,18 @@ import type {
   BookingMode,
   BookingSelection,
 } from '../services/bookingService/interfaces';
+import type { BookingReceiptDetails } from './booking/BookingReceipt';
 
 const london = { timeZone: 'Europe/London' };
 
 type CustomBookingProps = {
   mode: BookingMode;
-  onBooked: () => void;
+  onBooked: (receipt: BookingReceiptDetails) => void;
 };
 
 export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
   const { i18n, t } = useTranslation();
+  const practiceContact = useBusinessDetails();
 
   const date = new Intl.DateTimeFormat(i18n.language, { ...london, dateStyle: 'full' });
   const time = new Intl.DateTimeFormat(i18n.language, { ...london, timeStyle: 'short' });
@@ -66,11 +69,11 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
       : null;
   const times = useBookingTimesQuery(selection);
   const slots = times.isError ? null : (times.data?.slots ?? null);
+  const [completed, setCompleted] = useState(false);
   const findingTimes = Boolean(selection) && times.isFetching;
-  const busy = findingTimes || confirmBooking.isPending;
+  const busy = findingTimes || confirmBooking.isPending || completed;
   const error = actionError || times.error?.message || optionsError?.message;
   const [start, setStart] = useState('');
-  const [confirmed, setConfirmed] = useState<BookingReceiptDetails | null>(null);
   const [uncertain, setUncertain] = useState<BookingConfirmation | null>(null);
   const [replacement, setReplacement] = useState<BookingConfirmation | null>(null);
   const submissionRef = useRef<{ content: string; id: string } | null>(null);
@@ -89,24 +92,30 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
     setActionError('');
     try {
       const data = await confirmBooking.mutateAsync(body);
-      setConfirmed({
+      const receipt = {
         duration: options?.services[0]?.duration ?? 15,
         reference: data.reference,
-        replacementNeedsAttention: data.replacementNeedsAttention,
+        rescheduled: data.rescheduled,
         start: data.start,
         submitted: body,
-      });
+      };
       setUncertain(null);
       setReplacement(null);
       submissionRef.current = null;
-      onBooked();
+      setCompleted(true);
+      onBooked(receipt);
     } catch (issue) {
       if (issue instanceof ApiError && issue.code === 'existing_discovery_booking') {
-        setReplacement(body);
-        setActionError('');
+        setReplacement({ ...body, replaceExisting: true, requestId: crypto.randomUUID() });
         return;
       }
-      if (!(issue instanceof ApiError) || issue.status >= 500) setUncertain(body);
+      if (issue instanceof ApiError && issue.code === 'existing_discovery_booking_changed')
+        setReplacement(null);
+      if (
+        !(issue instanceof ApiError) ||
+        (issue.status >= 500 && issue.code !== 'booking_patient_unavailable')
+      )
+        setUncertain(body);
       setActionError(
         issue instanceof Error
           ? issue.message
@@ -128,7 +137,7 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
 
   const confirm = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!selection || !start || !slots?.includes(start) || busy) return;
+    if (!selection || !start || !slots?.includes(start) || busy || replacement) return;
     const formData = new FormData(event.currentTarget);
     const details = needsDetails ? Object.fromEntries(formData) : {};
     const phone = String(formData.get('phone') ?? '').trim();
@@ -156,8 +165,6 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
     mode === 'initial' ? t('customBooking.findAConsultation') : t('customBooking.findAFollowUp');
   const selectedService = options?.services.find(item => item.id === selection?.service);
 
-  if (confirmed) return <BookingReceipt {...confirmed} />;
-
   if (uncertain)
     return (
       <Box component="section" role="status" sx={{ ...accountCardSx, ...customBookingSx }}>
@@ -167,8 +174,8 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
           {t('customBooking.bookingReference', { reference: uncertain.requestId })}
         </Box>
         <p>
-          <a href="tel:+441905982958">01905 982958</a> ·{' '}
-          <a href="mailto:admin@authenticallyus.org">admin@authenticallyus.org</a>
+          <a href={telephoneHref(practiceContact.phone)}>{practiceContact.phone}</a> ·{' '}
+          <a href={emailHref(practiceContact.email)}>{practiceContact.email}</a>
         </p>
         <Button disabled={busy} onClick={() => void sendBooking(uncertain)} variant="outlined">
           {t('customBooking.checkBookingAgain')}
@@ -212,7 +219,7 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
               {t('customBooking.discoveryDetails')}
             </Box>
             <BookingSearchForm
-              busy={confirmBooking.isPending}
+              busy={confirmBooking.isPending || completed}
               options={options}
               setDay={chooseDay}
             />
@@ -268,14 +275,13 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
                   </Box>
                   {replacement && (
                     <Alert severity="warning">
-                      <Box>
-                        <Box>{t('customBooking.existingDiscoveryBooking')}</Box>
+                      <Box>{t('customBooking.existingDiscoveryBooking')}</Box>
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1 }}>
                         <Button
                           disabled={busy}
-                          onClick={() =>
-                            void sendBooking({ ...replacement, replaceExisting: true })
-                          }
+                          onClick={() => void sendBooking(replacement)}
                           type="button"
+                          variant="contained"
                         >
                           {t('customBooking.replaceExistingBooking')}
                         </Button>
@@ -283,6 +289,7 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
                           disabled={busy}
                           onClick={() => {
                             setReplacement(null);
+                            setActionError('');
                             setStart('');
                           }}
                           type="button"
@@ -309,9 +316,10 @@ export const CustomBooking = ({ mode, onBooked }: CustomBookingProps) => {
         )}
         {!loading && !ready && (
           <p>
-            {t('customBooking.call') + ' '} <a href="tel:+441905982958">01905 982958</a>{' '}
+            {t('customBooking.call') + ' '}{' '}
+            <a href={telephoneHref(practiceContact.phone)}>{practiceContact.phone}</a>{' '}
             {' ' + t('customBooking.orEmail') + ' '}{' '}
-            <a href="mailto:admin@authenticallyus.org">admin@authenticallyus.org</a>{' '}
+            <a href={emailHref(practiceContact.email)}>{practiceContact.email}</a>{' '}
             {' ' + t('customBooking.toBook')}
           </p>
         )}

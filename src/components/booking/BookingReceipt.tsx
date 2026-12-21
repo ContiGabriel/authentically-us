@@ -1,5 +1,6 @@
+import { useBusinessDetails } from '../../queries/businessQueries';
 import { routePaths } from '../../routes/routePaths';
-import { practiceContact } from '../../site';
+import { emailHref, telephoneHref } from '../../services/businessDetails';
 import { accountCardSx } from '../../theme/accountStyles';
 import { customBookingSx } from '../../theme/bookingStyles';
 import { brand } from '../../theme/tokens';
@@ -7,7 +8,6 @@ import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import EmailOutlined from '@mui/icons-material/EmailOutlined';
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Divider from '@mui/material/Divider';
@@ -22,7 +22,7 @@ import type { BookingConfirmation } from '../../services/bookingService/interfac
 export type BookingReceiptDetails = {
   duration: number;
   reference: string;
-  replacementNeedsAttention?: boolean;
+  rescheduled?: boolean;
   start: string;
   submitted: BookingConfirmation;
 };
@@ -30,11 +30,12 @@ export type BookingReceiptDetails = {
 export const BookingReceipt = ({
   duration,
   reference,
-  replacementNeedsAttention,
+  rescheduled,
   start,
   submitted,
 }: BookingReceiptDetails) => {
   const { i18n, t } = useTranslation();
+  const practiceContact = useBusinessDetails();
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     titleRef.current?.focus();
@@ -54,6 +55,7 @@ export const BookingReceipt = ({
     .join(' ');
   const email = String(submitted.email ?? '').trim();
   const phone = String(submitted.phone ?? '').trim();
+  const information = String(submitted.information ?? '').trim();
 
   return (
     <Box
@@ -88,7 +90,11 @@ export const BookingReceipt = ({
               fontWeight: 750,
             }}
           >
-            {t('customBooking.appointmentBooked')}
+            {t(
+              rescheduled
+                ? 'customBooking.appointmentRescheduled'
+                : 'customBooking.appointmentBooked',
+            )}
           </Typography>
           <Typography color="text.secondary">
             {t('customBooking.bookingSuccessIntro', {
@@ -96,9 +102,6 @@ export const BookingReceipt = ({
             })}
           </Typography>
         </Stack>
-        {replacementNeedsAttention && (
-          <Alert severity="warning">{t('customBooking.replacementNeedsAttention')}</Alert>
-        )}
 
         <Paper
           variant="outlined"
@@ -162,6 +165,16 @@ export const BookingReceipt = ({
                 <Typography component="dd">{value}</Typography>
               </Box>
             ))}
+            {information && (
+              <Box sx={{ gridColumn: { sm: '1 / -1' } }}>
+                <Typography component="dt">
+                  {t('customBooking.additionalInformationProvided')}
+                </Typography>
+                <Typography component="dd" sx={{ whiteSpace: 'pre-wrap' }}>
+                  {information}
+                </Typography>
+              </Box>
+            )}
             <Box sx={{ gridColumn: { sm: '1 / -1' } }}>
               <Typography component="dt">{t('customBooking.referenceLabel')}</Typography>
               <Typography component="dd" variant="body2">
@@ -182,7 +195,12 @@ export const BookingReceipt = ({
               {t('customBooking.confirmationEmailTitle')}
             </Typography>
             <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
-              {t('customBooking.confirmationEmailBody', { email })}
+              {t(
+                rescheduled
+                  ? 'customBooking.rescheduledEmailBody'
+                  : 'customBooking.confirmationEmailBody',
+                { email },
+              )}
             </Typography>
             <Typography color="text.secondary" variant="body2">
               {t('customBooking.confirmationEmailHelp')}
@@ -201,15 +219,17 @@ export const BookingReceipt = ({
           <Typography variant="body2">
             <Trans
               components={{
-                email: <a href={practiceContact.emailHref} />,
-                phone: <a href={practiceContact.phoneHref} />,
+                email: <a href={emailHref(practiceContact.email)} />,
+                phone: <a href={telephoneHref(practiceContact.phone)} />,
               }}
               i18nKey="customBooking.cancellationContact"
+              values={{ email: practiceContact.email, phone: practiceContact.phone }}
             />
           </Typography>
         </Stack>
         <Button
           component={Link}
+          replace
           to={routePaths.home}
           variant="contained"
           sx={{ alignSelf: { sm: 'center', xs: 'stretch' } }}

@@ -113,11 +113,6 @@ export const HeroActions = styled('div')({
     textTransform: 'none',
     '&:focus-visible': { outline: `2px solid ${brand.white}`, outlineOffset: 4 },
   },
-  '& .MuiButton-contained': {
-    background: brand.action,
-    color: brand.white,
-    '&:hover': { background: brand.discoveryHover },
-  },
   '& .MuiButton-outlined': {
     borderColor: brand.heroOutline,
     color: brand.surface,

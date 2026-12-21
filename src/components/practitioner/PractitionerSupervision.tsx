@@ -1,5 +1,6 @@
 import { practitionerPortal, type SupervisionAppointment } from '../../services/practitionerPortal';
 import { brand } from '../../theme/tokens';
+import { PortalRecordList, PortalRecordStack } from '../layout/PortalRecordList';
 import { SupervisionEntry } from './SupervisionEntry';
 import { SupervisionScheduleDialog } from './SupervisionScheduleDialog';
 import { SupervisionYears } from './SupervisionYears';
@@ -70,7 +71,7 @@ export const PractitionerSupervision = ({
         : second.starts.localeCompare(first.starts),
     );
   return (
-    <Stack spacing={3}>
+    <PortalRecordStack spacing={1.5}>
       {schedule.error && <Alert severity="error">{schedule.error.message}</Alert>}
       {update.error && !scheduling && <Alert severity="error">{update.error.message}</Alert>}
       {update.isSuccess && <Alert severity="success">Supervision record saved.</Alert>}
@@ -138,7 +139,7 @@ export const PractitionerSupervision = ({
           </Button>
         </Box>
       </Stack>
-      <Typography color="text.secondary">
+      <Typography color="text.secondary" variant="body2">
         Confirm attendance after each appointment. Confirmed entries are locked and date changes are
         recorded.
       </Typography>
@@ -253,9 +254,10 @@ export const PractitionerSupervision = ({
           )}
         </Tabs>
       )}
-      <Box
+      <PortalRecordList
         aria-labelledby={compact ? `${menuId}-trigger` : `supervision-tab-${recordTab}`}
         id={`supervision-panel-${recordTab}`}
+        resetKey={recordTab}
         role="tabpanel"
       >
         {schedule.data && visibleRows.length === 0 && (
@@ -276,7 +278,7 @@ export const PractitionerSupervision = ({
             save={update.mutate}
           />
         )}
-      </Box>
-    </Stack>
+      </PortalRecordList>
+    </PortalRecordStack>
   );
 };

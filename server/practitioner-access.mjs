@@ -15,7 +15,15 @@ import {
 } from './practitioner-store.mjs';
 import { supervision } from './practitioner-supervision.mjs';
 import { appointments, fromCliniko, recordId } from './practitioner/cliniko-records.mjs';
-import { listPractitionerOptions, mutatePractitioner } from './practitioner/management.mjs';
+import { isDiscoveryAppointment } from './practitioner/discovery-call-cliniko.mjs';
+import { discoveryWorkEntry } from './practitioner/discovery-call-hours.mjs';
+import { discoverySources, listAssignments } from './practitioner/discovery-call-store.mjs';
+import { discoveryCallRoute } from './practitioner/discovery-calls.mjs';
+import {
+  listPractitionerOptions,
+  mutatePractitioner,
+  practitionerInvitationEmail,
+} from './practitioner/management.mjs';
 import {
   bounds,
   day,
@@ -36,6 +44,7 @@ export const practitionerAccess = async (req, res, next) => {
       '/api/practitioner/hours',
       '/api/placement-review',
       '/api/practitioner/work-hours',
+      '/api/practitioner/discovery-calls',
       '/api/practitioner/supervision',
       '/api/admin/practitioners',
     ].includes(path)
@@ -63,8 +72,8 @@ export const practitionerAccess = async (req, res, next) => {
     if (path === '/api/practitioner/session')
       return await practitionerSessionRoute({ local, origin, post, reply, req, res, token });
 
-    if (path !== '/api/practitioner/supervision' && !(await readClinikoSettings()).setupComplete)
-      return reply(503, { error: 'Cliniko setup is required.' });
+    const config = path === '/api/practitioner/supervision' ? null : await readClinikoSettings();
+    if (config && !config.setupComplete) return reply(503, { error: 'Cliniko setup is required.' });
     const management = path === '/api/admin/practitioners';
     const sharedReview = path === '/api/placement-review';
     const reviewing = sharedReview || management;
@@ -89,6 +98,7 @@ export const practitionerAccess = async (req, res, next) => {
           actorId: reviewer?.id,
           admin,
           authorise,
+          config,
           management,
           origin,
           reply,
@@ -97,6 +107,8 @@ export const practitionerAccess = async (req, res, next) => {
       }
       if (management && url.searchParams.get('view') === 'cliniko')
         return await listPractitionerOptions(reply);
+      if (management && url.searchParams.get('view') === 'cliniko-email')
+        return await practitionerInvitationEmail(url.searchParams.get('id'), reply);
       if (url.searchParams.get('view') === 'placement-overview')
         return reply(200, { students: await placementOverview() });
       if (sharedReview && url.searchParams.get('view') === 'placement-tasks') {
@@ -109,7 +121,7 @@ export const practitionerAccess = async (req, res, next) => {
           Date.parse(to) - Date.parse(from) > 31 * day
         )
           return reply(400, { error: 'Choose a date range of up to 31 days.' });
-        return reply(200, await placementTasks(from, to));
+        return reply(200, await placementTasks(from, to, await discoverySources(config)));
       }
       if (management && url.searchParams.get('view') !== 'hours')
         return reply(200, {
@@ -118,7 +130,11 @@ export const practitionerAccess = async (req, res, next) => {
         });
     }
 
-    if (post && path !== '/api/practitioner/supervision')
+    if (
+      post &&
+      path !== '/api/practitioner/supervision' &&
+      path !== '/api/practitioner/discovery-calls'
+    )
       return reply(405, { error: 'Method not allowed.' });
     const account = reviewing
       ? await studentAccount(url.searchParams.get('id') || '')
@@ -126,6 +142,17 @@ export const practitionerAccess = async (req, res, next) => {
     if (!account)
       return reply(reviewing ? 404 : 401, {
         error: reviewing ? 'Student account not found.' : 'Sign in to continue.',
+      });
+    if (path === '/api/practitioner/discovery-calls')
+      return await discoveryCallRoute({
+        account,
+        authorise: async connection =>
+          (await practitionerSession(token, local, connection))?.role === 'practitioner',
+        config,
+        input: post && account.role === 'practitioner' ? await readInput(req) : undefined,
+        post,
+        reply,
+        url,
       });
     const workHours = path === '/api/practitioner/work-hours';
     const supervisionPage = path === '/api/practitioner/supervision';
@@ -143,10 +170,12 @@ export const practitionerAccess = async (req, res, next) => {
     if (!/^[1-9]\d{0,3}$/.test(page)) return reply(400, { error: 'Invalid page.' });
     if (path.endsWith('/appointments')) {
       const { hasNext, rows } = await appointments(account.id, page, new Date().toISOString());
+      const sources = await discoverySources(config);
       const upcoming = rows.filter(
         row =>
           !row.archived_at &&
           !row.cancelled_at &&
+          (account.role === 'practitioner' || !isDiscoveryAppointment(row, sources)) &&
           Date.parse(row.starts_at) >= Date.now() &&
           clinikoId.test(recordId(row)),
       );
@@ -164,6 +193,7 @@ export const practitionerAccess = async (req, res, next) => {
         hasNext,
         rows: upcoming.map(row => ({
           business: businesses.get(linkId(row.business)) || null,
+          discovery: isDiscoveryAppointment(row, sources),
           ends: row.ends_at,
           id: recordId(row),
           patient: row.patient_name,
@@ -185,11 +215,17 @@ export const practitionerAccess = async (req, res, next) => {
     const [start, end] = bounds(from, to);
     if (workHours) {
       const entries = new Map();
+      const sources = await discoverySources(config);
       for (let currentPage = 1; currentPage <= 200; currentPage++) {
         const { hasNext, rows } = await appointments(account.id, String(currentPage), start, end);
+        const metadata = await listAssignments(
+          rows.filter(row => isDiscoveryAppointment(row, sources)).map(recordId),
+        );
         for (const row of rows) {
           if (row.patient_arrived !== true || row.deleted_at) continue;
-          const entry = eligible(row, account.id, from);
+          const entry = isDiscoveryAppointment(row, sources)
+            ? discoveryWorkEntry(row, account.id, sources, metadata.get(recordId(row)))
+            : eligible(row, account.id, from);
           if (entry && isInRange(entry.starts, from, to)) entries.set(entry.id, entry);
         }
         if (!hasNext) {
@@ -200,14 +236,18 @@ export const practitionerAccess = async (req, res, next) => {
               adminMinutes: 0,
               contactMinutes: 0,
               date,
+              discoveryCalls: 0,
               sessions: 0,
             };
             total.sessions++;
             total.contactMinutes += entry.minutes;
-            if (entry.minutes === 50) total.adminMinutes += 10;
+            total.adminMinutes += entry.adminMinutes ?? (entry.minutes === 50 ? 10 : 0);
+            if (entry.discovery) total.discoveryCalls++;
             byDate.set(date, total);
           }
-          return reply(200, { rows: [...byDate.values()] });
+          return reply(200, {
+            rows: [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date)),
+          });
         }
       }
       return reply(400, { error: 'Too many appointments in this range. Choose a shorter period.' });
@@ -218,8 +258,10 @@ export const practitionerAccess = async (req, res, next) => {
     const minutes = rows.reduce((total, row) => total + Number(row.minutes), 0);
     if (reviewing) {
       const { hasNext, rows: candidates } = await appointments(account.id, page, start, end);
+      const sources = await discoverySources(config);
       return reply(200, {
         candidates: candidates
+          .filter(row => !isDiscoveryAppointment(row, sources))
           .map(row => eligible(row, account.id, account.placementStart))
           .filter(
             row =>

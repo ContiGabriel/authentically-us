@@ -1,3 +1,4 @@
+import { linkId } from '../appointment-availability.mjs';
 import { auditActor } from '../audit-events.mjs';
 import { practitionerFullName } from '../cliniko.mjs';
 import {
@@ -13,6 +14,8 @@ import {
   validDate,
 } from '../practitioner-store.mjs';
 import { fromCliniko, practitionerName, recordId } from './cliniko-records.mjs';
+import { isDiscoveryAppointment } from './discovery-call-cliniko.mjs';
+import { discoverySources } from './discovery-call-store.mjs';
 import { eligible } from './placement-appointments.mjs';
 import { readInput } from './read-input.mjs';
 
@@ -20,6 +23,7 @@ export const mutatePractitioner = async ({
   actorId,
   admin,
   authorise,
+  config,
   management,
   origin,
   reply,
@@ -130,6 +134,10 @@ export const mutatePractitioner = async ({
         return reply(403, { error: 'Admin sign-in required.' });
     } else {
       const source = await fromCliniko('individual_appointments/' + input.appointment);
+      if (isDiscoveryAppointment(source, await discoverySources(config)))
+        return reply(409, {
+          error: 'Discovery calls are not eligible for student placement hours.',
+        });
       const row = eligible(source, student.id, student.placementStart);
       if (!row || row.id !== input.appointment)
         return reply(409, { error: 'This appointment is no longer eligible for approval.' });
@@ -157,4 +165,21 @@ export const listPractitionerOptions = async reply => {
     if (!data.links?.next) return reply(200, { options });
   }
   throw new Error('Practitioner list exceeds paging limit.');
+};
+
+export const practitionerInvitationEmail = async (id, reply) => {
+  if (!id || !clinikoId.test(id)) return reply(400, { error: 'Choose a practitioner.' });
+  const profile = await fromCliniko('practitioners/' + id);
+  if (recordId(profile) !== id || profile.active === false)
+    return reply(400, { error: 'Choose an active Cliniko practitioner.' });
+  const userId = linkId(profile.user);
+  if (!userId) return reply(200, { email: null });
+  const user = await fromCliniko('users/' + userId);
+  const email = typeof user.email === 'string' ? user.email.trim() : '';
+  return reply(200, {
+    email:
+      recordId(user) === userId && email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+        ? email
+        : null,
+  });
 };

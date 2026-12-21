@@ -1,3 +1,4 @@
+import { recentRange } from './hours';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
@@ -8,6 +9,11 @@ import { useState } from 'react';
 import type { ReportRange } from '../../services/practitionerPortal';
 import 'dayjs/locale/en-gb';
 
+const maxRangeDays = 366;
+const fieldSx = {
+  '& .MuiPickersInputBase-root, & .MuiPickersInputBase-sectionsContainer': { cursor: 'pointer' },
+};
+
 export const HoursRange = ({
   change,
   range,
@@ -17,6 +23,18 @@ export const HoursRange = ({
 }) => {
   const [from, setFrom] = useState<Dayjs | null>(() => dayjs(range.from));
   const [to, setTo] = useState<Dayjs | null>(() => dayjs(range.to));
+  const [open, setOpen] = useState<'from' | 'to' | null>(null);
+  const today = dayjs(recentRange().to);
+  const fromDate = from?.isValid() ? from : undefined;
+  const toDate = to?.isValid() ? to : undefined;
+  const fromMaximum = toDate && toDate.isBefore(today, 'day') ? toDate : today;
+  const toLimit = fromDate?.add(maxRangeDays, 'day');
+  const toMaximum = toLimit && toLimit.isBefore(today, 'day') ? toLimit : today;
+  const validRange =
+    Boolean(fromDate && toDate) &&
+    !toDate?.isBefore(fromDate, 'day') &&
+    !toDate?.isAfter(today, 'day') &&
+    (toDate?.diff(fromDate, 'day') ?? Infinity) <= maxRangeDays;
 
   return (
     <LocalizationProvider adapterLocale="en-gb" dateAdapter={AdapterDayjs}>
@@ -28,32 +46,51 @@ export const HoursRange = ({
         useFlexGap
         onSubmit={event => {
           event.preventDefault();
-          if (!from?.isValid() || !to?.isValid() || to.isBefore(from, 'day')) return;
-          change({ from: from.format('YYYY-MM-DD'), to: to.format('YYYY-MM-DD') });
+          if (!validRange || !fromDate || !toDate) return;
+          change({ from: fromDate.format('YYYY-MM-DD'), to: toDate.format('YYYY-MM-DD') });
         }}
       >
         <DatePicker
           label="From"
-          onChange={setFrom}
-          slotProps={{ textField: { required: true } }}
+          minDate={toDate?.subtract(maxRangeDays, 'day')}
+          maxDate={fromMaximum}
+          onChange={(value, context) => {
+            if (!context.validationError && value) setFrom(value);
+          }}
+          onClose={() => setOpen(null)}
+          onOpen={() => setOpen('from')}
+          open={open === 'from'}
+          slotProps={{
+            field: { readOnly: true },
+            textField: {
+              onClick: () => setOpen('from'),
+              required: true,
+              sx: fieldSx,
+            },
+          }}
           value={from}
         />
         <DatePicker
           label="To"
-          minDate={from?.isValid() ? from : undefined}
-          onChange={setTo}
+          minDate={fromDate}
+          maxDate={toMaximum}
+          onChange={(value, context) => {
+            if (!context.validationError && value) setTo(value);
+          }}
+          onClose={() => setOpen(null)}
+          onOpen={() => setOpen('to')}
+          open={open === 'to'}
           slotProps={{
+            field: { readOnly: true },
             textField: {
-              helperText:
-                from?.isValid() && to?.isBefore(from, 'day')
-                  ? 'Choose a date on or after From.'
-                  : undefined,
+              onClick: () => setOpen('to'),
               required: true,
+              sx: fieldSx,
             },
           }}
           value={to}
         />
-        <Button type="submit" variant="outlined">
+        <Button disabled={!validRange} type="submit" variant="outlined">
           Apply dates
         </Button>
       </Stack>

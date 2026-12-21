@@ -6,12 +6,16 @@ const tableDefinitions = {
   auth_factors: 'owner VARCHAR(34) PRIMARY KEY, last_step BIGINT UNSIGNED NOT NULL',
   booking_requests:
     'id CHAR(36) PRIMARY KEY, fingerprint CHAR(64) NOT NULL, appointment VARCHAR(20), starts VARCHAR(40)',
+  business_configuration:
+    'id TINYINT PRIMARY KEY, details JSON NOT NULL, revision CHAR(36) NOT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
   cliniko_configuration:
     'id TINYINT PRIMARY KEY, settings JSON NOT NULL, encrypted_key TEXT NOT NULL, revision CHAR(36) NOT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
   contact_messages:
     'id CHAR(36) PRIMARY KEY, name VARCHAR(100) NOT NULL, email VARCHAR(254) NOT NULL, message TEXT NOT NULL, received VARCHAR(40) NOT NULL, handled VARCHAR(40)',
   discovery_booking_requests:
     'id CHAR(36) PRIMARY KEY, fingerprint CHAR(64) NOT NULL, starts CHAR(24) NOT NULL, ends CHAR(24) NOT NULL, state VARCHAR(30) NOT NULL, patient VARCHAR(20), appointment VARCHAR(20), updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, INDEX (state, starts)',
+  discovery_call_assignments:
+    'appointment VARCHAR(20) PRIMARY KEY, practitioner VARCHAR(20), assigned_name VARCHAR(220), source_practitioner VARCHAR(20) NOT NULL, appointment_type VARCHAR(20) NOT NULL, contact_minutes SMALLINT UNSIGNED NOT NULL, admin_minutes SMALLINT UNSIGNED NOT NULL, revision CHAR(36) NOT NULL, sync_pending BOOLEAN NOT NULL DEFAULT TRUE, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, INDEX (practitioner)',
   portal_audit_events:
     'id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, occurred_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), actor VARCHAR(40) NOT NULL, action VARCHAR(40) NOT NULL, target_id VARCHAR(36) NOT NULL, related_id VARCHAR(36), INDEX (target_id, id), INDEX (actor, id)',
   practitioner_placement_hours:

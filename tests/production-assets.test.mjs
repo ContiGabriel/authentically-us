@@ -1,11 +1,16 @@
+import routes from '../src/routes/site-routes.json' with { type: 'json' };
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { readFile } from 'node:fs/promises';
+import { readdir, unlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { test } from 'node:test';
 
-test('Production serves every asset referenced by the built home page', async () => {
+test('Production serves all website routes and built assets', async () => {
+  const fixtureName = 'test-asset.en-GB-' + randomUUID() + '.js';
+  const fixture = new URL('../dist/assets/' + fixtureName, import.meta.url);
+  await writeFile(fixture, 'export {};', { flag: 'wx' });
   const listener = createServer();
   listener.listen(0, '127.0.0.1');
   await once(listener, 'listening');
@@ -23,11 +28,26 @@ test('Production serves every asset referenced by the built home page', async ()
         throw new Error('Production server exited.');
       }),
     ]);
-    const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8');
-    const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(match => match[1]);
-    assert.ok(assets.some(asset => asset.includes('api-errors.')));
+    const origin = 'http://127.0.0.1:' + port;
+    const assets = new Set();
+    for (const path of Object.keys(routes)) {
+      const response = await fetch(origin + path);
+      assert.equal(response.status, 200, path);
+      const html = await response.text();
+      if (
+        /^\/(?:admin|practitioner)(?:\/|$)/.test(path) ||
+        ['/sign-in', '/booking-confirmation'].includes(path)
+      ) {
+        assert.match(html, /<meta name="robots" content="noindex"/, path);
+      }
+      for (const match of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) assets.add(match[1]);
+    }
+    assert.ok([...assets].some(asset => asset.endsWith('.js')));
+    for (const asset of await readdir(new URL('../dist/assets/', import.meta.url))) {
+      assets.add('/assets/' + asset);
+    }
     for (const asset of assets) {
-      const response = await fetch('http://127.0.0.1:' + port + asset);
+      const response = await fetch(origin + asset);
       assert.equal(response.status, 200, asset);
       assert.ok((await response.arrayBuffer()).byteLength, asset);
     }
@@ -35,5 +55,6 @@ test('Production serves every asset referenced by the built home page', async ()
     assert.equal(traversal.status, 404);
   } finally {
     server.kill();
+    await unlink(fixture);
   }
 });

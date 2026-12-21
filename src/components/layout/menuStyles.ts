@@ -1,3 +1,4 @@
+import { discoveryActionStyles } from '../../theme/discoveryActionStyles';
 import { brand } from '../../theme/tokens';
 import ButtonBase from '@mui/material/ButtonBase';
 import { styled } from '@mui/material/styles';
@@ -60,11 +61,9 @@ export const BookingNavLink = styled(Link, {
     display: mobile ? 'inline-flex' : 'none',
     marginBlockEnd: '.4rem',
   },
-  '&:hover': { backgroundColor: brand.teal, color: brand.white },
+  ...discoveryActionStyles,
   alignItems: 'center',
-  backgroundColor: brand.action,
   borderRadius: '.75rem',
-  color: brand.white,
   display: mobile ? 'none' : 'inline-flex',
   flexShrink: 0,
   fontSize: '.9rem',

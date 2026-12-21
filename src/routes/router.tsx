@@ -42,6 +42,14 @@ const discoveryCallRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: routePaths.discoveryCall,
 });
+const bookingConfirmationRoute = createRoute({
+  component: lazyRouteComponent(
+    () => import('../pages/BookingConfirmation'),
+    'BookingConfirmation',
+  ),
+  getParentRoute: () => rootRoute,
+  path: routePaths.bookingConfirmation,
+});
 const legacyBookingRoute = createRoute({
   beforeLoad: () => {
     throw redirect({ replace: true, to: routePaths.discoveryCall });
@@ -50,13 +58,23 @@ const legacyBookingRoute = createRoute({
   path: routePaths.legacyClientPortal,
 });
 
+const legacyPractitionerSettingsRoute = createRoute({
+  beforeLoad: () => {
+    throw redirect({ replace: true, to: routePaths.practitionerBusinessSettings });
+  },
+  getParentRoute: () => rootRoute,
+  path: routePaths.legacyPractitionerSettings,
+});
+
 const practitionerViews = {
   [routePaths.practitioner]: practitionerPage(),
+  [routePaths.practitionerBusinessSettings]: practitionerPage('business'),
+  [routePaths.practitionerClinikoSettings]: practitionerPage('cliniko'),
+  [routePaths.practitionerDiscoveryCalls]: practitionerPage('discovery'),
   [routePaths.practitionerHours]: practitionerPage('placement'),
   [routePaths.practitionerInbox]: practitionerPage('inbox'),
   [routePaths.practitionerManagement]: practitionerPage('management'),
   [routePaths.practitionerPlacementReview]: practitionerPage('review'),
-  [routePaths.practitionerSettings]: practitionerPage('settings'),
   [routePaths.practitionerSupervision]: practitionerPage('supervision'),
   [routePaths.practitionerWorkHours]: practitionerPage('work'),
 };
@@ -68,7 +86,9 @@ const pageRoutes = (Object.keys(routes) as Array<keyof typeof routes>)
     path =>
       path !== routePaths.home &&
       path !== routePaths.discoveryCall &&
-      path !== routePaths.legacyClientPortal,
+      path !== routePaths.bookingConfirmation &&
+      path !== routePaths.legacyClientPortal &&
+      path !== routePaths.legacyPractitionerSettings,
   )
   .map(path =>
     createRoute({
@@ -104,7 +124,9 @@ export const router = createRouter({
   routeTree: rootRoute.addChildren([
     indexRoute,
     discoveryCallRoute,
+    bookingConfirmationRoute,
     legacyBookingRoute,
+    legacyPractitionerSettingsRoute,
     ...pageRoutes,
     ...previewRoutes,
   ]),

@@ -1,4 +1,5 @@
-import { practiceContact } from '../site';
+import { useBusinessDetails } from '../queries/businessQueries';
+import { emailHref, telephoneHref } from '../services/businessDetails';
 import { brand } from '../theme/tokens';
 import EmailOutlined from '@mui/icons-material/EmailOutlined';
 import PhoneOutlined from '@mui/icons-material/PhoneOutlined';
@@ -20,14 +21,16 @@ const contactLinkSx = {
 
 export const ContactHeader = () => {
   const { t } = useTranslation();
+  const practiceContact = useBusinessDetails();
 
   return (
     <Box
       component="header"
       sx={{
         display: 'grid',
-        minHeight: { md: 'clamp(17rem, 25vw, 26rem)', xs: '20rem' },
-        placeItems: { md: 'center start', xs: 'start' },
+        minHeight: { md: 'clamp(15.5rem, 23vw, 24rem)', xs: '20rem' },
+        placeItems: 'start',
+        pt: { md: 'clamp(0.75rem, 2vw, 2.5rem)', xs: 0 },
       }}
     >
       <Stack spacing={2} sx={{ width: { md: '42%', xs: '100%' } }}>
@@ -49,11 +52,11 @@ export const ContactHeader = () => {
           {t('contactPage.intro')}
         </Typography>
         <Stack spacing={1}>
-          <Link href={practiceContact.phoneHref} sx={contactLinkSx}>
+          <Link href={telephoneHref(practiceContact.phone)} sx={contactLinkSx}>
             <PhoneOutlined aria-hidden="true" fontSize="small" sx={{ flexShrink: 0 }} />
             {practiceContact.phone}
           </Link>
-          <Link href={practiceContact.emailHref} sx={contactLinkSx}>
+          <Link href={emailHref(practiceContact.email)} sx={contactLinkSx}>
             <EmailOutlined aria-hidden="true" fontSize="small" sx={{ flexShrink: 0 }} />
             {practiceContact.email}
           </Link>

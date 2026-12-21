@@ -1,4 +1,5 @@
 import './environment.mjs';
+import { defaultBusinessDetails } from '../src/services/businessDetails.ts';
 import { readClinikoSettings } from './discovery-booking-config.mjs';
 import { AsyncLocalStorage } from 'node:async_hooks';
 
@@ -31,7 +32,7 @@ export const clinikoRequest = async (path, { body, method = 'GET', query = '' } 
       Authorization: `Basic ${Buffer.from(key + ':').toString('base64')}`,
       ...(body ? { 'Content-Type': 'application/json' } : {}),
       'User-Agent':
-        process.env.CLINIKO_USER_AGENT || 'Authentically Us (admin@authenticallyus.org)',
+        process.env.CLINIKO_USER_AGENT || 'Authentically Us (' + defaultBusinessDetails.email + ')',
     },
     method,
     redirect: 'error',

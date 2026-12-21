@@ -34,6 +34,7 @@ export const InvitePractitionerDialog = ({
 }) => {
   const [role, setRole] = useState('practitioner');
   const [id, setId] = useState('');
+  const [emailOverride, setEmailOverride] = useState<string | null>(null);
   const [invite, setInvite] = useState('');
   const [placementStart, setPlacementStart] = useState<Dayjs | null>(null);
   const options = useQuery({
@@ -41,6 +42,14 @@ export const InvitePractitionerDialog = ({
     queryKey: ['private', 'cliniko-practitioners'],
     retry: false,
   });
+  const invitationEmail = useQuery({
+    enabled: Boolean(id),
+    queryFn: ({ signal }) => practitionerPortal.invitationEmail(id, signal),
+    queryKey: ['private', 'cliniko-practitioner-email', id],
+    retry: false,
+    staleTime: 60_000,
+  });
+  const email = emailOverride ?? invitationEmail.data?.email ?? '';
 
   const available =
     options.data?.options.filter(
@@ -87,6 +96,7 @@ export const InvitePractitionerDialog = ({
               name="id"
               onChange={event => {
                 setId(event.target.value);
+                setEmailOverride(null);
                 setInvite('');
               }}
               required
@@ -103,7 +113,27 @@ export const InvitePractitionerDialog = ({
                 </MenuItem>
               ))}
             </TextField>
-            <TextField label="Verified work email" name="email" required type="email" />
+            <TextField
+              label="Verified work email"
+              name="email"
+              required
+              type="email"
+              value={email}
+              disabled={!id || busy || invitationEmail.isFetching}
+              onChange={event => {
+                setEmailOverride(event.target.value);
+                setInvite('');
+              }}
+              helperText={
+                invitationEmail.isFetching
+                  ? 'Looking up the email in Cliniko…'
+                  : invitationEmail.data?.email && emailOverride === null
+                    ? 'Filled from the practitioner’s Cliniko user account.'
+                    : id && (invitationEmail.isError || !invitationEmail.data?.email)
+                      ? 'Email unavailable from Cliniko. Enter the verified work email.'
+                      : undefined
+              }
+            />
             <TextField
               label="Account type"
               name="role"
@@ -134,7 +164,13 @@ export const InvitePractitionerDialog = ({
               </Stack>
             )}
             <Button
-              disabled={!id || busy || (role === 'student' && !placementStart?.isValid())}
+              disabled={
+                !id ||
+                !email.trim() ||
+                invitationEmail.isFetching ||
+                busy ||
+                (role === 'student' && !placementStart?.isValid())
+              }
               type="submit"
               variant="contained"
               sx={{ alignSelf: 'start' }}

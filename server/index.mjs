@@ -1,5 +1,6 @@
 import { accountSession } from './account-session.mjs';
 import { bookingConfig } from './booking-config.mjs';
+import { businessSettings } from './business-settings.mjs';
 import { clinikoSetup } from './cliniko-setup.mjs';
 import { contactForm } from './contact-form.mjs';
 import { customBooking } from './custom-booking.mjs';
@@ -62,6 +63,7 @@ const handlers = [
   accountSession,
   clinikoSetup,
   bookingConfig,
+  businessSettings,
   customBooking,
   practitionerAccess,
   staffAccess,

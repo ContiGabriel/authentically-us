@@ -128,7 +128,6 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
   let conflict = false;
   let appointmentRejected = false;
   let patientRejected = false;
-  let cancellationFails = false;
   const server = createServer(
     (req, res) => void customBooking(req, res, () => res.writeHead(404).end()),
   );
@@ -171,7 +170,11 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
       });
     }
     if (path === 'patients' && options.method === 'POST') {
-      if (patientRejected) return json({}, 422);
+      if (patientRejected)
+        return json(
+          { errors: { email: 'is invalid', 'patient_phone_numbers.number': 'is invalid' } },
+          422,
+        );
       const data = JSON.parse(options.body);
       assert.equal(data.accepted_privacy_policy, true);
       assert.equal(data.patient_phone_numbers[0].number, '07700900123');
@@ -226,15 +229,18 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
       });
     }
     if (path.endsWith('/conflicts')) return json({ conflicts: { exist: conflict } });
-    const cancellation = path.match(/^individual_appointments\/(\d+)\/cancel$/);
-    if (cancellation && options.method === 'PATCH') {
-      if (cancellationFails) return json({}, 403);
-      const record = appointments.find(appointment => appointment.id === cancellation[1]);
-      if (!record) return json({}, 404);
-      record.cancelled_at = new Date().toISOString();
-      return new Response(null, { status: 204 });
-    }
     const record = appointments.find(a => path === 'individual_appointments/' + a.id);
+    if (record && options.method === 'PATCH') {
+      const update = JSON.parse(options.body);
+      assert.equal(update.business_id, business);
+      assert.equal(update.practitioner_id, practitioner);
+      record.practitioner = link('practitioners', update.practitioner_id);
+      record.starts_at = update.starts_at;
+      record.ends_at = update.ends_at;
+      if (typeof update.notes === 'string') record.notes = update.notes;
+      if (appointmentTimeout) throw new Error('Synthetic timeout after rescheduling');
+      return json(record);
+    }
     if (record) return json(record);
     throw new Error('Unexpected mocked Cliniko route: ' + path);
   };
@@ -295,15 +301,28 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
     const timesResponse = await realFetch(timesUrl);
     assert.equal(timesResponse.status, 200);
     assert.deepEqual((await timesResponse.json()).slots, slots);
-    const success = request('10');
+    const success = {
+      ...request('10'),
+      information: 'Please call my mobile.\nA quiet conversation would be helpful.',
+    };
     assert.equal((await check(success, 201)).reference, success.requestId);
+    assert.equal(
+      appointments[0].notes,
+      'Website discovery call reference: ' +
+        success.requestId +
+        '\n\nClient information:\n' +
+        success.information,
+    );
+    assert.equal(patients[0].information, undefined);
     assert.equal((await check(success, 200)).start, success.start);
+    await check({ ...success, information: 'Changed information' }, 409);
     await check({ ...success, email: 'different@example.invalid' }, 409);
     assert.equal(patients.length, 1);
     assert.equal(appointments.length, 1);
 
     await check({ ...request('11'), practitioner: '1' }, 400);
     await check({ ...request('11'), phone: 'abc' }, 400);
+    await check({ ...request('11'), information: 'x'.repeat(1001) }, 400);
     slots.splice(slots.indexOf(startAt('11')), 1);
     await check(request('11'), 409);
     assert.equal(patients.length, 1);
@@ -313,18 +332,30 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
     await check(uncertainPatient, 502);
     patientTimeout = false;
     await check(uncertainPatient, 201);
+    assert.equal(
+      appointments[1].notes,
+      'Website discovery call reference: ' + uncertainPatient.requestId,
+    );
     assert.equal(patients.length, 2);
     assert.equal(appointments.length, 2);
 
-    const uncertainAppointment = request('13');
+    const uncertainAppointment = {
+      ...request('13'),
+      information: 'Please allow time for questions.',
+    };
     appointmentTimeout = true;
     await check(uncertainAppointment, 502);
     appointmentTimeout = false;
     const pendingTimes = await realFetch(timesUrl);
     assert.equal(pendingTimes.status, 200);
     assert.ok(!(await pendingTimes.json()).slots.includes(startAt('13')));
+    const pendingRecord = appointments.pop();
+    const pendingDuplicate = { ...request('16'), email: uncertainAppointment.email };
+    await check(pendingDuplicate, 409);
+    appointments.push(pendingRecord);
     await check(request('13'), 409);
     await check(uncertainAppointment, 200);
+    assert.ok(appointments[2].notes.includes(uncertainAppointment.information));
     assert.equal(patients.length, 3);
     assert.equal(appointments.length, 3);
 
@@ -364,28 +395,64 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
     const previousBooking = request('16');
     await check(previousBooking, 201);
     const previousAppointment = appointments.at(-1);
-    const replacementBooking = request('15');
-    replacementBooking.email = previousBooking.email;
-    const prompt = await check(replacementBooking, 409);
-    assert.equal(prompt.code, 'existing_discovery_booking');
-    const replaced = await check({ ...replacementBooking, replaceExisting: true }, 201);
-    assert.equal(replaced.replacementNeedsAttention, false);
-    assert.ok(previousAppointment.cancelled_at);
+    previousAppointment.practitioner = link('practitioners', '9001');
+    const movedTimes = await realFetch(timesUrl);
+    assert.equal(movedTimes.status, 200);
+    assert.ok(!(await movedTimes.json()).slots.includes(previousBooking.start));
+    await check(request('16'), 409);
+    previousAppointment.notes += '\n\nExisting staff note.';
+    const originalNotes = previousAppointment.notes;
+    const duplicateBooking = request('15');
+    duplicateBooking.email = ' ' + previousBooking.email.toUpperCase() + ' ';
+    const patientCount = patients.length;
+    const appointmentCount = appointments.length;
+    const duplicate = await check(duplicateBooking, 409);
+    assert.equal(duplicate.code, 'existing_discovery_booking');
+    assert.equal(patients.length, patientCount);
+    assert.equal(appointments.length, appointmentCount);
+    assert.equal(previousAppointment.cancelled_at, undefined);
+    const replacement = {
+      ...duplicateBooking,
+      information: 'New information for the rearranged call.',
+      replaceExisting: true,
+    };
+    const replaced = await check(replacement, 200);
+    assert.equal(replaced.start, duplicateBooking.start);
+    assert.equal(previousAppointment.starts_at, duplicateBooking.start);
+    assert.equal(linkId(previousAppointment.practitioner), practitioner);
+    assert.ok(previousAppointment.notes.startsWith(originalNotes));
+    assert.ok(previousAppointment.notes.includes(replacement.information));
+    assert.equal(patients.length, patientCount);
+    assert.equal(appointments.length, appointmentCount);
+    await check(replacement, 200);
+    assert.equal(previousAppointment.notes.split(replacement.information).length, 2);
 
     slots.push(startAt('17'));
-    const previousBookingWithFailedCancellation = request('16');
-    await check(previousBookingWithFailedCancellation, 201);
-    const failedReplacement = request('17');
-    failedReplacement.email = previousBookingWithFailedCancellation.email;
-    await check(failedReplacement, 409);
-    cancellationFails = true;
-    const incompleteReplacement = await check({ ...failedReplacement, replaceExisting: true }, 201);
-    cancellationFails = false;
-    assert.equal(incompleteReplacement.replacementNeedsAttention, true);
+    const retryMove = { ...request('17'), email: previousBooking.email, replaceExisting: true };
+    appointmentTimeout = true;
+    await check(retryMove, 502);
+    appointmentTimeout = false;
+    assert.equal((await check(retryMove, 200)).start, retryMove.start);
+    assert.equal(appointments.length, appointmentCount);
+    assert.equal(previousAppointment.starts_at, retryMove.start);
+
+    appointments.push({ ...previousAppointment, id: '9999', starts_at: startAt('15') });
+    const multipleBookings = {
+      ...request('16'),
+      email: previousBooking.email,
+      replaceExisting: true,
+    };
+    assert.match(
+      (await check(multipleBookings, 409)).error,
+      /more than one upcoming discovery call/,
+    );
+    appointments.pop();
 
     const patientCountBeforeRejection = patients.length;
     patientRejected = true;
-    await check(request('16'), 422);
+    const validation = await check(request('16'), 422);
+    assert.match(validation.error, /Check your email address/);
+    assert.match(validation.error, /Check your telephone number/);
     assert.equal(patients.length, patientCountBeforeRejection);
   } finally {
     for (const id of ids) {

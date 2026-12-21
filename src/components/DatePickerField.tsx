@@ -44,6 +44,7 @@ export const DatePickerField = ({
   const labelId = useId();
   const [date, setDate] = useState<Dayjs | null>(() => (defaultDay ? dayjs(defaultDay) : null));
   const [error, setError] = useState('');
+  const [open, setOpen] = useState(false);
 
   return (
     <LocalizationProvider adapterLocale={i18n.language.toLowerCase()} dateAdapter={AdapterDayjs}>
@@ -77,6 +78,9 @@ export const DatePickerField = ({
             )
           }
           onMonthChange={value => onMonthChange?.(value.format('YYYY-MM'))}
+          onClose={() => setOpen(false)}
+          onOpen={() => setOpen(true)}
+          open={open && !disabled}
           renderLoading={() => <DayCalendarSkeleton />}
           shouldDisableDate={
             availableDays ? value => !availableDays.includes(value.format('YYYY-MM-DD')) : undefined
@@ -86,24 +90,31 @@ export const DatePickerField = ({
             textField: {
               fullWidth: true,
               helperText: error,
+              onClick: () => {
+                if (!disabled) setOpen(true);
+              },
               required: true,
               slotProps: { input: { 'aria-labelledby': labelId } },
-              sx: date
-                ? undefined
-                : {
-                    '& .MuiPickersInputBase-sectionsContainer': {
-                      '&::before': {
-                        color: 'text.secondary',
-                        content: `"${t('datePickerField.pleaseSelectADate')}"`,
-                        left: 0,
-                        pointerEvents: 'none',
-                        position: 'absolute',
-                        whiteSpace: 'nowrap',
-                      },
-                      '& > *': { visibility: 'hidden' },
-                      position: 'relative',
-                    },
+              sx: {
+                '& .MuiPickersInputBase-root:not(.Mui-disabled), & .MuiPickersInputBase-root:not(.Mui-disabled) .MuiPickersInputBase-sectionsContainer':
+                  {
+                    cursor: 'pointer',
                   },
+                ...(!date && {
+                  '& .MuiPickersInputBase-sectionsContainer': {
+                    '&::before': {
+                      color: 'text.secondary',
+                      content: `"${t('datePickerField.pleaseSelectADate')}"`,
+                      left: 0,
+                      pointerEvents: 'none',
+                      position: 'absolute',
+                      whiteSpace: 'nowrap',
+                    },
+                    '& > *': { visibility: 'hidden' },
+                    position: 'relative',
+                  },
+                }),
+              },
             },
           }}
           value={date}

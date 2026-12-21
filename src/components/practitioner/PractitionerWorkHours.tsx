@@ -1,5 +1,6 @@
 import { practitionerPortal } from '../../services/practitionerPortal';
 import { brand } from '../../theme/tokens';
+import { PortalRecordList, PortalRecordStack } from '../layout/PortalRecordList';
 import { formatMinutes, recentRange } from '../placement/hours';
 import { HoursRange } from '../placement/HoursRange';
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
@@ -26,15 +27,16 @@ export const PractitionerWorkHours = ({ accountId }: { accountId: string }) => {
     (sum, row) => ({
       admin: sum.admin + row.adminMinutes,
       contact: sum.contact + row.contactMinutes,
+      discovery: sum.discovery + (row.discoveryCalls ?? 0),
       sessions: sum.sessions + row.sessions,
     }),
-    { admin: 0, contact: 0, sessions: 0 },
+    { admin: 0, contact: 0, discovery: 0, sessions: 0 },
   );
   return (
-    <Stack spacing={2}>
+    <PortalRecordStack spacing={2}>
       <Typography color="text.secondary">
         Hours from individual Cliniko appointments marked as attended. A 50-minute session includes
-        10 minutes of admin.
+        10 minutes of admin. Assigned discovery calls use their recorded call and admin durations.
       </Typography>
       <HoursRange change={setRange} range={range} />
       {report.isPending && <p role="status">Loading work hours…</p>}
@@ -76,6 +78,7 @@ export const PractitionerWorkHours = ({ accountId }: { accountId: string }) => {
                   ['Client contact', formatMinutes(totals.contact)],
                   ['Admin time', formatMinutes(totals.admin)],
                   ['Attended sessions', totals.sessions],
+                  ['Discovery calls', totals.discovery],
                 ].map(([label, value]) => (
                   <Box key={label} sx={{ bgcolor: brand.surface, borderRadius: 1.5, p: 1.25 }}>
                     <Typography component="dt" color="text.secondary" variant="body2">
@@ -93,42 +96,49 @@ export const PractitionerWorkHours = ({ accountId }: { accountId: string }) => {
               </Box>
             </Stack>
           </Paper>
-          <Paper variant="outlined" sx={card}>
-            <Typography component="h2" variant="h6">
-              Daily breakdown
-            </Typography>
-            {report.data.rows.length === 0 && (
-              <Typography>No attended appointments in this period.</Typography>
-            )}
-            {report.data.rows.map(row => (
-              <Stack
-                key={row.date}
-                direction={{ sm: 'row', xs: 'column' }}
-                spacing={1}
-                sx={{
-                  borderColor: 'divider',
-                  borderTop: 1,
-                  justifyContent: 'space-between',
-                  mt: 1.5,
-                  pt: 1.5,
-                }}
-              >
-                <div>
-                  <Typography component="strong">{ukDate.format(new Date(row.date))}</Typography>
-                  <Typography color="text.secondary" variant="body2">
-                    {row.sessions} {row.sessions === 1 ? 'session' : 'sessions'} ·{' '}
-                    {formatMinutes(row.contactMinutes)} client contact ·{' '}
-                    {formatMinutes(row.adminMinutes)} admin
+          <Typography component="h2" variant="h6" id="work-hours-breakdown">
+            Daily breakdown
+          </Typography>
+          <PortalRecordList
+            aria-labelledby="work-hours-breakdown"
+            resetKey={`${range.from}:${range.to}`}
+          >
+            <Paper variant="outlined" sx={card}>
+              {report.data.rows.length === 0 && (
+                <Typography>No attended appointments in this period.</Typography>
+              )}
+              {report.data.rows.map(row => (
+                <Stack
+                  key={row.date}
+                  direction={{ sm: 'row', xs: 'column' }}
+                  spacing={1}
+                  sx={{
+                    borderColor: 'divider',
+                    borderTop: 1,
+                    justifyContent: 'space-between',
+                    mt: 1.5,
+                    pt: 1.5,
+                  }}
+                >
+                  <div>
+                    <Typography component="strong">{ukDate.format(new Date(row.date))}</Typography>
+                    <Typography color="text.secondary" variant="body2">
+                      {row.sessions} {row.sessions === 1 ? 'session' : 'sessions'} ·{' '}
+                      {formatMinutes(row.contactMinutes)} client contact ·{' '}
+                      {formatMinutes(row.adminMinutes)} admin
+                      {Boolean(row.discoveryCalls) &&
+                        ` · ${row.discoveryCalls} discovery ${row.discoveryCalls === 1 ? 'call' : 'calls'}`}
+                    </Typography>
+                  </div>
+                  <Typography sx={{ fontWeight: 700 }}>
+                    {formatMinutes(row.contactMinutes + row.adminMinutes)}
                   </Typography>
-                </div>
-                <Typography sx={{ fontWeight: 700 }}>
-                  {formatMinutes(row.contactMinutes + row.adminMinutes)}
-                </Typography>
-              </Stack>
-            ))}
-          </Paper>
+                </Stack>
+              ))}
+            </Paper>
+          </PortalRecordList>
         </>
       )}
-    </Stack>
+    </PortalRecordStack>
   );
 };

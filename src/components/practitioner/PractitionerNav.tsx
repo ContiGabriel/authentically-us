@@ -1,59 +1,85 @@
 import { routePaths } from '../../routes/routePaths';
-import { brand } from '../../theme/tokens';
-import { PortalMobileNav } from '../layout/PortalMobileNav';
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import Stack from '@mui/material/Stack';
-import useMediaQuery from '@mui/material/useMediaQuery';
-import { Link } from '@tanstack/react-router';
+import { PortalNavigation } from '../layout/PortalNavigation';
+import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
+import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
+import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
+import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
+import LinkOutlined from '@mui/icons-material/LinkOutlined';
+import MailOutlined from '@mui/icons-material/MailOutlined';
+import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
+import PhoneInTalkOutlined from '@mui/icons-material/PhoneInTalkOutlined';
+import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
+import SchoolOutlined from '@mui/icons-material/SchoolOutlined';
 import { useTranslation } from 'react-i18next';
 
 export type View =
   | 'appointments'
+  | 'business'
+  | 'cliniko'
+  | 'discovery'
   | 'inbox'
   | 'management'
   | 'placement'
   | 'review'
-  | 'settings'
   | 'supervision'
   | 'work';
 export const portalPages = {
   appointments: {
+    icon: CalendarMonthOutlined,
     path: routePaths.practitioner,
     tab: 'practitionerPortal.appointments',
     title: 'practitionerPortal.upcomingAppointments',
   },
+  business: {
+    icon: BusinessOutlined,
+    path: routePaths.practitionerBusinessSettings,
+    tab: 'staffPortal.businessDetails',
+    title: 'staffPortal.businessDetails',
+  },
+  cliniko: {
+    icon: LinkOutlined,
+    path: routePaths.practitionerClinikoSettings,
+    tab: 'staffPortal.cliniko',
+    title: 'staffPortal.cliniko',
+  },
+  discovery: {
+    icon: PhoneInTalkOutlined,
+    path: routePaths.practitionerDiscoveryCalls,
+    tab: 'practitionerPortal.discoveryCalls',
+    title: 'practitionerPortal.discoveryCalls',
+  },
   inbox: {
+    icon: MailOutlined,
     path: routePaths.practitionerInbox,
     tab: 'staffPortal.contactInboxTab',
     title: 'staffPortal.contactInbox',
   },
   management: {
+    icon: PeopleOutlined,
     path: routePaths.practitionerManagement,
     tab: 'practitionerPortal.practitioners',
     title: 'practitionerPortal.practitioners',
   },
   placement: {
+    icon: SchoolOutlined,
     path: routePaths.practitionerHours,
     tab: 'practitionerPortal.placementHours',
     title: 'practitionerPortal.placementHours',
   },
   review: {
+    icon: FactCheckOutlined,
     path: routePaths.practitionerPlacementReview,
     tab: 'practitionerPortal.approvePlacementHours',
     title: 'practitionerPortal.approvePlacementHours',
   },
-  settings: {
-    path: routePaths.practitionerSettings,
-    tab: 'staffPortal.clinikoSettings',
-    title: 'staffPortal.clinikoSettings',
-  },
   supervision: {
+    icon: GroupsOutlined,
     path: routePaths.practitionerSupervision,
     tab: 'practitionerPortal.supervision',
     title: 'practitionerPortal.supervision',
   },
   work: {
+    icon: ScheduleOutlined,
     path: routePaths.practitionerWorkHours,
     tab: 'practitionerPortal.workHours',
     title: 'practitionerPortal.workHours',
@@ -68,83 +94,31 @@ export const PractitionerNav = ({
   tabs: View[];
   view: View;
 }) => {
-  const compact = useMediaQuery('(max-width: 699px)');
   const { t } = useTranslation();
-  const label = (tab: View) => {
-    const task = attention[tab];
-    const name = t(portalPages[tab].tab);
-    return task && task.count > 0 ? `${name}, ${task.count} ${task.description}` : name;
-  };
-  const countText = (count: number) => (count > 99 ? '99+' : count);
+  const personalTabs: View[] = ['appointments', 'work', 'supervision', 'placement'];
+  const settingsTabs: View[] = ['business', 'cliniko'];
   const items = tabs.map(tab => ({
     count: attention[tab]?.count ?? 0,
     description: attention[tab]?.description,
+    icon: portalPages[tab].icon,
     label: t(portalPages[tab].tab),
     path: portalPages[tab].path,
+    personal: personalTabs.includes(tab),
+    setting: settingsTabs.includes(tab),
   }));
 
-  if (compact)
-    return (
-      <PortalMobileNav
-        ariaLabel={t('practitionerPortal.pages')}
-        currentPath={portalPages[view].path}
-        items={items}
-      />
-    );
-
   return (
-    <Stack
-      component="nav"
-      aria-label={t('practitionerPortal.pages')}
-      direction="row"
-      sx={{ flexWrap: 'wrap', gap: 1 }}
-    >
-      {tabs.map(tab => {
-        const count = attention[tab]?.count ?? 0;
-        return (
-          <Button
-            aria-current={view === tab ? 'page' : undefined}
-            aria-label={label(tab)}
-            component={Link}
-            key={tab}
-            to={portalPages[tab].path}
-            variant={view === tab ? 'contained' : 'text'}
-          >
-            {t(portalPages[tab].tab)}
-            {count > 0 && (
-              <Box
-                aria-hidden
-                component="span"
-                sx={{
-                  alignItems: 'center',
-                  bgcolor: 'warning.dark',
-                  border: '2px solid',
-                  borderColor: brand.surface,
-                  borderRadius: 999,
-                  boxSizing: 'border-box',
-                  color: 'common.white',
-                  display: 'inline-flex',
-                  fontSize: '0.75rem',
-                  fontVariantNumeric: 'tabular-nums',
-                  fontWeight: 700,
-                  height: 22,
-                  justifyContent: 'center',
-                  lineHeight: 1,
-                  minWidth: 22,
-                  pointerEvents: 'none',
-                  position: 'absolute',
-                  px: 0.5,
-                  right: 0,
-                  top: 0,
-                  transform: 'translate(35%, -35%)',
-                }}
-              >
-                {countText(count)}
-              </Box>
-            )}
-          </Button>
-        );
-      })}
-    </Stack>
+    <PortalNavigation
+      ariaLabel={t('practitionerPortal.pages')}
+      currentPath={portalPages[view].path}
+      groups={[
+        { items: items.filter(item => item.personal), label: t('portalNavigation.myPractice') },
+        {
+          items: items.filter(item => !item.personal && !item.setting),
+          label: t('portalNavigation.practiceManagement'),
+        },
+        { items: items.filter(item => item.setting), label: t('staffPortal.settings') },
+      ]}
+    />
   );
 };

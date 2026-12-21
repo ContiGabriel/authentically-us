@@ -107,7 +107,7 @@ export const inspectCliniko = config =>
         'Confirmation email',
         confirmation ? 'pass' : 'fail',
         confirmation
-          ? 'A confirmation template is assigned. Check that its cancellation link is included.'
+          ? 'A confirmation template is assigned. Include the cancellation link and keep discovery call confirmations and reminders generic if practitioner names should remain private.'
           : 'Assign a booking confirmation email template in Cliniko.',
       );
       try {
