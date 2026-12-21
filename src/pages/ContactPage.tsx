@@ -30,8 +30,12 @@ export const ContactPage = () => {
       sx={{
         maxWidth: '96rem',
         mx: 'auto',
+        pb: 'clamp(2rem, 4vw, 4rem)',
+        pt: {
+          md: 'clamp(2rem, 4vw, 4rem)',
+          xs: 'var(--photo-header-top-padding, clamp(2rem, 4vw, 4rem))',
+        },
         px: 'clamp(1rem, 5vw, 4.85rem)',
-        py: 'clamp(2rem, 4vw, 4rem)',
       }}
     >
       <ContactHeader />

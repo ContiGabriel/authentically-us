@@ -128,6 +128,8 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
   let conflict = false;
   let appointmentRejected = false;
   let patientRejected = false;
+  let cancellationRejected = '';
+  const cancellationAttempts = [];
   const server = createServer(
     (req, res) => void customBooking(req, res, () => res.writeHead(404).end()),
   );
@@ -229,6 +231,15 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
       });
     }
     if (path.endsWith('/conflicts')) return json({ conflicts: { exist: conflict } });
+    if (path.endsWith('/cancel') && options.method === 'PATCH') {
+      const record = appointments.find(a => path === 'individual_appointments/' + a.id + '/cancel');
+      assert.ok(record);
+      assert.equal(JSON.parse(options.body).apply_to_repeats, false);
+      cancellationAttempts.push(record.id);
+      if (record.id === cancellationRejected) return json({}, 422);
+      record.cancelled_at = new Date().toISOString();
+      return new Response(null, { status: 204 });
+    }
     const record = appointments.find(a => path === 'individual_appointments/' + a.id);
     if (record && options.method === 'PATCH') {
       const update = JSON.parse(options.body);
@@ -436,21 +447,85 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
     assert.equal(appointments.length, appointmentCount);
     assert.equal(previousAppointment.starts_at, retryMove.start);
 
-    appointments.push({ ...previousAppointment, id: '9999', starts_at: startAt('15') });
+    const earlierCopy = {
+      ...previousAppointment,
+      ends_at: day + 'T15:25:00.000Z',
+      id: '9999',
+      starts_at: startAt('15'),
+    };
+    const laterCopy = {
+      ...previousAppointment,
+      ends_at: day + 'T18:25:00.000Z',
+      id: '9998',
+      starts_at: startAt('18'),
+    };
+    appointments.push(earlierCopy, laterCopy);
     const multipleBookings = {
       ...request('16'),
       email: previousBooking.email,
       replaceExisting: true,
     };
-    assert.match(
-      (await check(multipleBookings, 409)).error,
-      /more than one upcoming discovery call/,
+    assert.equal(
+      (await check({ ...multipleBookings, replaceExisting: false }, 409)).code,
+      'multiple_existing_discovery_bookings',
     );
-    appointments.pop();
+    assert.equal((await check(multipleBookings, 409)).code, 'multiple_existing_discovery_bookings');
+    assert.equal(cancellationAttempts.length, 0);
+    const replaceAll = { ...multipleBookings, replaceAllExisting: true };
+    appointmentTimeout = true;
+    await check(replaceAll, 502);
+    assert.equal(cancellationAttempts.length, 0);
+    appointmentTimeout = false;
+    conflict = true;
+    await check(replaceAll, 502);
+    assert.equal(cancellationAttempts.length, 0);
+    conflict = false;
+    cancellationRejected = laterCopy.id;
+    const incomplete = await check(replaceAll, 200);
+    assert.equal(incomplete.replacementNeedsAttention, true);
+    assert.equal(earlierCopy.starts_at, replaceAll.start);
+    assert.ok(previousAppointment.cancelled_at);
+    assert.equal(laterCopy.cancelled_at, undefined);
+    assert.equal(patients.length, patientCount);
+
+    // A newly created appointment was not part of the original replacement plan.
+    const newCopy = {
+      ...earlierCopy,
+      ends_at: day + 'T19:25:00.000Z',
+      id: '9997',
+      starts_at: startAt('19'),
+    };
+    appointments.push(newCopy);
+    cancellationRejected = '';
+    assert.equal((await check(replaceAll, 200)).replacementNeedsAttention, true);
+    assert.ok(laterCopy.cancelled_at);
+    assert.equal(newCopy.cancelled_at, undefined);
+    assert.ok(!cancellationAttempts.includes(newCopy.id));
+    await database().execute(
+      'UPDATE discovery_booking_requests SET updated_at=CURRENT_TIMESTAMP - INTERVAL 2 MINUTE WHERE id=?',
+      [replaceAll.requestId],
+    );
+    assert.ok(
+      (await bookingReviewRows()).some(
+        row => row.id === replaceAll.requestId && row.state === 'replacement-pending',
+      ),
+    );
+    newCopy.cancelled_at = new Date().toISOString();
+    assert.equal((await check(replaceAll, 200)).replacementNeedsAttention, undefined);
+    const completedCancellationCount = cancellationAttempts.length;
+    await check(replaceAll, 200);
+    assert.equal(cancellationAttempts.length, completedCancellationCount);
+    assert.equal(
+      appointments.filter(
+        row => linkId(row.patient) === linkId(earlierCopy.patient) && !row.cancelled_at,
+      ).length,
+      1,
+    );
 
     const patientCountBeforeRejection = patients.length;
     patientRejected = true;
-    const validation = await check(request('16'), 422);
+    slots.push(startAt('20'));
+    const validation = await check(request('20'), 422);
     assert.match(validation.error, /Check your email address/);
     assert.match(validation.error, /Check your telephone number/);
     assert.equal(patients.length, patientCountBeforeRejection);
@@ -461,6 +536,9 @@ test('Discovery booking confirms once, reconciles timeouts and prevents unsafe r
         'test-actor',
       ]);
       await database().execute('DELETE FROM discovery_booking_requests WHERE id=?', [id]);
+      await database().execute('DELETE FROM discovery_booking_replacements WHERE request_id=?', [
+        id,
+      ]);
     }
     globalThis.fetch = realFetch;
     if (trustedProxyAddressBefore === undefined) delete process.env.AUTH_TRUSTED_PROXY_IP;

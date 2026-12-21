@@ -5,6 +5,7 @@ export type BookingConfirmation = {
   lastName?: FormDataEntryValue;
   phone?: FormDataEntryValue;
   privacy: boolean;
+  replaceAllExisting?: boolean;
   replaceExisting?: boolean;
   requestId: string;
   start: string;

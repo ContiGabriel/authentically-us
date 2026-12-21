@@ -7,6 +7,9 @@ export const PageSection = styled(Box)({
   maxWidth: '96rem',
   marginInline: 'auto',
   padding: 'clamp(3.25rem, 6vw, 5.75rem) clamp(1.25rem, 5.05vw, 4.85rem)',
+  '@media (max-width: 899px)': {
+    paddingTop: 'var(--photo-header-top-padding, clamp(3.25rem, 6vw, 5.75rem))',
+  },
   '& h1': {
     fontSize: 'clamp(2.6rem, 6.3vw, 5.2rem)',
     letterSpacing: '-.063em',
@@ -22,7 +25,7 @@ export const PhotoPageHeading = styled('header')({
   minHeight: 'var(--desktop-photo-heading-height, clamp(14rem, 18vw, 19rem))',
   '& h1': { maxWidth: '48%' },
   '@media (max-width: 899px)': {
-    minHeight: `calc(var(--photo-header-height, ${mobilePhotoHeaderHeight}) - clamp(3.25rem, 6vw, 5.75rem))`,
+    minHeight: `calc(var(--photo-header-height, ${mobilePhotoHeaderHeight}) - var(--photo-header-top-padding, clamp(3.25rem, 6vw, 5.75rem)))`,
     '& h1': { maxWidth: 'none' },
   },
 });

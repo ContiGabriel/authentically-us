@@ -12,6 +12,8 @@ const tableDefinitions = {
     'id TINYINT PRIMARY KEY, settings JSON NOT NULL, encrypted_key TEXT NOT NULL, revision CHAR(36) NOT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
   contact_messages:
     'id CHAR(36) PRIMARY KEY, name VARCHAR(100) NOT NULL, email VARCHAR(254) NOT NULL, message TEXT NOT NULL, received VARCHAR(40) NOT NULL, handled VARCHAR(40)',
+  discovery_booking_replacements:
+    'request_id CHAR(36) NOT NULL, appointment VARCHAR(20) NOT NULL, patient VARCHAR(20) NOT NULL, revision CHAR(64) NOT NULL, completed BOOLEAN NOT NULL DEFAULT FALSE, PRIMARY KEY (request_id, appointment)',
   discovery_booking_requests:
     'id CHAR(36) PRIMARY KEY, fingerprint CHAR(64) NOT NULL, starts CHAR(24) NOT NULL, ends CHAR(24) NOT NULL, state VARCHAR(30) NOT NULL, patient VARCHAR(20), appointment VARCHAR(20), updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, INDEX (state, starts)',
   discovery_call_assignments:
