@@ -5,6 +5,6 @@ export const discoveryActionStyles = {
     backgroundColor: brand.discoveryHover,
     color: brand.white,
   },
-  backgroundColor: brand.action,
+  backgroundColor: brand.primary,
   color: brand.white,
 } as const;

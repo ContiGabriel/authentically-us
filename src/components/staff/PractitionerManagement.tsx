@@ -186,7 +186,7 @@ export const PractitionerManagement = () => {
                             account.role === 'student'
                               ? brand.ink
                               : account.isAdmin
-                                ? brand.discoveryHover
+                                ? brand.linkHover
                                 : brand.teal,
                           fontWeight: 700,
                         }}

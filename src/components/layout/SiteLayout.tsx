@@ -15,19 +15,20 @@ import { SiteHeader } from './SiteHeader';
 import Box from '@mui/material/Box';
 import { styled } from '@mui/material/styles';
 import { Outlet, useRouterState } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BookingReceiptDetails } from '../booking/BookingReceipt';
 
 const SkipLink = styled('a')({
   '&:focus': { transform: 'translateY(0)' },
-  background: brand.white,
+  background: brand.surface,
+  color: brand.ink,
   left: '1rem',
   padding: '.75rem 1rem',
   position: 'fixed',
   top: '1rem',
   transform: 'translateY(-200%)',
-  zIndex: 10,
+  zIndex: 1201,
 });
 
 export const SiteLayout = () => {
@@ -37,6 +38,8 @@ export const SiteLayout = () => {
 
   const location = useRouterState({ select: state => state.location });
   const path = location.pathname.replace(/\/$/, '') || routePaths.home;
+  const previousPathRef = useRef(path);
+  const mainRef = useRef<HTMLElement>(null);
   const photo = publicPagePhotos[path];
   const portal =
     path === routePaths.admin ||
@@ -67,6 +70,12 @@ export const SiteLayout = () => {
     target?.scrollIntoView();
   }, [path, location.hash, t, name]);
 
+  useEffect(() => {
+    if (previousPathRef.current !== path && !location.hash)
+      mainRef.current?.focus({ preventScroll: true });
+    previousPathRef.current = path;
+  }, [path, location.hash]);
+
   return (
     <Box
       sx={{
@@ -81,6 +90,7 @@ export const SiteLayout = () => {
       <Box
         component="main"
         id="main-content"
+        ref={mainRef}
         sx={[
           {
             flex: '1 0 auto',

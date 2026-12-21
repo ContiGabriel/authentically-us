@@ -28,6 +28,7 @@ export const ContactPage = () => {
       aria-labelledby="contact-title"
       component="article"
       sx={{
+        '--photo-content-inline-padding': 'clamp(1rem, 5vw, 4.85rem)',
         maxWidth: '96rem',
         mx: 'auto',
         pb: 'clamp(2rem, 4vw, 4rem)',
@@ -35,7 +36,7 @@ export const ContactPage = () => {
           md: 'clamp(2rem, 4vw, 4rem)',
           xs: 'var(--photo-header-top-padding, clamp(2rem, 4vw, 4rem))',
         },
-        px: 'clamp(1rem, 5vw, 4.85rem)',
+        px: 'var(--photo-content-inline-padding)',
       }}
     >
       <ContactHeader />

@@ -1,9 +1,9 @@
 import { Action } from '../../components/Action';
 import heroImages from '../../hero-images.json';
 import { consultationLink } from '../../site';
+import { useAccessibilityPreferences } from '../../theme/AccessibilityPreferences';
 import { HeroActions, HeroArt, HeroCopy, HeroEyebrow, HeroSection } from '../../theme/homeStyles';
 import { RotatingQuote } from './RotatingQuote';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,13 +11,13 @@ const { photos: heroPhotos, sizes: heroSizes } = heroImages;
 
 export const Hero = () => {
   const { t } = useTranslation();
-  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const { paused, systemReduced: reducedMotion } = useAccessibilityPreferences();
   const [slide, setSlide] = useState({ current: 0, previous: 0 });
   const [hovered, setHovered] = useState(false);
   const [firstPhotoReady, setFirstPhotoReady] = useState(false);
 
   useEffect(() => {
-    if (reducedMotion || hovered || !firstPhotoReady) return;
+    if (paused || hovered || !firstPhotoReady) return;
     let cancelled = false;
     const timer = window.setInterval(async () => {
       if (document.hidden) return;
@@ -38,7 +38,7 @@ export const Hero = () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [firstPhotoReady, hovered, reducedMotion, slide]);
+  }, [firstPhotoReady, hovered, paused, slide]);
 
   return (
     <HeroSection aria-labelledby="hero-title">

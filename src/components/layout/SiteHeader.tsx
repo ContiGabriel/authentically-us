@@ -3,23 +3,29 @@ import { useBookingConfigQuery } from '../../queries/bookingQueries';
 import { resourceGuidePaths } from '../../routes/resourceGuides';
 import { routePaths } from '../../routes/routePaths';
 import routeTitles from '../../routes/site-routes.json';
+import { brand } from '../../theme/tokens';
 import { AccountAttentionBadge, AccountDropdown, AccountTrigger } from './accountMenuStyles';
 import { Brand } from './Brand';
+import { DisplayPreferencesDialog } from './DisplayPreferencesDialog';
 import {
   HeaderControls,
   HeaderFrame,
   HeaderSurface,
   MobileToggle,
   PrimaryNav,
+  compactHeaderMedia,
 } from './headerStyles';
 import { BookingNavLink, Dropdown, NavGroup, NavLink, NavTrigger } from './menuStyles';
 import { useAccountAttention } from './useAccountAttention';
+import AccessibilityNewOutlined from '@mui/icons-material/AccessibilityNewOutlined';
 import Close from '@mui/icons-material/Close';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import HomeWorkOutlined from '@mui/icons-material/HomeWorkOutlined';
 import LogoutOutlined from '@mui/icons-material/LogoutOutlined';
 import Menu from '@mui/icons-material/Menu';
+import Button from '@mui/material/Button';
 import ButtonBase from '@mui/material/ButtonBase';
+import IconButton from '@mui/material/IconButton';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,6 +39,7 @@ export const SiteHeader = ({ hash, path }: { hash: string; path: string }) => {
   const navRef = useRef<HTMLElement>(null);
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [dropdown, setDropdown] = useState<null | string>(null);
   const [scrolled, setScrolled] = useState(() => window.scrollY > 8);
 
@@ -85,7 +92,7 @@ export const SiteHeader = ({ hash, path }: { hash: string; path: string }) => {
   };
 
   useEffect(() => {
-    if (!mobileOpen && !dropdown) return;
+    if (preferencesOpen || (!mobileOpen && !dropdown)) return;
 
     const closeOnOutsidePress = (event: PointerEvent) => {
       if (event.target instanceof Node && !headerRef.current?.contains(event.target)) {
@@ -95,7 +102,12 @@ export const SiteHeader = ({ hash, path }: { hash: string; path: string }) => {
     };
     document.addEventListener('pointerdown', closeOnOutsidePress);
     return () => document.removeEventListener('pointerdown', closeOnOutsidePress);
-  }, [dropdown, mobileOpen]);
+  }, [dropdown, mobileOpen, preferencesOpen]);
+
+  const openPreferences = () => {
+    setDropdown(null);
+    setPreferencesOpen(true);
+  };
 
   const bookingConfig = useBookingConfigQuery();
   const bookingLink = (mobile = false) =>
@@ -147,7 +159,12 @@ export const SiteHeader = ({ hash, path }: { hash: string; path: string }) => {
         id="home"
         onBlur={event => {
           // Touch browsers can blur the trigger without a new focus target before a link click.
-          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closeNav();
+          if (
+            !preferencesOpen &&
+            event.relatedTarget &&
+            !event.currentTarget.contains(event.relatedTarget)
+          )
+            closeNav();
         }}
         ref={headerRef}
         onKeyDown={event => {
@@ -198,8 +215,39 @@ export const SiteHeader = ({ hash, path }: { hash: string; path: string }) => {
             </NavLink>
           )}
           {!session?.role && bookingLink()}
+          <Button
+            aria-haspopup="dialog"
+            onClick={openPreferences}
+            startIcon={<AccessibilityNewOutlined />}
+            sx={{
+              color: brand.teal,
+              [compactHeaderMedia]: {
+                display: 'flex',
+                justifyContent: 'flex-start',
+                minHeight: '2.75rem',
+                textTransform: 'none',
+              },
+              display: 'none',
+            }}
+          >
+            {t('displayPreferences.title')}
+          </Button>
         </PrimaryNav>
         <HeaderControls>
+          <IconButton
+            aria-haspopup="dialog"
+            aria-label={t('displayPreferences.title')}
+            title={t('displayPreferences.title')}
+            onClick={openPreferences}
+            sx={{
+              color: brand.teal,
+              [compactHeaderMedia]: { display: 'none' },
+              height: '2.75rem',
+              width: '2.75rem',
+            }}
+          >
+            <AccessibilityNewOutlined />
+          </IconButton>
           {session?.role ? (
             <NavGroup>
               <AccountTrigger
@@ -257,6 +305,7 @@ export const SiteHeader = ({ hash, path }: { hash: string; path: string }) => {
           </MobileToggle>
         </HeaderControls>
       </HeaderFrame>
+      <DisplayPreferencesDialog open={preferencesOpen} onClose={() => setPreferencesOpen(false)} />
     </HeaderSurface>
   );
 };

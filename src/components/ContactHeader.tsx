@@ -1,5 +1,6 @@
 import { useBusinessDetails } from '../queries/businessQueries';
 import { emailHref, telephoneHref } from '../services/businessDetails';
+import { mobilePhotoHeadingStyles } from '../theme/pageFlowStyles';
 import { brand } from '../theme/tokens';
 import EmailOutlined from '@mui/icons-material/EmailOutlined';
 import PhoneOutlined from '@mui/icons-material/PhoneOutlined';
@@ -27,13 +28,11 @@ export const ContactHeader = () => {
     <Box
       component="header"
       sx={{
+        '@media (max-width: 899px)': mobilePhotoHeadingStyles,
         display: 'grid',
-        minHeight: {
-          md: 'clamp(15.5rem, 23vw, 24rem)',
-          xs: 'calc(20rem + clamp(2rem, 4vw, 4rem) - var(--photo-header-top-padding, clamp(2rem, 4vw, 4rem)))',
-        },
+        minHeight: 'clamp(15.5rem, 23vw, 24rem)',
         placeItems: 'start',
-        pt: { md: 'clamp(0.75rem, 2vw, 2.5rem)', xs: 0 },
+        pt: 'clamp(0.75rem, 2vw, 2.5rem)',
       }}
     >
       <Stack spacing={2} sx={{ width: { md: '42%', xs: '100%' } }}>

@@ -1,15 +1,15 @@
-import { brand, mobilePhotoHeaderHeight } from './tokens';
+import { mobilePhotoHeadingStyles } from './pageFlowStyles';
+import { brand } from './tokens';
 import { Box } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { Link } from '@tanstack/react-router';
 
 export const PageSection = styled(Box)({
+  '--photo-content-inline-padding': 'clamp(1.25rem, 5.05vw, 4.85rem)',
   maxWidth: '96rem',
   marginInline: 'auto',
-  padding: 'clamp(3.25rem, 6vw, 5.75rem) clamp(1.25rem, 5.05vw, 4.85rem)',
-  '@media (max-width: 899px)': {
-    paddingTop: 'var(--photo-header-top-padding, clamp(3.25rem, 6vw, 5.75rem))',
-  },
+  padding: 'clamp(3.25rem, 6vw, 5.75rem) var(--photo-content-inline-padding)',
+  paddingTop: 'var(--photo-header-top-padding, clamp(3.25rem, 6vw, 5.75rem))',
   '& h1': {
     fontSize: 'clamp(2.6rem, 6.3vw, 5.2rem)',
     letterSpacing: '-.063em',
@@ -24,9 +24,18 @@ export const PageSection = styled(Box)({
 export const PhotoPageHeading = styled('header')({
   minHeight: 'var(--desktop-photo-heading-height, clamp(14rem, 18vw, 19rem))',
   '& h1': { maxWidth: '48%' },
+  '@media (min-width: 900px)': {
+    '& + section': { marginTop: 0 },
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'center',
+    paddingBottom: 'clamp(3.5rem, 5vw, 5rem)',
+  },
   '@media (max-width: 899px)': {
-    minHeight: `calc(var(--photo-header-height, ${mobilePhotoHeaderHeight}) - var(--photo-header-top-padding, clamp(3.25rem, 6vw, 5.75rem)))`,
+    ...mobilePhotoHeadingStyles,
     '& h1': { maxWidth: 'none' },
+    '& + section': { marginTop: '.8rem' },
+    marginBottom: '.6rem',
   },
 });
 
@@ -63,6 +72,9 @@ export const SupportGrid = styled('div')({
 });
 
 export const FounderCard = styled(DetailCard)({
+  '[data-theme="dark"] &::before': {
+    opacity: 0.56,
+  },
   isolation: 'isolate',
   overflow: 'hidden',
   position: 'relative',

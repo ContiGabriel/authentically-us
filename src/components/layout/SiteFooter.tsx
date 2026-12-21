@@ -14,7 +14,7 @@ const Footer = styled('footer')({
   '& a:not(.MuiButton-root):hover': { color: brand.leaf },
   '& address svg': { color: brand.leaf },
   '& h2': { color: brand.white },
-  background: brand.teal,
+  background: brand.tealSurface,
   color: brand.white,
 });
 

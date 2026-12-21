@@ -3,6 +3,8 @@ import Button from '@mui/material/Button';
 import { styled } from '@mui/material/styles';
 import { Link } from '@tanstack/react-router';
 
+export const compactHeaderMedia = '@media (max-width: 1280px)';
+
 export const HeaderSurface = styled('div', { shouldForwardProp: prop => prop !== 'scrolled' })<{
   scrolled: boolean;
 }>(({ scrolled }) => ({
@@ -23,13 +25,12 @@ export const HeaderFrame = styled('header')({
   '@media (max-width: 660px)': { height: '4.8rem' },
   alignItems: 'center',
   display: 'flex',
-  gap: '2vw',
+  gap: 'clamp(.5rem, 1vw, 1rem)',
   height: 'clamp(5rem, 7vw, 6.75rem)',
   justifyContent: 'space-between',
   marginInline: 'auto',
   maxWidth: '96rem',
-  paddingInline: 'clamp(1rem, 5vw, 4.8rem) clamp(1rem, 1.35vw, 1.3rem)',
-  paddingRight: 0,
+  paddingInline: 'clamp(1rem, 2vw, 3rem)',
   position: 'relative',
   zIndex: 3,
 });
@@ -37,7 +38,9 @@ export const HeaderFrame = styled('header')({
 export const BrandLink = styled(Link)({
   '& img': {
     '@media (max-width: 1280px)': { width: 'clamp(3.5rem, 5.1vw, 4.2rem)' },
+    '@media (max-width: 360px)': { width: '36px' },
     '@media (max-width: 660px)': { width: 'clamp(2.65rem, 12vw, 3.6rem)' },
+    '@media (min-width: 1281px) and (max-width: 1750px)': { width: '3.6rem' },
     height: 'auto',
     width: 'clamp(3.9rem, 5.1vw, 4.9rem)',
   },
@@ -51,7 +54,11 @@ export const BrandLink = styled(Link)({
 
 export const BrandName = styled('span')({
   '@media (max-width: 1280px)': { fontSize: 'clamp(1.52rem, 2.55vw, 2.1rem)' },
+  '@media (max-width: 360px)': { fontSize: 'clamp(1rem, 5vw, 1.2rem)' },
   '@media (max-width: 660px)': { fontSize: 'clamp(1.25rem, 5.2vw, 1.75rem)' },
+  '@media (min-width: 1281px) and (max-width: 1750px)': {
+    fontSize: 'clamp(1.65rem, 2.2vw, 2.3rem)',
+  },
   '& span': { color: brand.wordmarkAccent },
   display: 'block',
   fontSize: 'clamp(1.7rem, 2.8vw, 2.7rem)',
@@ -64,6 +71,12 @@ export const BrandName = styled('span')({
 export const Tagline = styled('span')({
   '@media (max-width: 1280px)': { maxWidth: '10.4rem', paddingLeft: '.75rem' },
   '@media (max-width: 660px)': { display: 'none' },
+  '@media (min-width: 1281px) and (max-width: 1500px)': { display: 'none' },
+  '@media (min-width: 1281px) and (max-width: 1750px)': {
+    fontSize: '.68rem',
+    maxWidth: '8rem',
+    paddingLeft: '.65rem',
+  },
   borderLeft: `1px solid ${brand.teal}`,
   fontSize: 'clamp(.68rem, .85vw, .82rem)',
   fontWeight: 760,
@@ -91,11 +104,10 @@ export const MobileToggle = styled(Button)({
 });
 
 export const HeaderControls = styled('div')({
-  '@media (max-width: 1280px)': { display: 'flex', gap: '.35rem' },
-  '&:has([aria-controls="account-links"])': { display: 'flex' },
   alignItems: 'center',
-  display: 'none',
+  display: 'flex',
   flexShrink: 0,
+  gap: '.35rem',
 });
 
 export const PrimaryNav = styled('nav', { shouldForwardProp: prop => prop !== 'open' })<{
@@ -119,6 +131,6 @@ export const PrimaryNav = styled('nav', { shouldForwardProp: prop => prop !== 'o
   alignItems: 'center',
   display: 'flex',
   flex: 1,
-  gap: '.75rem',
+  gap: 'clamp(.35rem, .65vw, .75rem)',
   justifyContent: 'space-between',
 }));

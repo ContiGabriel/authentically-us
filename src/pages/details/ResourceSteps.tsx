@@ -37,7 +37,7 @@ export const ResourceSteps = ({ steps }: { steps: ResourceStep[] }) => (
           aria-hidden={count === undefined ? true : undefined}
           component="span"
           sx={{
-            bgcolor: count === undefined ? brand.welcomeLeftWave : brand.teal,
+            bgcolor: count === undefined ? brand.welcomeLeftWave : brand.tealSurface,
             borderRadius: 1.5,
             color: count === undefined ? brand.teal : brand.white,
             display: 'grid',
