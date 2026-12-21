@@ -1,5 +1,6 @@
 import { practitionerPortal, type PractitionerAccount } from '../../services/practitionerPortal';
 import { brand } from '../../theme/tokens';
+import { PortalRecordList, PortalRecordStack } from '../layout/PortalRecordList';
 import { InvitePractitionerDialog } from './InvitePractitionerDialog';
 import { PractitionerActionsMenu } from './PractitionerActionsMenu';
 import { PractitionerResetDialog } from './PractitionerResetDialog';
@@ -57,10 +58,8 @@ export const PractitionerManagement = () => {
   });
   const error = update.error || accounts.error;
   return (
-    <Stack spacing={2.5}>
-      {resetting && (
-        <PractitionerResetDialog {...resetting} onClose={() => setResetting(null)} />
-      )}
+    <PortalRecordStack spacing={2.5}>
+      {resetting && <PractitionerResetDialog {...resetting} onClose={() => setResetting(null)} />}
       {error && !inviting && !deleting && !changingAccess && (
         <Alert severity="error">{error.message}</Alert>
       )}
@@ -74,166 +73,169 @@ export const PractitionerManagement = () => {
           onInvite={update.mutateAsync}
         />
       )}
-      <Paper
-        variant="outlined"
+      <PortalRecordStack
+        spacing={2}
         sx={{
           bgcolor: brand.surface,
+          border: '1px solid',
           borderColor: brand.border,
           borderRadius: 3,
           p: { sm: 3, xs: 2 },
         }}
       >
-        <Stack spacing={2}>
-          <Stack
-            direction={{ sm: 'row', xs: 'column' }}
-            spacing={1}
-            sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
-          >
-            <div>
-              <Typography component="h2" variant="h6">
-                Practitioner accounts
+        <Stack
+          direction={{ sm: 'row', xs: 'column' }}
+          spacing={1}
+          sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
+        >
+          <div>
+            <Typography component="h2" variant="h6">
+              Practitioner accounts
+            </Typography>
+            {accounts.data && (
+              <Typography color="text.secondary" variant="body2">
+                {accounts.data.accounts.length}{' '}
+                {accounts.data.accounts.length === 1 ? 'account' : 'accounts'}
               </Typography>
-              {accounts.data && (
-                <Typography color="text.secondary" variant="body2">
-                  {accounts.data.accounts.length}{' '}
-                  {accounts.data.accounts.length === 1 ? 'account' : 'accounts'}
-                </Typography>
-              )}
-            </div>
-            <Button
-              startIcon={<PersonAddOutlined />}
-              variant="contained"
-              onClick={() => {
-                update.reset();
-                setInviting(true);
-              }}
-            >
-              Invite practitioner
-            </Button>
-          </Stack>
-          {accounts.isPending && <p role="status">Loading accounts…</p>}
-          {accounts.data?.accounts.length === 0 && <p>No practitioner accounts yet.</p>}
-          {accounts.data?.accounts.map(account => (
-            <Paper
-              key={account.id}
-              variant="outlined"
-              sx={{
-                alignItems: 'center',
-                borderColor: brand.border,
-                borderRadius: 2,
-                columnGap: { sm: 2, xs: 1 },
-                display: 'grid',
-                gridTemplateAreas: {
-                  sm: '"identity status actions"',
-                  xs: '"identity actions" "status actions"',
-                },
-                gridTemplateColumns: {
-                  sm: 'minmax(0, 1fr) max-content auto',
-                  xs: 'minmax(0, 1fr) auto',
-                },
-                p: 1.5,
-                rowGap: 0.5,
-              }}
-            >
-              <Stack
-                direction="row"
-                spacing={1.25}
-                sx={{ alignItems: 'center', gridArea: 'identity', minWidth: 0 }}
-              >
-                <Avatar
-                  aria-hidden
-                  sx={{
-                    bgcolor: brand.tint,
-                    color: brand.teal,
-                    flexShrink: 0,
-                    fontSize: '.875rem',
-                    fontWeight: 700,
-                  }}
-                >
-                  {initials(account.name)}
-                </Avatar>
-                <div>
-                  <Stack
-                    direction="row"
-                    sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.75, mb: 0.35 }}
-                  >
-                    <Typography
-                      component="strong"
-                      sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}
-                    >
-                      {account.name}
-                    </Typography>
-                    <Chip
-                      icon={account.isAdmin ? <AdminPanelSettingsOutlined /> : undefined}
-                      label={
-                        account.role === 'student'
-                          ? 'Student'
-                          : account.isAdmin
-                            ? 'Practitioner admin'
-                            : 'Practitioner'
-                      }
-                      size="small"
-                      sx={{
-                        '& .MuiChip-icon': { color: 'inherit', fontSize: '1rem' },
-                        bgcolor:
-                          account.role === 'student'
-                            ? brand.attentionSurface
-                            : account.isAdmin
-                              ? brand.practitionerAdminSurface
-                              : brand.tint,
-                        color:
-                          account.role === 'student'
-                            ? brand.ink
-                            : account.isAdmin
-                              ? brand.discoveryHover
-                              : brand.teal,
-                        fontWeight: 700,
-                      }}
-                    />
-                  </Stack>
-                  <Typography
-                    color="text.secondary"
-                    sx={{ overflowWrap: 'anywhere' }}
-                    variant="body2"
-                  >
-                    {account.email}
-                  </Typography>
-                </div>
-              </Stack>
-              <Chip
-                size="small"
-                variant="outlined"
-                color={account.disabled ? 'warning' : account.active ? 'success' : 'default'}
-                label={
-                  account.disabled ? 'Suspended' : account.active ? 'Active' : 'Invite pending'
-                }
-                sx={{ gridArea: 'status', justifySelf: 'start', ml: { sm: 0, xs: '50px' } }}
-              />
-              <PractitionerActionsMenu
-                account={account}
-                busy={update.isPending}
-                ownAccount={account.id === accounts.data.ownAccountId}
-                onChangeAdmin={() => {
-                  update.reset();
-                  setChangingAccess(account);
-                }}
-                onDelete={() => {
-                  update.reset();
-                  setDeleting(account);
-                }}
-                onReset={() => setResetting({ account, authenticator: false })}
-                onResetAuthenticator={() => setResetting({ account, authenticator: true })}
-                onToggleAccess={() =>
-                  update.mutate({
-                    action: account.disabled ? 'restore' : 'suspend',
-                    id: account.id,
-                  })
-                }
-              />
-            </Paper>
-          ))}
+            )}
+          </div>
+          <Button
+            startIcon={<PersonAddOutlined />}
+            variant="contained"
+            onClick={() => {
+              update.reset();
+              setInviting(true);
+            }}
+          >
+            Invite practitioner
+          </Button>
         </Stack>
-      </Paper>
+        {accounts.isPending && <p role="status">Loading accounts…</p>}
+        {accounts.data?.accounts.length === 0 && <p>No practitioner accounts yet.</p>}
+        <PortalRecordList aria-label="Practitioner accounts">
+          <Stack spacing={2}>
+            {accounts.data?.accounts.map(account => (
+              <Paper
+                key={account.id}
+                variant="outlined"
+                sx={{
+                  alignItems: 'center',
+                  borderColor: brand.border,
+                  borderRadius: 2,
+                  columnGap: { sm: 2, xs: 1 },
+                  display: 'grid',
+                  gridTemplateAreas: {
+                    sm: '"identity status actions"',
+                    xs: '"identity actions" "status actions"',
+                  },
+                  gridTemplateColumns: {
+                    sm: 'minmax(0, 1fr) max-content auto',
+                    xs: 'minmax(0, 1fr) auto',
+                  },
+                  p: 1.5,
+                  rowGap: 0.5,
+                }}
+              >
+                <Stack
+                  direction="row"
+                  spacing={1.25}
+                  sx={{ alignItems: 'center', gridArea: 'identity', minWidth: 0 }}
+                >
+                  <Avatar
+                    aria-hidden
+                    sx={{
+                      bgcolor: brand.tint,
+                      color: brand.teal,
+                      flexShrink: 0,
+                      fontSize: '.875rem',
+                      fontWeight: 700,
+                    }}
+                  >
+                    {initials(account.name)}
+                  </Avatar>
+                  <div>
+                    <Stack
+                      direction="row"
+                      sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.75, mb: 0.35 }}
+                    >
+                      <Typography
+                        component="strong"
+                        sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}
+                      >
+                        {account.name}
+                      </Typography>
+                      <Chip
+                        icon={account.isAdmin ? <AdminPanelSettingsOutlined /> : undefined}
+                        label={
+                          account.role === 'student'
+                            ? 'Student'
+                            : account.isAdmin
+                              ? 'Practitioner admin'
+                              : 'Practitioner'
+                        }
+                        size="small"
+                        sx={{
+                          '& .MuiChip-icon': { color: 'inherit', fontSize: '1rem' },
+                          bgcolor:
+                            account.role === 'student'
+                              ? brand.attentionSurface
+                              : account.isAdmin
+                                ? brand.practitionerAdminSurface
+                                : brand.tint,
+                          color:
+                            account.role === 'student'
+                              ? brand.ink
+                              : account.isAdmin
+                                ? brand.discoveryHover
+                                : brand.teal,
+                          fontWeight: 700,
+                        }}
+                      />
+                    </Stack>
+                    <Typography
+                      color="text.secondary"
+                      sx={{ overflowWrap: 'anywhere' }}
+                      variant="body2"
+                    >
+                      {account.email}
+                    </Typography>
+                  </div>
+                </Stack>
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  color={account.disabled ? 'warning' : account.active ? 'success' : 'default'}
+                  label={
+                    account.disabled ? 'Suspended' : account.active ? 'Active' : 'Invite pending'
+                  }
+                  sx={{ gridArea: 'status', justifySelf: 'start', ml: { sm: 0, xs: '50px' } }}
+                />
+                <PractitionerActionsMenu
+                  account={account}
+                  busy={update.isPending}
+                  ownAccount={account.id === accounts.data.ownAccountId}
+                  onChangeAdmin={() => {
+                    update.reset();
+                    setChangingAccess(account);
+                  }}
+                  onDelete={() => {
+                    update.reset();
+                    setDeleting(account);
+                  }}
+                  onReset={() => setResetting({ account, authenticator: false })}
+                  onResetAuthenticator={() => setResetting({ account, authenticator: true })}
+                  onToggleAccess={() =>
+                    update.mutate({
+                      action: account.disabled ? 'restore' : 'suspend',
+                      id: account.id,
+                    })
+                  }
+                />
+              </Paper>
+            ))}
+          </Stack>
+        </PortalRecordList>
+      </PortalRecordStack>
       <Dialog
         aria-labelledby="practitioner-access-title"
         fullWidth
@@ -315,6 +317,6 @@ export const PractitionerManagement = () => {
           </Button>
         </DialogActions>
       </Dialog>
-    </Stack>
+    </PortalRecordStack>
   );
 };

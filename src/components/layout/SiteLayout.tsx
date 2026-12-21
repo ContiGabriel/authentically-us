@@ -4,6 +4,7 @@ import routes from '../../routes/site-routes.json';
 import {
   photoPageFlow,
   portalPageFlow,
+  portalWorkspaceMedia,
   publicPageFlow,
   publicPagePhotos,
 } from '../../theme/pageFlowStyles';
@@ -67,7 +68,14 @@ export const SiteLayout = () => {
   }, [path, location.hash, t, name]);
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        minHeight: '100dvh',
+        ...(portal && { [portalWorkspaceMedia]: { height: '100dvh', overflow: 'hidden' } }),
+      }}
+    >
       <SkipLink href="#main-content">{t('siteLayout.skipToContent')}</SkipLink>
       <SiteHeader hash={location.hash} path={path} />
       <Box

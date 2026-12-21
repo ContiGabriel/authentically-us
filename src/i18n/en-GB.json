@@ -547,10 +547,14 @@
     "workHours": "Work hours"
   },
   "portalNavigation": {
-    "currentSection": "{{navigation}}. Current section: {{section}}"
+    "currentSection": "{{navigation}}. Current section: {{section}}",
+    "myPractice": "My practice",
+    "practiceManagement": "Practice management"
   },
   "staffPortal": {
     "settings": "Settings",
+    "businessDetails": "Business details",
+    "cliniko": "Cliniko",
     "contactInboxTab": "Contact inbox",
     "contactInbox": "Contact inbox",
     "loadingTheDashboard": "Loading the dashboard…",

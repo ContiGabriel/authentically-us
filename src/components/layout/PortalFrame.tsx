@@ -1,43 +1,165 @@
 import { accountCardSx, accountPageSx } from '../../theme/accountStyles';
+import { portalRecordWorkspaceMedia, portalWorkspaceMedia } from '../../theme/pageFlowStyles';
+import { brand } from '../../theme/tokens';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
+import { useLocation } from '@tanstack/react-router';
+import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 export const PortalFrame = ({
   children,
+  fitRecords = false,
+  heading,
   labelledBy,
+  navigation,
 }: {
   children: ReactNode;
+  fitRecords?: boolean;
+  heading: ReactNode;
   labelledBy: string;
-}) => (
-  <Box
-    aria-labelledby={labelledBy}
-    component="section"
-    sx={{
-      ...accountPageSx,
-      boxSizing: 'border-box',
-      display: 'flex',
-      flex: '1 0 auto',
-      flexDirection: 'column',
-      maxWidth: '68rem',
-      mx: 'auto',
-      width: '100%',
-    }}
-  >
-    <Stack
-      spacing={3}
+  navigation?: ReactNode;
+}) => {
+  const pathname = useLocation({ select: location => location.pathname });
+  const contentRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    contentRef.current?.scrollTo({ top: 0 });
+  }, [pathname]);
+
+  return (
+    <Box
+      aria-labelledby={labelledBy}
+      component="section"
       sx={{
-        ...accountCardSx,
-        '& h1': {
-          fontSize: 'clamp(1.85rem, 4.5vw, 3rem)',
-          letterSpacing: '-.045em',
-          lineHeight: 1.08,
-          m: 0,
-        },
+        ...accountPageSx,
+        boxSizing: 'border-box',
+        display: 'flex',
         flex: '1 0 auto',
+        flexDirection: 'column',
+        maxWidth: { lg: navigation ? '86rem' : '68rem', xs: '68rem' },
+        mx: 'auto',
+        [portalWorkspaceMedia]: {
+          flex: '1 1 0',
+          minHeight: 0,
+          paddingBlock: 'clamp(1rem, 2.4vh, 2rem)',
+        },
+        width: '100%',
       }}
     >
-      {children}
-    </Stack>
-  </Box>
-);
+      <Box
+        sx={{
+          ...accountCardSx,
+          '& h1': {
+            fontSize: 'clamp(1.85rem, 4.5vw, 3rem)',
+            letterSpacing: '-.045em',
+            lineHeight: 1.08,
+            m: 0,
+          },
+          display: 'grid',
+          flex: '1 0 auto',
+          gridTemplateAreas: {
+            lg: navigation ? '"navigation heading" "navigation content"' : '"heading" "content"',
+            xs: navigation ? '"heading" "navigation" "content"' : '"heading" "content"',
+          },
+          gridTemplateColumns: {
+            lg: navigation ? '15.5rem minmax(0, 1fr)' : 'minmax(0, 1fr)',
+            xs: 'minmax(0, 1fr)',
+          },
+          gridTemplateRows: { lg: 'auto 1fr', xs: navigation ? 'auto auto 1fr' : 'auto 1fr' },
+          rowGap: 3,
+          ...(navigation && { padding: { lg: 0, xs: 'clamp(1.25rem, 3vw, 2.25rem)' } }),
+          [portalWorkspaceMedia]: {
+            flex: '1 1 0',
+            gridTemplateRows: 'auto minmax(0, 1fr)',
+            minHeight: 0,
+            rowGap: 0,
+          },
+        }}
+      >
+        <Box
+          sx={{
+            gridArea: 'heading',
+            minWidth: 0,
+            ...(navigation && { pt: { lg: 4.5 }, px: { lg: 4.5 } }),
+            [portalWorkspaceMedia]: {
+              borderBottom: `1px solid ${brand.border}`,
+              pb: 2.5,
+              ...(navigation && { pt: 3 }),
+            },
+          }}
+        >
+          {heading}
+        </Box>
+        {navigation && (
+          <Box
+            sx={{
+              bgcolor: { lg: brand.aboutSurface },
+              borderRadius: { lg: '1.3rem 0 0 1.3rem' },
+              borderRight: { lg: `1px solid ${brand.border}` },
+              gridArea: 'navigation',
+              minWidth: 0,
+              p: { lg: 2 },
+              [portalWorkspaceMedia]: {
+                minHeight: 0,
+                overflowY: 'auto',
+                overscrollBehaviorY: 'contain',
+                scrollbarWidth: 'thin',
+              },
+            }}
+          >
+            <Box
+              sx={{
+                maxHeight: { lg: 'calc(100dvh - 9rem)' },
+                overflowY: { lg: 'auto' },
+                [portalWorkspaceMedia]: {
+                  maxHeight: 'none',
+                  overflowY: 'visible',
+                  position: 'static',
+                },
+                position: { lg: 'sticky' },
+                pt: { lg: 2 },
+                top: '8rem',
+              }}
+            >
+              {navigation}
+            </Box>
+          </Box>
+        )}
+        <Box
+          aria-labelledby={labelledBy}
+          ref={contentRef}
+          role="region"
+          tabIndex={0}
+          sx={{
+            gridArea: 'content',
+            minWidth: 0,
+            ...(navigation && { pb: { lg: 4.5 }, px: { lg: 4.5 } }),
+            [portalWorkspaceMedia]: {
+              '&:focus-visible': { outlineOffset: -3 },
+              minHeight: 0,
+              overflowY: 'auto',
+              overscrollBehaviorY: 'contain',
+              pt: 3,
+              scrollbarGutter: 'stable',
+              scrollbarWidth: 'thin',
+            },
+            ...(fitRecords && {
+              [portalRecordWorkspaceMedia]: { pb: 2, pt: 2, scrollbarGutter: 'auto' },
+            }),
+          }}
+        >
+          <Stack
+            spacing={3}
+            sx={
+              fitRecords
+                ? { [portalRecordWorkspaceMedia]: { height: '100%', minHeight: 0 } }
+                : undefined
+            }
+          >
+            {children}
+          </Stack>
+        </Box>
+      </Box>
+    </Box>
+  );
+};

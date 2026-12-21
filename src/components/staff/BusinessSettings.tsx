@@ -1,10 +1,15 @@
 import { businessDetailsKey, type BusinessSettingsResponse } from '../../queries/businessQueries';
 import { ApiError, request } from '../../services/apiClient';
 import { businessDetailLimits, type BusinessDetails } from '../../services/businessDetails';
+import { SettingsSection } from './SettingsSection';
+import AccessibilityNewOutlined from '@mui/icons-material/AccessibilityNewOutlined';
+import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
+import LocationOnOutlined from '@mui/icons-material/LocationOnOutlined';
+import SaveOutlined from '@mui/icons-material/SaveOutlined';
+import StarBorderOutlined from '@mui/icons-material/StarBorderOutlined';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Divider from '@mui/material/Divider';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -48,11 +53,13 @@ const BusinessDetailsForm = ({
     type = 'text',
     optional = false,
     multiline = false,
+    helperText?: string,
   ) => (
     <TextField
       fullWidth
       disabled={save.isPending}
       label={label}
+      helperText={helperText}
       multiline={multiline}
       minRows={multiline ? 3 : undefined}
       required={!optional}
@@ -71,58 +78,74 @@ const BusinessDetailsForm = ({
   };
 
   return (
-    <Stack component="form" onSubmit={submit} spacing={3}>
-      <Stack spacing={0.5}>
-        <Typography component="h2" variant="h5">
-          Business details
-        </Typography>
-        <Typography color="text.secondary">
-          Manage the contact and visitor information displayed on the website and placement reports.
-        </Typography>
-      </Stack>
-      <Stack spacing={2}>
-        <Typography variant="h6">Practice information</Typography>
+    <Stack component="form" onSubmit={submit} spacing={2.5}>
+      <Typography color="text.secondary">
+        Manage the contact and visitor information displayed on the website and placement reports.
+      </Typography>
+      <SettingsSection
+        icon={BusinessOutlined}
+        title="Practice information"
+        description="Registered business and public contact details."
+      >
         <Box sx={columns}>
           {field('name', 'Registered business name')}
           {field('companyNumber', 'Company registration number')}
           {field('email', 'Contact email', 'email')}
           {field('phone', 'Contact telephone', 'tel')}
         </Box>
+      </SettingsSection>
+      <SettingsSection
+        icon={LocationOnOutlined}
+        title="Location and opening hours"
+        description="The contact page map and directions use this address."
+      >
         {field('addressLine1', 'Address line 1')}
         {field('addressLine2', 'Address line 2')}
-        <Typography color="text.secondary" variant="body2">
-          The contact page map and directions use this address.
-        </Typography>
-        {field('openingHours', 'Opening hours (optional)', 'text', true, true)}
-        <Typography color="text.secondary" variant="body2">
-          Enter the opening hours as you want them displayed, one line per day or group of days.
-        </Typography>
-      </Stack>
-      <Divider />
-      <Stack spacing={2}>
-        <Typography variant="h6">Accessibility contact</Typography>
-        <Typography color="text.secondary" variant="body2">
-          These details appear in the accessibility statement.
-        </Typography>
+        {field(
+          'openingHours',
+          'Opening hours (optional)',
+          'text',
+          true,
+          true,
+          'Enter one line per day or group of days.',
+        )}
+      </SettingsSection>
+      <SettingsSection
+        icon={AccessibilityNewOutlined}
+        title="Accessibility contact"
+        description="These details appear in the accessibility statement."
+      >
         {field('accessibilityName', 'Contact name and qualifications')}
         <Box sx={columns}>
           {field('accessibilityEmail', 'Accessibility email', 'email')}
           {field('accessibilityPhone', 'Accessibility telephone', 'tel')}
         </Box>
-      </Stack>
-      <Divider />
-      <Stack spacing={2}>
-        <Typography variant="h6">Google reviews</Typography>
-        {field('reviewUrl', 'Google review URL (optional)', 'url', true)}
-        <Typography color="text.secondary" variant="body2">
-          Leave blank to hide the review link in the footer.
-        </Typography>
-      </Stack>
+      </SettingsSection>
+      <SettingsSection
+        icon={StarBorderOutlined}
+        title="Google reviews"
+        description="Manage the review link in the website footer."
+      >
+        {field(
+          'reviewUrl',
+          'Google review URL (optional)',
+          'url',
+          true,
+          false,
+          'Leave blank to hide the review link.',
+        )}
+      </SettingsSection>
       {save.error && <Alert severity="error">{save.error.message}</Alert>}
-      <Stack direction={{ sm: 'row', xs: 'column' }} spacing={1}>
-        <Button type="submit" variant="contained" disabled={!changed || save.isPending}>
-          Save business details
-        </Button>
+      <Stack
+        direction={{ sm: 'row', xs: 'column' }}
+        spacing={1}
+        sx={{ alignItems: { sm: 'center', xs: 'stretch' }, justifyContent: 'flex-end' }}
+      >
+        {changed && (
+          <Typography color="text.secondary" variant="body2" sx={{ mr: 'auto' }}>
+            Unsaved changes
+          </Typography>
+        )}
         <Button
           disabled={!changed || save.isPending}
           onClick={() => {
@@ -137,6 +160,14 @@ const BusinessDetailsForm = ({
             Reload settings
           </Button>
         )}
+        <Button
+          type="submit"
+          variant="contained"
+          disabled={!changed || save.isPending}
+          startIcon={<SaveOutlined />}
+        >
+          {save.isPending ? 'Saving…' : 'Save business details'}
+        </Button>
       </Stack>
     </Stack>
   );

@@ -1,9 +1,10 @@
 import { routePaths } from '../../routes/routePaths';
 import { brand } from '../../theme/tokens';
+import { PortalCountPill } from './PortalCountPill';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
+import ListSubheader from '@mui/material/ListSubheader';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import { Link } from '@tanstack/react-router';
@@ -21,22 +22,21 @@ export type PortalMobileNavItem = {
 export const PortalMobileNav = ({
   ariaLabel,
   currentPath,
-  items,
+  groups,
 }: {
   ariaLabel: string;
   currentPath: string;
-  items: PortalMobileNavItem[];
+  groups: { items: PortalMobileNavItem[]; label: string }[];
 }) => {
   const { t } = useTranslation();
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const menuId = useId();
   const open = Boolean(anchor);
-  const currentItem = items.find(item => item.path === currentPath);
+  const currentItem = groups.flatMap(group => group.items).find(item => item.path === currentPath);
   const label = (item: PortalMobileNavItem) =>
     item.count && item.count > 0 && item.description
       ? `${item.label}, ${item.count} ${item.description}`
       : item.label;
-  const countText = (count: number) => (count > 99 ? '99+' : count);
 
   return (
     <Box component="nav" aria-label={ariaLabel}>
@@ -67,12 +67,7 @@ export const PortalMobileNav = ({
       >
         {currentItem?.label ?? ''}
         {currentItem && (currentItem.count ?? 0) > 0 && (
-          <Chip
-            aria-hidden
-            color="warning"
-            label={countText(currentItem.count ?? 0)}
-            size="small"
-          />
+          <PortalCountPill count={currentItem.count ?? 0} />
         )}
       </Button>
       <Menu
@@ -85,28 +80,58 @@ export const PortalMobileNav = ({
           paper: { sx: { minWidth: 'min(16rem, calc(100vw - 2rem))', mt: 0.5 } },
         }}
       >
-        {items.map(item => (
-          <MenuItem
-            aria-current={currentPath === item.path ? 'page' : undefined}
-            aria-label={label(item)}
-            component={Link}
-            key={item.path}
-            onClick={() => setAnchor(null)}
-            selected={currentPath === item.path}
-            sx={{
-              gap: 1.5,
-              justifyContent: 'space-between',
-              minHeight: 44,
-              whiteSpace: 'normal',
-            }}
-            to={item.path}
-          >
-            {item.label}
-            {(item.count ?? 0) > 0 && (
-              <Chip aria-hidden color="warning" label={countText(item.count ?? 0)} size="small" />
-            )}
-          </MenuItem>
-        ))}
+        {groups
+          .filter(group => group.items.length > 0)
+          .flatMap(group => [
+            <ListSubheader
+              key={group.label}
+              disableSticky
+              role="presentation"
+              sx={{
+                bgcolor: 'transparent',
+                color: brand.muted,
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                letterSpacing: '0.05em',
+                lineHeight: 2.5,
+                textTransform: 'uppercase',
+              }}
+            >
+              {group.label}
+            </ListSubheader>,
+            ...group.items.map(item => (
+              <MenuItem
+                aria-current={currentPath === item.path ? 'page' : undefined}
+                aria-label={label(item)}
+                component={Link}
+                key={item.path}
+                onClick={() => setAnchor(null)}
+                selected={currentPath === item.path}
+                sx={{
+                  '@media (prefers-reduced-motion: no-preference)': {
+                    transition: 'background-color 180ms ease-out, color 180ms ease-out',
+                  },
+                  '&:hover, &.Mui-focusVisible': { bgcolor: brand.contentActionHover },
+                  '&.Mui-selected': {
+                    bgcolor: brand.practitionerAdminSurface,
+                    color: brand.action,
+                  },
+                  '&.Mui-selected:hover': {
+                    bgcolor: brand.practitionerAdminSurface,
+                    color: brand.discoveryHover,
+                  },
+                  gap: 1.5,
+                  justifyContent: 'space-between',
+                  minHeight: 44,
+                  whiteSpace: 'normal',
+                }}
+                to={item.path}
+              >
+                {item.label}
+                {(item.count ?? 0) > 0 && <PortalCountPill count={item.count ?? 0} />}
+              </MenuItem>
+            )),
+          ])}
       </Menu>
     </Box>
   );

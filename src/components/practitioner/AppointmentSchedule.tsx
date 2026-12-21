@@ -1,5 +1,6 @@
 import { practitionerPortal } from '../../services/practitionerPortal';
 import { brand } from '../../theme/tokens';
+import { PortalRecordList, PortalRecordStack } from '../layout/PortalRecordList';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import LocationOnOutlined from '@mui/icons-material/LocationOnOutlined';
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
@@ -86,7 +87,7 @@ export const AppointmentSchedule = ({
     else days.set(day, [row]);
   }
   return (
-    <Stack spacing={3}>
+    <PortalRecordStack spacing={2.5}>
       {firstPage && (
         <Stack
           direction={{ md: 'row', xs: 'column' }}
@@ -153,46 +154,53 @@ export const AppointmentSchedule = ({
           </Stack>
         </Stack>
       )}
-      {[...days].map(([day, dayRows]) => (
-        <Stack key={day} spacing={1.25}>
-          <Typography component="h2" sx={{ fontWeight: 750 }} variant="h6">
-            {day}
-          </Typography>
-          <Stack component="ul" spacing={1} sx={{ listStyle: 'none', m: 0, p: 0 }}>
-            {dayRows.map(row => (
-              <Box
-                component="li"
-                key={row.id}
-                sx={{
-                  alignItems: { sm: 'center' },
-                  border: `1px solid ${brand.border}`,
-                  borderRadius: 2,
-                  display: 'grid',
-                  gap: { sm: 2, xs: 0.75 },
-                  gridTemplateColumns: { sm: 'minmax(0, 1fr) minmax(0, 15rem)', xs: '1fr' },
-                  px: 2,
-                  py: 1.5,
-                }}
-              >
-                <Stack spacing={0.25}>
-                  <Typography component="strong" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>
-                    {row.patient || 'Appointment'}
-                  </Typography>
-                  {row.discovery && (
-                    <Typography color="primary" variant="body2">
-                      Discovery call
-                    </Typography>
-                  )}
-                </Stack>
-                <Stack spacing={0.5} sx={{ overflowWrap: 'anywhere' }}>
-                  <AppointmentTime {...row} />
-                  <AppointmentLocation business={row.business} />
-                </Stack>
-              </Box>
-            ))}
-          </Stack>
+      <PortalRecordList aria-label="Upcoming appointment records" resetKey={rows[0]?.id}>
+        <Stack spacing={3}>
+          {[...days].map(([day, dayRows]) => (
+            <Stack key={day} spacing={1.25}>
+              <Typography component="h2" sx={{ fontWeight: 750 }} variant="h6">
+                {day}
+              </Typography>
+              <Stack component="ul" spacing={1} sx={{ listStyle: 'none', m: 0, p: 0 }}>
+                {dayRows.map(row => (
+                  <Box
+                    component="li"
+                    key={row.id}
+                    sx={{
+                      alignItems: { sm: 'center' },
+                      border: `1px solid ${brand.border}`,
+                      borderRadius: 2,
+                      display: 'grid',
+                      gap: { sm: 2, xs: 0.75 },
+                      gridTemplateColumns: { sm: 'minmax(0, 1fr) minmax(0, 15rem)', xs: '1fr' },
+                      px: 2,
+                      py: 1.5,
+                    }}
+                  >
+                    <Stack spacing={0.25}>
+                      <Typography
+                        component="strong"
+                        sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}
+                      >
+                        {row.patient || 'Appointment'}
+                      </Typography>
+                      {row.discovery && (
+                        <Typography color="primary" variant="body2">
+                          Discovery call
+                        </Typography>
+                      )}
+                    </Stack>
+                    <Stack spacing={0.5} sx={{ overflowWrap: 'anywhere' }}>
+                      <AppointmentTime {...row} />
+                      <AppointmentLocation business={row.business} />
+                    </Stack>
+                  </Box>
+                ))}
+              </Stack>
+            </Stack>
+          ))}
         </Stack>
-      ))}
-    </Stack>
+      </PortalRecordList>
+    </PortalRecordStack>
   );
 };

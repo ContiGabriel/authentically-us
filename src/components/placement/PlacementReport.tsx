@@ -1,4 +1,5 @@
 import { brand } from '../../theme/tokens';
+import { PortalRecordList, PortalRecordStack } from '../layout/PortalRecordList';
 import { formatMinutes } from './hours';
 import { HoursEntries } from './HoursEntries';
 import { HoursRange } from './HoursRange';
@@ -32,7 +33,7 @@ export const PlacementReport = ({
       : null;
 
   return (
-    <Stack spacing={3}>
+    <PortalRecordStack spacing={2.5}>
       {report && (
         <Box
           sx={{
@@ -91,43 +92,49 @@ export const PlacementReport = ({
           </Stack>
         </Box>
       )}
-      <Box
-        component="section"
+      <PortalRecordStack
+        role="region"
         aria-labelledby="placement-breakdown"
+        spacing={2}
         sx={{
           border: `1px solid ${brand.border}`,
           borderRadius: 3,
           p: { sm: 2.5, xs: 1.75 },
         }}
       >
-        <Stack spacing={2}>
-          <Stack
-            direction={{ sm: 'row', xs: 'column' }}
-            spacing={1.25}
-            sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
-          >
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', color: brand.teal }}>
-              <EventNoteOutlined aria-hidden="true" />
-              <Typography component="h2" id="placement-breakdown" sx={{ fontWeight: 750 }}>
-                Hours breakdown
-              </Typography>
-            </Stack>
-            {report && (
-              <Button
-                component="a"
-                href={download}
-                startIcon={<DownloadOutlined />}
-                variant="outlined"
-                sx={{ alignSelf: { sm: 'center', xs: 'flex-start' }, textTransform: 'none' }}
-              >
-                Download PDF
-              </Button>
-            )}
+        <Stack
+          direction={{ sm: 'row', xs: 'column' }}
+          spacing={1.25}
+          sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
+        >
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', color: brand.teal }}>
+            <EventNoteOutlined aria-hidden="true" />
+            <Typography component="h2" id="placement-breakdown" sx={{ fontWeight: 750 }}>
+              Hours breakdown
+            </Typography>
           </Stack>
-          <HoursRange change={changeRange} range={range} />
-          {report && <HoursEntries rows={report.rows} />}
+          {report && (
+            <Button
+              component="a"
+              href={download}
+              startIcon={<DownloadOutlined />}
+              variant="outlined"
+              sx={{ alignSelf: { sm: 'center', xs: 'flex-start' }, textTransform: 'none' }}
+            >
+              Download PDF
+            </Button>
+          )}
         </Stack>
-      </Box>
-    </Stack>
+        <HoursRange change={changeRange} range={range} />
+        {report && (
+          <PortalRecordList
+            aria-labelledby="placement-breakdown"
+            resetKey={`${range.from}:${range.to}`}
+          >
+            <HoursEntries rows={report.rows} />
+          </PortalRecordList>
+        )}
+      </PortalRecordStack>
+    </PortalRecordStack>
   );
 };

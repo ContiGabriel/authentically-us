@@ -3,6 +3,7 @@ import {
   type DiscoveryCall,
   type DiscoveryPeriod,
 } from '../../services/discoveryCalls';
+import { PortalRecordList, PortalRecordStack } from '../layout/PortalRecordList';
 import { DiscoveryAssignmentDialog } from './DiscoveryAssignmentDialog';
 import { DiscoveryCallCard } from './DiscoveryCallCard';
 import { DiscoveryCallDetails } from './DiscoveryCallDetails';
@@ -42,7 +43,7 @@ export const PractitionerDiscoveryCalls = ({ accountId }: { accountId: string })
     },
   });
   return (
-    <Stack spacing={2.5}>
+    <PortalRecordStack spacing={2}>
       <Typography color="text.secondary">
         Assignments move the discovery call between Cliniko calendars. Completed calls count towards
         their work hours once marked as attended in Cliniko.
@@ -58,8 +59,18 @@ export const PractitionerDiscoveryCalls = ({ accountId }: { accountId: string })
           mutation.reset();
         }}
       >
-        <Tab label="Upcoming" value="upcoming" />
-        <Tab label="History" value="history" />
+        <Tab
+          aria-controls="discovery-panel-upcoming"
+          id="discovery-tab-upcoming"
+          label="Upcoming"
+          value="upcoming"
+        />
+        <Tab
+          aria-controls="discovery-panel-history"
+          id="discovery-tab-history"
+          label="History"
+          value="history"
+        />
       </Tabs>
       {notice && (
         <Alert
@@ -101,37 +112,46 @@ export const PractitionerDiscoveryCalls = ({ accountId }: { accountId: string })
           in Cliniko settings.
         </Alert>
       )}
-      {calls.data?.configured && calls.data.rows.length === 0 && (
-        <Paper variant="outlined" sx={{ p: 3 }}>
-          <Typography>
-            {view === 'upcoming'
-              ? 'No upcoming discovery calls on this page.'
-              : 'No past discovery calls on this page.'}
-          </Typography>
-        </Paper>
-      )}
-      {calls.data?.rows.map(row => (
-        <DiscoveryCallCard
-          key={row.id}
-          row={row}
-          accountId={accountId}
-          busy={mutation.isPending}
-          onDetails={() => setDetails(row)}
-          onAssign={() => {
-            setNotice('');
-            mutation.reset();
-            setAssignment(row);
-          }}
-          onClaim={() => {
-            setNotice('');
-            mutation.mutate({ practitioner: accountId, row });
-          }}
-          onUnassign={() => {
-            setNotice('');
-            mutation.mutate({ practitioner: null, row });
-          }}
-        />
-      ))}
+      <PortalRecordList
+        aria-labelledby={`discovery-tab-${view}`}
+        id={`discovery-panel-${view}`}
+        resetKey={`${view}:${page}`}
+        role="tabpanel"
+      >
+        <Stack spacing={2}>
+          {calls.data?.configured && calls.data.rows.length === 0 && (
+            <Paper variant="outlined" sx={{ p: 3 }}>
+              <Typography>
+                {view === 'upcoming'
+                  ? 'No upcoming discovery calls on this page.'
+                  : 'No past discovery calls on this page.'}
+              </Typography>
+            </Paper>
+          )}
+          {calls.data?.rows.map(row => (
+            <DiscoveryCallCard
+              key={row.id}
+              row={row}
+              accountId={accountId}
+              busy={mutation.isPending}
+              onDetails={() => setDetails(row)}
+              onAssign={() => {
+                setNotice('');
+                mutation.reset();
+                setAssignment(row);
+              }}
+              onClaim={() => {
+                setNotice('');
+                mutation.mutate({ practitioner: accountId, row });
+              }}
+              onUnassign={() => {
+                setNotice('');
+                mutation.mutate({ practitioner: null, row });
+              }}
+            />
+          ))}
+        </Stack>
+      </PortalRecordList>
       {(page > 1 || calls.data?.hasNext) && (
         <Stack
           direction="row"
@@ -175,6 +195,6 @@ export const PractitionerDiscoveryCalls = ({ accountId }: { accountId: string })
             onClose={() => setDetails(undefined)}
           />
         )}
-    </Stack>
+    </PortalRecordStack>
   );
 };

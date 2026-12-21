@@ -59,12 +59,21 @@ export const publicPagePhotos: Readonly<Partial<Record<string, string>>> = {
   '/resources/somatic-reset': 'guide-somatic',
 };
 
+export const portalWorkspaceMedia = '@media (min-width: 1200px) and (min-height: 540px)';
+export const portalRecordWorkspaceMedia = '@media (min-width: 1200px) and (min-height: 700px)';
+
 export const portalPageFlow: CSSObject = {
   ...publicPageFlow,
   '&::after': { display: 'none' },
   display: 'flex',
   flexDirection: 'column',
   paddingBottom: 'clamp(1rem, 3vw, 3rem)',
+  [portalWorkspaceMedia]: {
+    flex: '1 1 0',
+    minHeight: 0,
+    overflowY: 'auto',
+    paddingBottom: 0,
+  },
 };
 
 const desktopPhotoFraming: Partial<

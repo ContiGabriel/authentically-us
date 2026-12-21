@@ -2,6 +2,12 @@ import { request } from '../../services/apiClient';
 import { ClinikoApiKey } from './ClinikoApiKey';
 import { ClinikoBookingGuide } from './ClinikoBookingGuide';
 import { ClinikoSettingsConfirmation, type SettingsAction } from './ClinikoSettingsConfirmation';
+import { SettingsSection } from './SettingsSection';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
+import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
+import LinkOutlined from '@mui/icons-material/LinkOutlined';
+import PhoneInTalkOutlined from '@mui/icons-material/PhoneInTalkOutlined';
+import SaveOutlined from '@mui/icons-material/SaveOutlined';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -155,19 +161,17 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
     </TextField>
   );
   return (
-    <Stack spacing={3}>
+    <Stack spacing={2.5}>
       <Alert severity={settings.setupComplete ? 'success' : 'info'}>
         {settings.setupComplete
           ? 'Cliniko configuration saved.'
           : 'Set up Cliniko to enable connected features across the website and practitioner portal.'}
       </Alert>
-      <Stack spacing={2.5}>
-        <Stack spacing={0.5}>
-          <Typography variant="h5">1. Connect your practice</Typography>
-          <Typography color="text.secondary">
-            Manage the connection to your Cliniko practice.
-          </Typography>
-        </Stack>
+      <SettingsSection
+        icon={LinkOutlined}
+        title="1. Connect your practice"
+        description="Manage the secure connection to your Cliniko account."
+      >
         <ClinikoApiKey
           busy={busy}
           hasApiKey={settings.hasApiKey}
@@ -204,10 +208,12 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
         >
           Test connection
         </Button>
-      </Stack>
-      <Divider />
-      <Stack spacing={2}>
-        <Typography variant="h5">2. Discovery calls</Typography>
+      </SettingsSection>
+      <SettingsSection
+        icon={PhoneInTalkOutlined}
+        title="2. Discovery calls"
+        description="Decide how online discovery calls are booked and how much time to reserve in Cliniko."
+      >
         {discoveryActive ? (
           <Stack
             direction={{ sm: 'row', xs: 'column' }}
@@ -265,6 +271,7 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
             {select('service', 'Appointment type', options?.services ?? [])}
             <Stack direction={{ sm: 'row', xs: 'column' }} spacing={2}>
               <TextField
+                fullWidth
                 label="Call minutes"
                 type="number"
                 value={draft.callMinutes}
@@ -272,6 +279,7 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
                 onChange={event => change('callMinutes', Number(event.target.value))}
               />
               <TextField
+                fullWidth
                 label="Admin minutes"
                 type="number"
                 value={draft.adminMinutes}
@@ -282,10 +290,12 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
             <ClinikoBookingGuide />
           </>
         )}
-      </Stack>
-      <Divider />
-      <Stack spacing={2}>
-        <Typography variant="h5">3. Validate and activate</Typography>
+      </SettingsSection>
+      <SettingsSection
+        icon={FactCheckOutlined}
+        title="3. Validate and activate"
+        description="Test the configuration before saving or activating connected features."
+      >
         {check?.checks.map(item => (
           <Alert
             key={item.label}
@@ -299,7 +309,11 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
           </Alert>
         ))}
         {error && <Alert severity="error">{error}</Alert>}
-        <Stack direction={{ sm: 'row', xs: 'column' }} spacing={1}>
+        <Stack
+          direction={{ sm: 'row', xs: 'column' }}
+          spacing={1}
+          sx={{ justifyContent: 'flex-end' }}
+        >
           <Button
             variant="outlined"
             disabled={busy || (!apiKey && !settings.hasApiKey)}
@@ -311,18 +325,34 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
             variant="contained"
             disabled={busy || !tested}
             onClick={() => askToConfirm('save')}
+            startIcon={<SaveOutlined />}
           >
             {draft.enabled ? 'Save and activate' : 'Save settings'}
           </Button>
-          <Button
-            color="error"
-            disabled={busy}
-            onClick={() => askToConfirm('clear-settings')}
-            sx={{ ml: { sm: 'auto' } }}
-          >
-            Clear all settings
-          </Button>
         </Stack>
+      </SettingsSection>
+      <Divider />
+      <Stack
+        direction={{ sm: 'row', xs: 'column' }}
+        spacing={2}
+        sx={{ alignItems: { sm: 'center', xs: 'stretch' }, justifyContent: 'space-between' }}
+      >
+        <Stack spacing={0.5}>
+          <Typography sx={{ fontWeight: 700 }}>Reset Cliniko configuration</Typography>
+          <Typography color="text.secondary" variant="body2">
+            Remove the saved connection and discovery call settings.
+          </Typography>
+        </Stack>
+        <Button
+          color="error"
+          variant="outlined"
+          disabled={busy}
+          onClick={() => askToConfirm('clear-settings')}
+          startIcon={<DeleteOutlined />}
+          sx={{ flexShrink: 0 }}
+        >
+          Clear all settings
+        </Button>
       </Stack>
       {confirm && (
         <ClinikoSettingsConfirmation
