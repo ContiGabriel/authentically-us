@@ -4,6 +4,7 @@ import { consultationLink } from '../../site';
 import { brand } from '../../theme/tokens';
 import { Action } from '../Action';
 import { ContactDetails } from './ContactDetails';
+import { FooterAccreditations } from './FooterAccreditations';
 import Box from '@mui/material/Box';
 import { styled } from '@mui/material/styles';
 import { Link } from '@tanstack/react-router';
@@ -19,6 +20,7 @@ const Footer = styled('footer')({
 });
 
 const FooterLinks = styled('div')({
+  alignItems: 'center',
   borderTop: `1px solid ${brand.footerDivider}`,
   display: 'flex',
   flexWrap: 'wrap',
@@ -72,6 +74,7 @@ export const SiteFooter = () => {
             </FooterContactLink>
           </div>
         </Box>
+        <FooterAccreditations />
         <FooterLinks>
           <span>{details.name}</span>
           <Link to={routePaths.terms}>{t('siteLayout.termsConditions')}</Link>

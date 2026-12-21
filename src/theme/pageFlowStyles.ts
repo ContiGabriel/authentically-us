@@ -74,6 +74,7 @@ export const publicPagePhotos: Readonly<Partial<Record<string, string>>> = {
   [routePaths.resources]: 'resources',
   [routePaths.therapy]: 'therapy-room',
   [routePaths.whatWeDo]: 'what-we-do-practice-room',
+  [routePaths.whereWeAre]: 'where-we-are-office-front',
   [routePaths.whoWeAre]: 'who-we-are-gateway-sunny',
   [routePaths.workplaceWellbeing]: 'workplace-wellbeing',
   '/resources/breathwork-basics': 'guide-breathwork',
@@ -121,6 +122,11 @@ const desktopPhotoFraming: Partial<
     size: `${desktopPhotoWidth} auto`,
     stops: desktopPhotoFade,
   },
+  'where-we-are-office-front': {
+    position: 'right 60%',
+    size: `${desktopPhotoWidth} auto`,
+    stops: desktopPhotoFade,
+  },
 };
 
 const mobilePhotoAspectRatios: Partial<Record<string, string>> = {
@@ -129,6 +135,7 @@ const mobilePhotoAspectRatios: Partial<Record<string, string>> = {
   'guide-somatic': '16 / 9',
   'practical-support-tools': '8 / 5',
   'therapy-room': '8 / 5',
+  'where-we-are-office-front': '4 / 3',
 };
 
 export const mobilePhotoHeadingStyles: CSSObject = {

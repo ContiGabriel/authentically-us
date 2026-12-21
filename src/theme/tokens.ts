@@ -65,6 +65,7 @@ export const lightBrand = {
   practitionerAdminSurface: '#f8e7f1',
   previewBorder: '#07566b2b',
   previewHeadingSurface: '#e5f2f4',
+  psychologyTodaySealBlue: '#477be4',
   quoteShadow: '#000b',
   reportBorder: '#d6e7eb',
   reportSurface: '#edf6f8',

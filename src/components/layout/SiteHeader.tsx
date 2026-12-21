@@ -50,6 +50,7 @@ export const SiteHeader = ({ hash, path }: { hash: string; path: string }) => {
   const aboutLinks: [string, string][] = [
     [t('siteLayout.whoWeAre'), routePaths.whoWeAre],
     [t('siteLayout.meetTheFounders'), `${routePaths.whoWeAre}#founders`],
+    [t('routes.whereWeAre'), routePaths.whereWeAre],
   ];
   const supportLinks: [string, string][] = [
     [t('siteLayout.allSupport'), routePaths.whatWeDo],
