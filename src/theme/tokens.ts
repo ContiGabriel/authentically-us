@@ -67,6 +67,7 @@ export const brand = {
   quoteShadow: '#000b',
   reportBorder: '#d6e7eb',
   reportSurface: '#edf6f8',
+  required: '#c62828',
   supervisionFeaturedBorder: '#cfe3e8',
   supervisionFeaturedSurface: '#eaf5f7',
   supportBlue: '#eaf4f5',

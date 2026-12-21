@@ -8,6 +8,7 @@ import { PracticalSupport } from './details/PracticalSupport';
 import { ResourceGuide } from './details/ResourceGuide';
 import { ResourceHub } from './details/ResourceHub';
 import { Services } from './details/Services';
+import { isSupportPagePath, SupportBreadcrumb } from './details/SupportBreadcrumb';
 import { Therapy } from './details/Therapy';
 import { Who } from './details/Who';
 import { WorkplaceWellbeing } from './details/WorkplaceWellbeing';
@@ -42,7 +43,10 @@ export const DetailPage = ({ path }: { path: string }) => {
   }
   const Page = pages[path];
   const heading = (
-    <h1>{Page ? t(routes[path as keyof typeof routes]) : t('detailPages.pageNotFound')}</h1>
+    <>
+      {isSupportPagePath(path) && <SupportBreadcrumb path={path} />}
+      <h1>{Page ? t(routes[path as keyof typeof routes]) : t('detailPages.pageNotFound')}</h1>
+    </>
   );
   return (
     <PageSection component="article">

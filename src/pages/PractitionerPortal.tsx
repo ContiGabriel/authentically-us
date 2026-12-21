@@ -18,13 +18,15 @@ import { useSupervisionRecords } from '../components/practitioner/useSupervision
 import { PractitionerInbox } from '../components/staff/PractitionerInbox';
 import { PractitionerManagement } from '../components/staff/PractitionerManagement';
 import { Settings } from '../components/staff/Settings';
+import { translateError } from '../i18n/translateError';
 import { practitionerSessionKey } from '../queries/accountQueries';
 import { useBookingConfigQuery } from '../queries/bookingQueries';
 import { useDiscoveryAttention } from '../queries/discoveryCallQueries';
 import { usePlacementTasks } from '../queries/placementTaskQueries';
-import { useInboxTaskCount } from '../queries/staffQueries';
+import { useInboxTaskCount, useStaffClinikoQuery } from '../queries/staffQueries';
 import { routePaths } from '../routes/routePaths';
 import { practitionerPortal } from '../services/practitionerPortal';
+import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
@@ -32,12 +34,14 @@ import Typography from '@mui/material/Typography';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate } from '@tanstack/react-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 const sessionKey = practitionerSessionKey;
 
-const message = (error: unknown) => (error instanceof Error ? error.message : 'Please try again.');
-
 export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) => {
+  const { t } = useTranslation();
+  const errorMessage = (error: unknown) =>
+    error instanceof Error ? translateError(t, error.message) : t('account.pleaseTryAgain');
   const hours = view === 'placement';
   const [inviteLink, closeInvite] = useOneTimeLink('invite');
   const invite = inviteLink?.token ?? '';
@@ -56,6 +60,7 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
   const signedIn = Boolean(account) && !invite;
   const config = useBookingConfigQuery();
   const configured = Boolean(config.data?.configured);
+  const cliniko = useStaffClinikoQuery(configured && !invite && account?.role === 'practitioner');
   const placements = usePlacementOverview(
     configured && signedIn && account?.role === 'practitioner',
   );
@@ -105,7 +110,7 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
   });
 
   if (!invite && !account && !enrolled) {
-    if (session.isFetching) return <p role="status">Checking your session…</p>;
+    if (session.isFetching) return <p role="status">{t('account.checkingYourSession')}</p>;
     return <Navigate replace to={routePaths.signIn} />;
   }
 
@@ -123,7 +128,9 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
     );
 
   const error =
-    action.error || (hours ? report.error : view === 'appointments' && appointments.error);
+    action.error ||
+    cliniko.error ||
+    (hours ? report.error : view === 'appointments' && appointments.error);
   const loading = hours
     ? account.role === 'student' && report.isPending
     : view === 'appointments' && appointments.isPending;
@@ -147,28 +154,50 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
     return <Navigate replace to={routePaths.practitionerSupervision} />;
   return (
     <PortalFrame labelledBy="practitioner-title">
-      <div>
-        <h1 id="practitioner-title">{portalPages[view].title}</h1>
-        <Typography color="text.secondary">{account.name}</Typography>
-      </div>
+      <Stack
+        direction={{ sm: 'row', xs: 'column' }}
+        spacing={1.5}
+        sx={{
+          alignItems: { sm: 'center', xs: 'stretch' },
+          justifyContent: 'space-between',
+        }}
+      >
+        <div>
+          <h1 id="practitioner-title">{t(portalPages[view].title)}</h1>
+          <Typography color="text.secondary">{account.name}</Typography>
+        </div>
+        {account.role === 'practitioner' && cliniko.data?.cliniko && (
+          <Button
+            component="a"
+            href={cliniko.data.cliniko}
+            rel="noreferrer"
+            startIcon={<OpenInNewOutlined />}
+            sx={{ alignSelf: { sm: 'center', xs: 'stretch' }, width: { sm: 'auto', xs: '100%' } }}
+            target="_blank"
+            variant="outlined"
+          >
+            {t('staffPortal.openCliniko')}
+          </Button>
+        )}
+      </Stack>
       {tabs.length > 0 && (
         <PractitionerNav
           attention={{
             discovery: {
               count: discoveryAttention.isError ? 0 : (discoveryAttention.data?.count ?? 0),
-              description: 'unassigned upcoming discovery calls',
+              description: t('practitionerPortal.unassignedDiscoveryCalls'),
             },
             inbox: {
               count: inbox.isError ? 0 : (inbox.data?.pendingCount ?? 0),
-              description: 'unresolved messages',
+              description: t('practitionerPortal.unresolvedMessages'),
             },
             review: {
               count: placementTasks.isError ? 0 : (placementTasks.data?.studentCount ?? 0),
-              description: 'students with hours to review',
+              description: t('practitionerPortal.studentsWithHoursToReview'),
             },
             supervision: {
               count: supervision.schedule.isError ? 0 : attentionCount,
-              description: 'sessions awaiting confirmation',
+              description: t('practitionerPortal.sessionsAwaitingConfirmation'),
             },
           }}
           tabs={tabs}
@@ -176,22 +205,20 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
         />
       )}
       {!configured && !config.isPending && (
-        <Alert severity="info">
-          Cliniko-powered features will be available after an administrator completes setup.
-        </Alert>
+        <Alert severity="info">{t('practitionerPortal.clinikoFeaturesRequireSetup')}</Alert>
       )}
       {view === 'settings' && canManagePractitioners && <Settings />}
-      {configured && error && <Alert severity="error">{message(error)}</Alert>}
-      {configured && loading && <p role="status">Loading…</p>}
+      {configured && error && <Alert severity="error">{errorMessage(error)}</Alert>}
+      {configured && loading && <p role="status">{t('practitionerPortal.loading')}</p>}
       {configured &&
         view === 'review' &&
         account.role === 'practitioner' &&
-        placements.isPending && <p role="status">Loading students…</p>}
+        placements.isPending && <p role="status">{t('practitionerPortal.loadingStudents')}</p>}
       {configured && view === 'review' && account.role === 'practitioner' && placements.error && (
-        <Alert severity="error">{placements.error.message}</Alert>
+        <Alert severity="error">{errorMessage(placements.error)}</Alert>
       )}
       {!tabs.includes(view) && (view !== 'review' || account.role !== 'practitioner') && (
-        <Alert severity="info">This page is unavailable for your account type.</Alert>
+        <Alert severity="info">{t('practitionerPortal.unavailableForAccountType')}</Alert>
       )}
       {configured &&
         view === 'review' &&
@@ -227,10 +254,10 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
           {(page > 1 || appointments.data.hasNext) && (
             <Stack direction="row" spacing={1}>
               <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
-                Previous
+                {t('practitionerPortal.previousPage')}
               </Button>
               <Button disabled={!appointments.data.hasNext} onClick={() => setPage(page + 1)}>
-                Next
+                {t('practitionerPortal.nextPage')}
               </Button>
             </Stack>
           )}

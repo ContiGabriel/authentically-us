@@ -7,9 +7,10 @@ import type {
 } from './interfaces';
 
 const fallback = 'Online booking is unavailable.';
+export type BookingResult = { reference: string; rescheduled?: boolean; start: string };
 const bookingService = {
   confirm: (body: BookingConfirmation) =>
-    request<{ reference: string; rescheduled?: boolean; start: string }>('/api/booking/confirm', {
+    request<BookingResult>('/api/booking/confirm', {
       body,
       fallback,
     }),

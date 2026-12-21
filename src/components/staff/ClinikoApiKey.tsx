@@ -78,7 +78,15 @@ export const ClinikoApiKey = ({
             </Typography>
           </div>
         </Stack>
-        <Stack direction="row" spacing={1} sx={{ flexShrink: 0, flexWrap: 'wrap' }}>
+        <Stack
+          direction={{ sm: 'row', xs: 'column' }}
+          spacing={1}
+          sx={{
+            alignItems: { sm: 'center', xs: 'stretch' },
+            flexShrink: 0,
+            flexWrap: 'wrap',
+          }}
+        >
           {replacementPending && (
             <Button disabled={busy} onClick={() => onChange('')}>
               Undo

@@ -39,7 +39,7 @@ export const SiteLayout = () => {
   const photo = publicPagePhotos[path];
   const portal =
     path === routePaths.admin ||
-    path === routePaths.adminPlacementHours ||
+    path.startsWith(routePaths.admin + '/') ||
     path === routePaths.practitioner ||
     path.startsWith(routePaths.practitioner + '/');
   const usePageFlow =

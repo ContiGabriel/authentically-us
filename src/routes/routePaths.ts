@@ -1,7 +1,10 @@
 export const routePaths = {
   accessibility: '/accessibility',
   admin: '/admin',
+  adminClinikoSettings: '/admin/cliniko-settings',
+  adminContactInbox: '/admin/contact-inbox',
   adminPlacementHours: '/admin/placement-hours',
+  adminPractitioners: '/admin/practitioners',
   adminPreview: '/admin-preview',
   bookingConfirmation: '/booking-confirmation',
   bookingPreview: '/booking-preview',

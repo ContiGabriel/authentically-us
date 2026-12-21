@@ -29,6 +29,7 @@ export const BookingContactFields = ({ busy }: { busy: boolean }) => {
               autoComplete="given-name"
               id={`${fieldId}-first-name`}
               name="firstName"
+              placeholder={t('customBooking.firstNamePlaceholder')}
               required
               slotProps={{ htmlInput: { maxLength: 50 } }}
             />
@@ -39,6 +40,7 @@ export const BookingContactFields = ({ busy }: { busy: boolean }) => {
               autoComplete="family-name"
               id={`${fieldId}-last-name`}
               name="lastName"
+              placeholder={t('customBooking.lastNamePlaceholder')}
               required
               slotProps={{ htmlInput: { maxLength: 255 } }}
             />
@@ -49,6 +51,7 @@ export const BookingContactFields = ({ busy }: { busy: boolean }) => {
               autoComplete="email"
               id={`${fieldId}-email`}
               name="email"
+              placeholder={t('contactForm.emailExample')}
               required
               slotProps={{ htmlInput: { maxLength: 254 } }}
               type="email"
@@ -60,12 +63,15 @@ export const BookingContactFields = ({ busy }: { busy: boolean }) => {
               autoComplete="tel"
               id={`${fieldId}-phone`}
               name="phone"
+              placeholder={t('customBooking.phoneNumberPlaceholder')}
               required
               slotProps={{ htmlInput: { maxLength: 40, minLength: 7 } }}
               type="tel"
             />
           </Box>
-          <Box sx={{ ...bookingFieldSx, gridColumn: '1 / -1' }}>
+          <Box
+            sx={{ ...bookingFieldSx, '& label::after': { content: 'none' }, gridColumn: '1 / -1' }}
+          >
             <label htmlFor={`${fieldId}-information`}>
               {t('customBooking.additionalInformation')}
             </label>
@@ -114,6 +120,7 @@ export const BookingContactFields = ({ busy }: { busy: boolean }) => {
               />
             }
             sx={{
+              '& .MuiFormControlLabel-asterisk': { color: brand.required },
               '& .MuiFormControlLabel-label': { lineHeight: 1.5 },
               alignItems: 'center',
               gridColumn: '1 / -1',

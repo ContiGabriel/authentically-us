@@ -1,3 +1,4 @@
+import { PageBreadcrumbs } from '../../components/layout/PageBreadcrumbs';
 import { resourceGuidePaths, type ResourceGuidePath } from '../../routes/resourceGuides';
 import { routePaths } from '../../routes/routePaths';
 import routeTitles from '../../routes/site-routes.json';
@@ -6,7 +7,6 @@ import ArrowBack from '@mui/icons-material/ArrowBack';
 import ArrowForward from '@mui/icons-material/ArrowForward';
 import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined';
 import Box from '@mui/material/Box';
-import Breadcrumbs from '@mui/material/Breadcrumbs';
 import Button from '@mui/material/Button';
 import ButtonBase from '@mui/material/ButtonBase';
 import Stack from '@mui/material/Stack';
@@ -17,15 +17,10 @@ import { useTranslation } from 'react-i18next';
 export const ResourceBreadcrumb = ({ path }: { path: ResourceGuidePath }) => {
   const { t } = useTranslation();
   return (
-    <Breadcrumbs
-      aria-label={t('resourceGuides.breadcrumb')}
-      sx={{ '& a': { textUnderlineOffset: '.16em' }, '& ol': { m: 0, p: 0 }, mb: 1.5 }}
-    >
-      <Link to={routePaths.resources}>{t('routes.resources')}</Link>
-      <Typography aria-current="page" color="text.primary" component="span" variant="inherit">
-        {t(routeTitles[path])}
-      </Typography>
-    </Breadcrumbs>
+    <PageBreadcrumbs
+      current={t(routeTitles[path])}
+      links={[{ label: t('routes.resources'), to: routePaths.resources }]}
+    />
   );
 };
 
