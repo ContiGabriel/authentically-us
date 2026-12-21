@@ -268,6 +268,7 @@
     "adminReportsPreview": "Admin reports preview",
     "authentically": "Authentically",
     "authenticallyUsCicHome": "Authentically Us CIC home",
+    "bacpAccreditation": "BACP registered member 398982, MBACP, Professional Standards Authority accredited register",
     "bookADiscoveryCall": "Book a Discovery Call",
     "breadcrumb": "Breadcrumb",
     "closeMenu": "Close menu",
@@ -284,6 +285,7 @@
     "myAccount": "My account",
     "myAccountWithAttention_one": "My account, {{count}} item needs attention",
     "myAccountWithAttention_other": "My account, {{count}} items need attention",
+    "ncpsAccreditation": "NCPS accredited registrant, MNCPS (Acc.), Professional Standards Authority accredited register",
     "meetTheFounders": "Meet the founders",
     "mentalHealthNeurodiversitySupport": "Mental health & neurodiversity support",
     "openMenu": "Open menu",
@@ -291,6 +293,8 @@
     "pageNotFound": "Page not found",
     "practicalSupport": "Practical support",
     "privacyPolicy": "Privacy Policy",
+    "professionalAccreditations": "Professional accreditations",
+    "psychologyTodayProfile": "Sarah Conti’s Psychology Today profile",
     "resources": "Resources",
     "signOut": "Sign out",
     "skipToContent": "Skip to content",
@@ -510,7 +514,7 @@
   "policies": {
     "accessibilityContact": "Accessibility contact",
     "accessibilitySupport": "Contact {{name}} at <email>{{email}}</email> or <phone>{{phone}}</phone> for help or to report an accessibility issue.",
-    "allocatedParkingIsAvailableDirectlyOutside": "Allocated parking is available directly outside. The offices are on the ground floor. There is a small raised threshold at reception and another at the main therapy room. The toilet is reached from the car park via a standard step and may be unsuitable for wheelchair users.",
+    "allocatedParkingIsAvailableDirectlyOutside": "Allocated parking is available directly outside. The offices are on the ground floor. There is a small raised threshold into our therapy rooms. The toilet is reached from the car park via a standard step and may be unsuitable for wheelchair users.",
     "artworkAndPhotographs": "Artwork and photographs",
     "authenticallyUsCicAimsToMake": "{{name}} aims to meet WCAG 2.2 Level AA. The site provides logical headings, keyboard navigation, visible focus indicators and image descriptions. You can choose a colour theme, larger text or reduced motion in Accessibility settings.",
     "authenticallyUsCicIsACommunity": "{{name}} is a community interest company registered in England and Wales (company number {{companyNumber}}). These terms apply to the use of this website and its services. Services are for adults aged 18 and over of all genders who have a neurodivergence diagnosis or self-identify as neurodivergent.",
@@ -597,6 +601,7 @@
     "termsConditions": "Terms & Conditions",
     "therapy": "Therapy",
     "whatWeDo": "Our Support",
+    "whereWeAre": "Where we are",
     "whoWeAre": "Who We Are"
   },
   "clientSpace": {
@@ -619,5 +624,25 @@
     "directions": "Get directions",
     "heading": "Get in touch",
     "intro": "Ask about counselling, practical support or visiting our practice."
+  },
+  "whereWeAre": {
+    "arrivalGuide": "Photos and arrival directions",
+    "findUs": "Find our practice",
+    "intro": "Our therapy rooms are in the Coach House at Court Farm in Norton, just outside Worcester. Use the map and photographs below to help you recognise the entrance and know what to expect when you arrive.",
+    "contactUs": "Contact us",
+    "gettingHere": "Getting here",
+    "fromWoodbury": "From Woodbury Lane",
+    "woodburyDirections": "Follow Woodbury Lane towards Norton and continue onto Church Lane near The Retreat Inn. Look for the red-brick Court Farm buildings and the gated entrance on your right. Turn right into the courtyard.",
+    "woodburyAlt": "Court Farm entrance on the right-hand side of Church Lane, beside the red-brick buildings.",
+    "fromNorton": "From Norton via Church Lane",
+    "nortonDirections": "Follow Church Lane from Norton towards Woodbury Lane, passing the junction with Hatfield Lane. Look for the red-brick wall and Court Farm sign on your left. Turn left into the courtyard through the entrance beside the sign.",
+    "nortonAlt": "Court Farm entrance on the left-hand side of Church Lane, with a red-brick wall, black sign and metal gate.",
+    "whenYouArrive": "When you arrive",
+    "courtFarmSign": "Look for the Court Farm sign",
+    "signAlt": "Black Court Farm sign with an illustrated well, mounted on a red-brick entrance wall.",
+    "entrance": "This black Court Farm sign is mounted on the brick wall at the entrance to the courtyard.",
+    "coachHouse": "Our therapy rooms and parking",
+    "officeAlt": "The front of the Coach House with the Authentically Us sign, doors numbered 1 and 2 and parking directly outside.",
+    "parking": "Once inside Court Farm, look for the Authentically Us sign at the Coach House, units 1 and 2. Allocated parking is available directly outside our rooms."
   }
 }

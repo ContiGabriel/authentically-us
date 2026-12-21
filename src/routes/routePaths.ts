@@ -32,6 +32,7 @@ export const routePaths = {
   terms: '/terms',
   therapy: '/therapy',
   whatWeDo: '/what-we-do',
+  whereWeAre: '/where-we-are',
   whoWeAre: '/who-we-are',
   workplaceWellbeing: '/workplace-wellbeing',
 } as const;

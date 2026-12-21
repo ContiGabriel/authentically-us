@@ -1,7 +1,9 @@
 import { ContactForm } from '../components/ContactForm';
 import { ContactHeader } from '../components/ContactHeader';
+import { PracticeLocationMap } from '../components/PracticeLocationMap';
 import { useBusinessDetails } from '../queries/businessQueries';
 import { routePaths } from '../routes/routePaths';
+import { practiceDirectionsHref } from '../services/businessDetails';
 import { brand } from '../theme/tokens';
 import DirectionsOutlined from '@mui/icons-material/DirectionsOutlined';
 import PlaceOutlined from '@mui/icons-material/PlaceOutlined';
@@ -16,12 +18,6 @@ import { useTranslation } from 'react-i18next';
 export const ContactPage = () => {
   const { t } = useTranslation();
   const details = useBusinessDetails();
-  const address = details.addressLine1 + ' ' + details.addressLine2;
-  const directions =
-    'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(address);
-  const mapUrl =
-    'https://maps.google.com/maps?output=embed&q=' +
-    encodeURIComponent(details.name + ', ' + address);
 
   return (
     <Box
@@ -90,7 +86,7 @@ export const ContactPage = () => {
             <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }} useFlexGap>
               <Button
                 component="a"
-                href={directions}
+                href={practiceDirectionsHref(details)}
                 rel="noopener noreferrer"
                 startIcon={<DirectionsOutlined />}
                 sx={{ textTransform: 'none' }}
@@ -102,22 +98,11 @@ export const ContactPage = () => {
               <Button component={Link} sx={{ textTransform: 'none' }} to={routePaths.accessibility}>
                 {t('detailPages.accessAndParkingInformation')}
               </Button>
+              <Button component={Link} sx={{ textTransform: 'none' }} to={routePaths.whereWeAre}>
+                {t('whereWeAre.arrivalGuide')}
+              </Button>
             </Stack>
-            <Box
-              component="iframe"
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              src={mapUrl}
-              sx={{
-                border: 0,
-                borderRadius: 2,
-                display: 'block',
-                flexGrow: { md: 1 },
-                height: { sm: 300, xs: 250 },
-                width: '100%',
-              }}
-              title={t('contactPage.locationMap')}
-            />
+            <PracticeLocationMap details={details} sx={{ flexGrow: { md: 1 } }} />
           </Stack>
         </Paper>
       </Box>

@@ -10,6 +10,7 @@ import { ResourceHub } from './details/ResourceHub';
 import { isSupportPagePath, SupportBreadcrumb } from './details/SupportBreadcrumb';
 import { SupportHub } from './details/SupportHub';
 import { Therapy } from './details/Therapy';
+import { WhereWeAre } from './details/WhereWeAre';
 import { Who } from './details/Who';
 import { WorkplaceWellbeing } from './details/WorkplaceWellbeing';
 import { Accessibility, Privacy, Terms } from './Policies';
@@ -26,6 +27,7 @@ const pages: Record<string, ComponentType> = {
   [routePaths.terms]: Terms,
   [routePaths.therapy]: Therapy,
   [routePaths.whatWeDo]: SupportHub,
+  [routePaths.whereWeAre]: WhereWeAre,
   [routePaths.whoWeAre]: Who,
   [routePaths.workplaceWellbeing]: WorkplaceWellbeing,
 };
@@ -46,6 +48,7 @@ export const DetailPage = ({ path }: { path: string }) => {
     <>
       {isSupportPagePath(path) && <SupportBreadcrumb path={path} />}
       {path === routePaths.resources && <PageBreadcrumbs current={t('routes.resources')} />}
+      {path === routePaths.whereWeAre && <PageBreadcrumbs current={t('routes.whereWeAre')} />}
       <h1>{Page ? t(routes[path as keyof typeof routes]) : t('detailPages.pageNotFound')}</h1>
     </>
   );

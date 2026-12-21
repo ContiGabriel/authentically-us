@@ -11,7 +11,7 @@ const founders = [
   {
     credentials: 'MBACP (Acc)',
     flipWatercolour: true,
-    image: 'carolyn-portrait-6866.jpg',
+    image: 'carolyn-headshot.jpg',
     name: 'Carolyn Ley',
     paragraphs: [
       'detailPages.carolynIsARegisteredCounsellorAnd',
@@ -21,7 +21,7 @@ const founders = [
   },
   {
     credentials: 'MNCPS (Acc)',
-    image: 'sarah-portrait.jpg',
+    image: 'sarah-headshot.jpg',
     name: 'Sarah Conti',
     paragraphs: ['detailPages.sarahIsACoFounderAnd', 'detailPages.sheHasWorkedInTheFields'],
     watercolour: 'sarah-watercolour',
@@ -63,10 +63,10 @@ export const Who = () => {
               >
                 <img
                   alt={name}
-                  height="200"
+                  height="640"
                   loading="lazy"
                   src={`/images/team/${image}`}
-                  width="160"
+                  width="480"
                 />
                 <h3>{name}</h3>
                 <p>

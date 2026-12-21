@@ -42,3 +42,10 @@ export const telephoneHref = (phone: string) => {
 
 export const emailHref = (email: string) =>
   'mailto:' + encodeURIComponent(email).replace('%40', '@');
+
+export const practiceAddress = (details: BusinessDetails) =>
+  details.addressLine1 + ' ' + details.addressLine2;
+
+export const practiceDirectionsHref = (details: BusinessDetails) =>
+  'https://www.google.com/maps/dir/?api=1&destination=' +
+  encodeURIComponent(practiceAddress(details));
