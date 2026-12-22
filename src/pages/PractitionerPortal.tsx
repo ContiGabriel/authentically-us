@@ -27,6 +27,7 @@ import { useBookingConfigQuery } from '../queries/bookingQueries';
 import { useDiscoveryAttention } from '../queries/discoveryCallQueries';
 import { usePlacementTasks } from '../queries/placementTaskQueries';
 import { useInboxTaskCount, useStaffClinikoQuery } from '../queries/staffQueries';
+import { useWorkAttention } from '../queries/workHoursQueries';
 import { routePaths } from '../routes/routePaths';
 import { practitionerPortal } from '../services/practitionerPortal';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
@@ -72,6 +73,7 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
   const discoveryAttention = useDiscoveryAttention(
     configured && canReviewTasks ? account?.id : undefined,
   );
+  const workAttention = useWorkAttention(canReviewTasks ? account?.id : undefined);
   const inbox = useInboxTaskCount(canReviewTasks);
   const placementTasks = usePlacementTasks(configured && canReviewTasks && hasStudents);
   const supervision = useSupervisionRecords(
@@ -144,7 +146,7 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
         : []
       : configured
         ? ['appointments', 'discovery', 'work', 'supervision', 'inbox']
-        : ['supervision', 'inbox'];
+        : ['work', 'supervision', 'inbox'];
   if (configured && account.role === 'practitioner' && hasStudents) tabs.push('review');
   const canManagePractitioners = account.role === 'practitioner' && Boolean(account.isAdmin);
   if (canManagePractitioners) {
@@ -242,6 +244,10 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
                 count: supervision.schedule.isError ? 0 : attentionCount,
                 description: t('practitionerPortal.sessionsAwaitingConfirmation'),
               },
+              work: {
+                count: workAttention.isError ? 0 : (workAttention.data?.count ?? 0),
+                description: t('practitionerPortal.workEntriesAwaitingReview'),
+              },
             }}
             tabs={tabs}
             view={view}
@@ -253,7 +259,8 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
         !config.isPending &&
         view !== 'business' &&
         view !== 'cliniko' &&
-        view !== 'help' && (
+        view !== 'help' &&
+        view !== 'work' && (
           <Alert severity="info">{t('practitionerPortal.clinikoFeaturesRequireSetup')}</Alert>
         )}
       {view === 'business' && canManagePractitioners && <BusinessSettings />}
@@ -285,7 +292,7 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
         placements.data &&
         !hasStudents && <Navigate replace to={routePaths.practitioner} />}
       {configured && view === 'review' && account.role === 'practitioner' && hasStudents && (
-        <PlacementReview canRemoveApproval={Boolean(account.isAdmin)} />
+        <PlacementReview isAdmin={Boolean(account.isAdmin)} />
       )}
       {view === 'inbox' && account.role === 'practitioner' && <PractitionerInbox />}
       {configured && account.role === 'practitioner' && view === 'discovery' && (
@@ -301,7 +308,7 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
           targetMinutes={account.targetMinutes}
         />
       )}
-      {configured && account.role === 'practitioner' && view === 'work' && (
+      {account.role === 'practitioner' && view === 'work' && (
         <PractitionerWorkHours key={account.id} accountId={account.id} />
       )}
       {account.role === 'practitioner' && view === 'supervision' && (

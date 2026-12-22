@@ -89,6 +89,16 @@ export const lightBrand = {
 type BrandToken = keyof typeof lightBrand;
 export type BrandPalette = Record<BrandToken, string>;
 
+export const printBrand = {
+  accent: lightBrand.action,
+  summary: lightBrand.practitionerAdminSurface,
+  stripe: '#fcf7fa',
+  border: '#eadbe4',
+  ink: lightBrand.ink,
+  muted: '#655d64',
+  white: lightBrand.white,
+} as const;
+
 export const darkBrand: BrandPalette = {
   ...lightBrand,
   action: '#f6a4d1',

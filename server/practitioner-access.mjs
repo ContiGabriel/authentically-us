@@ -1,6 +1,6 @@
 import { accountToken } from './account-cookie.mjs';
 import { isAdminSession } from './admin-session.mjs';
-import { linkId, londonDay } from './appointment-availability.mjs';
+import { linkId } from './appointment-availability.mjs';
 import { isDirectLocalRequest } from './auth-guards.mjs';
 import { readClinikoSettings } from './discovery-booking-config.mjs';
 import {
@@ -16,8 +16,7 @@ import {
 import { supervision } from './practitioner-supervision.mjs';
 import { appointments, fromCliniko, recordId } from './practitioner/cliniko-records.mjs';
 import { isDiscoveryAppointment } from './practitioner/discovery-call-cliniko.mjs';
-import { discoveryWorkEntry } from './practitioner/discovery-call-hours.mjs';
-import { discoverySources, listAssignments } from './practitioner/discovery-call-store.mjs';
+import { discoverySources } from './practitioner/discovery-call-store.mjs';
 import { discoveryCallRoute } from './practitioner/discovery-calls.mjs';
 import {
   listPractitionerOptions,
@@ -34,6 +33,7 @@ import {
 import { renderReport } from './practitioner/placement-report.mjs';
 import { readInput } from './practitioner/read-input.mjs';
 import { practitionerSessionRoute } from './practitioner/session-route.mjs';
+import { workHoursRoute } from './practitioner/work-hours-route.mjs';
 
 export const practitionerAccess = async (req, res, next) => {
   const path = req.url?.split('?')[0];
@@ -72,16 +72,42 @@ export const practitionerAccess = async (req, res, next) => {
     if (path === '/api/practitioner/session')
       return await practitionerSessionRoute({ local, origin, post, reply, req, res, token });
 
-    const config = path === '/api/practitioner/supervision' ? null : await readClinikoSettings();
-    if (config && !config.setupComplete) return reply(503, { error: 'Cliniko setup is required.' });
+    if (path === '/api/practitioner/work-hours') {
+      const account = await practitionerSession(token, local);
+      if (!account) return reply(401, { error: 'Sign in to continue.' });
+      const config = await readClinikoSettings().catch(() => null);
+      return await workHoursRoute({
+        account,
+        authorise: async connection => {
+          const current = await practitionerSession(token, local, connection);
+          return current?.role === 'practitioner' && current.id === account.id;
+        },
+        config,
+        input: post && account.role === 'practitioner' ? await readInput(req) : undefined,
+        post,
+        reply,
+        res,
+        url,
+      });
+    }
     const management = path === '/api/admin/practitioners';
     const sharedReview = path === '/api/placement-review';
     const reviewing = sharedReview || management;
+    const placementDownload = sharedReview && !post && url.searchParams.get('format') === 'pdf';
+    const config =
+      path === '/api/practitioner/supervision' || placementDownload
+        ? null
+        : await readClinikoSettings();
+    if (config && !config.setupComplete) return reply(503, { error: 'Cliniko setup is required.' });
     if (reviewing) {
       const rootAdmin = isAdminSession(accountToken(req));
       const reviewer = rootAdmin ? null : await practitionerSession(token, local);
-      const admin = rootAdmin || Boolean(reviewer?.isAdmin);
+      const admin = rootAdmin || (reviewer?.role === 'practitioner' && Boolean(reviewer.isAdmin));
       if (!admin && !reviewer) return reply(401, { error: 'Sign in to continue.' });
+      if (placementDownload && !admin)
+        return reply(403, {
+          error: 'Admin sign-in required to download student placement reports.',
+        });
       if (!admin && (management || reviewer?.role !== 'practitioner'))
         return reply(403, {
           error: management
@@ -109,9 +135,13 @@ export const practitionerAccess = async (req, res, next) => {
         return await listPractitionerOptions(reply);
       if (management && url.searchParams.get('view') === 'cliniko-email')
         return await practitionerInvitationEmail(url.searchParams.get('id'), reply);
-      if (url.searchParams.get('view') === 'placement-overview')
+      if (!placementDownload && url.searchParams.get('view') === 'placement-overview')
         return reply(200, { students: await placementOverview() });
-      if (sharedReview && url.searchParams.get('view') === 'placement-tasks') {
+      if (
+        sharedReview &&
+        !placementDownload &&
+        url.searchParams.get('view') === 'placement-tasks'
+      ) {
         const from = url.searchParams.get('from');
         const to = url.searchParams.get('to');
         if (
@@ -154,9 +184,8 @@ export const practitionerAccess = async (req, res, next) => {
         reply,
         url,
       });
-    const workHours = path === '/api/practitioner/work-hours';
     const supervisionPage = path === '/api/practitioner/supervision';
-    if ((workHours || supervisionPage) && account.role !== 'practitioner')
+    if (supervisionPage && account.role !== 'practitioner')
       return reply(403, { error: 'This page is available to regular practitioners.' });
     if (supervisionPage)
       return await supervision({
@@ -201,7 +230,7 @@ export const practitionerAccess = async (req, res, next) => {
         })),
       });
     }
-    if (!reviewing && !workHours && account.role !== 'student')
+    if (!reviewing && account.role !== 'student')
       return reply(403, { error: 'Placement hours are available to students only.' });
     const from = url.searchParams.get('from');
     const to = url.searchParams.get('to');
@@ -213,49 +242,16 @@ export const practitionerAccess = async (req, res, next) => {
     )
       return reply(400, { error: 'Choose a date range of up to one year.' });
     const [start, end] = bounds(from, to);
-    if (workHours) {
-      const entries = new Map();
-      const sources = await discoverySources(config);
-      for (let currentPage = 1; currentPage <= 200; currentPage++) {
-        const { hasNext, rows } = await appointments(account.id, String(currentPage), start, end);
-        const metadata = await listAssignments(
-          rows.filter(row => isDiscoveryAppointment(row, sources)).map(recordId),
-        );
-        for (const row of rows) {
-          if (row.patient_arrived !== true || row.deleted_at) continue;
-          const entry = isDiscoveryAppointment(row, sources)
-            ? discoveryWorkEntry(row, account.id, sources, metadata.get(recordId(row)))
-            : eligible(row, account.id, from);
-          if (entry && isInRange(entry.starts, from, to)) entries.set(entry.id, entry);
-        }
-        if (!hasNext) {
-          const byDate = new Map();
-          for (const entry of entries.values()) {
-            const date = londonDay.format(new Date(entry.starts));
-            const total = byDate.get(date) ?? {
-              adminMinutes: 0,
-              contactMinutes: 0,
-              date,
-              discoveryCalls: 0,
-              sessions: 0,
-            };
-            total.sessions++;
-            total.contactMinutes += entry.minutes;
-            total.adminMinutes += entry.adminMinutes ?? (entry.minutes === 50 ? 10 : 0);
-            if (entry.discovery) total.discoveryCalls++;
-            byDate.set(date, total);
-          }
-          return reply(200, {
-            rows: [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date)),
-          });
-        }
-      }
-      return reply(400, { error: 'Too many appointments in this range. Choose a shorter period.' });
-    }
     const rows = (await approvedHours(account.id, start, end)).filter(row =>
       isInRange(row.starts, from, to),
     );
     const minutes = rows.reduce((total, row) => total + Number(row.minutes), 0);
+    if (placementDownload || (!reviewing && url.searchParams.get('format') === 'pdf')) {
+      const document = await renderReport(account.name, from, to, rows, minutes);
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', 'attachment; filename="placement-hours.pdf"');
+      return res.writeHead(200).end(document);
+    }
     if (reviewing) {
       const { hasNext, rows: candidates } = await appointments(account.id, page, start, end);
       const sources = await discoverySources(config);
@@ -273,12 +269,6 @@ export const practitionerAccess = async (req, res, next) => {
         minutes,
         rows,
       });
-    }
-    if (url.searchParams.get('format') === 'pdf') {
-      const document = await renderReport(account.name, from, to, rows, minutes);
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', 'attachment; filename="placement-hours.pdf"');
-      return res.writeHead(200).end(document);
     }
     return reply(200, { minutes, rows, totalMinutes: await totalApprovedMinutes(account.id) });
   } catch (error) {

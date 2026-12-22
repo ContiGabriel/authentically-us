@@ -83,9 +83,9 @@ export const workIssues: HelpIssue[] = [
     id: 'missing-work-hours',
     keywords: 'work hours total zero attendance missing hours no patient arrived clinic',
     steps: [
-      'Check your date range and select Apply dates. Open the appointment in Cliniko and confirm it belongs to you and the client was marked as arrived or attended.',
-      'Cancelled, missed and unfinished appointments are excluded. Check discovery calls are assigned to the practitioner who actually attended the call.',
-      'Correct any inaccurate records in Cliniko and refresh Work hours.',
+      'Check Needs review, This month and History. Open the appointment in Cliniko and confirm it belongs to you and has ended.',
+      'Cancelled, missed and unfinished appointments are excluded from automatic import. Check discovery calls were assigned to the practitioner who handled the call.',
+      'Use Refresh this month for recent appointments. Confirm the work entry before it contributes to your totals. Ask an administrator for help if an appointment was deleted before it could be captured.',
     ],
     title: 'No attended appointments in this period or work hours are missing',
   },
@@ -95,19 +95,53 @@ export const workIssues: HelpIssue[] = [
     steps: [
       'Work hours includes both client contact and credited administration. A regular 50-minute session adds 10 minutes of administration.',
       'A discovery call uses the configured or recorded call and administration durations. Other appointment lengths are counted using their actual eligible duration.',
-      'If the duration appears wrong, compare the appointment start and end or discovery call configuration before asking the administrator to investigate.',
+      'Select Review or View / edit to enter the actual contact and administration minutes, then Confirm worked. The original values and review history remain available.',
     ],
     title: 'Why have administration minutes been added?',
   },
   {
-    id: 'work-range',
-    keywords: 'choose a date range of up to one year from to apply dates report load failed',
+    id: 'work-sync',
+    keywords:
+      'cliniko could not be refreshed deleted appointment disconnected work hours sync pending',
     steps: [
-      'Choose a period of up to 366 days ending no later than today. Use a shorter range if there are too many appointments to retrieve.',
-      'Apply dates and wait for the calculation to finish. Break a longer reporting period into non-overlapping ranges if needed.',
-      'If the same shorter range still fails, ask the administrator to check the Cliniko connection.',
+      'Previously saved entries remain available for review during a Cliniko outage or when an appointment is deleted.',
+      'The website automatically retries synchronisation. Use Refresh this month to check recent entries after the connection is restored.',
+      'If the warning continues, ask an administrator to check the Cliniko connection. An appointment must be captured before it can be retained in the work log.',
     ],
-    title: 'Too many appointments in this range. Choose a shorter period.',
+    title: 'Cliniko could not be refreshed',
+  },
+  {
+    id: 'work-review',
+    keywords:
+      'work hours entry has changed confirm worked not worked invalid contact admin minutes needs review correct',
+    steps: [
+      'Enter whole contact and administration minutes totalling between 1 and 1440 minutes. Use Not worked for an appointment you did not work.',
+      'If the entry has changed, close the review dialog, open the entry again and use the latest saved values.',
+      'Select View / edit to correct a confirmed or excluded entry. Its review history shows the original decision and subsequent corrections.',
+    ],
+    title: 'Cannot confirm or correct a work hours entry',
+  },
+  {
+    id: 'work-manual',
+    keywords:
+      'manual entry reference already used choose valid work date activity duplicate add confirmed entry',
+    steps: [
+      'Check Needs review and History first to make sure the work has not already been recorded. Use Add manual entry for work missing from the log.',
+      'Choose a date no later than today, select an activity and enter whole client contact and administration minutes. Use admin minutes for other work such as training or meetings.',
+      'If a save is uncertain or the entry reference has already been used, check your saved records before adding another entry. Use View / edit to correct an existing manual entry or mark a duplicate as Not worked.',
+    ],
+    title: 'Cannot add manual work hours or a duplicate entry was recorded',
+  },
+  {
+    id: 'work-report',
+    keywords:
+      'work hours report pdf download all time date range report could not be downloaded empty totals',
+    steps: [
+      'Select Download report and choose the correct From and To dates. Use All time if you need your complete confirmed history.',
+      'Confirm any outstanding work entries before downloading. The PDF includes only confirmed hours within the selected dates, including manual entries.',
+      'If the download fails, check that you are still signed in, then try again. Reports can be downloaded even when Cliniko is disconnected.',
+    ],
+    title: 'Work hours report is missing entries or could not be downloaded',
   },
 ];
 
@@ -332,5 +366,16 @@ export const reviewIssues: HelpIssue[] = [
       'Refresh after approving sessions to update the overview and notification.',
     ],
     title: 'The placement notification does not match the report period',
+  },
+  {
+    id: 'review-report',
+    keywords:
+      'download student placement report pdf admin sign-in required missing hours report period',
+    steps: [
+      'Sign in with a practice administrator or practitioner administrator account and select Review hours for the student.',
+      'Choose the required dates, select Apply dates, then Download PDF. The report uses the saved approved hours for the selected period.',
+      'Check that all eligible sessions have been approved. If the download fails, check that you are still signed in and try again.',
+    ],
+    title: 'Cannot download a student’s placement hours report',
   },
 ];

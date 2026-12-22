@@ -251,9 +251,7 @@ export const StaffPortal = () => {
         )}
       </Stack>
       {activePath === routePaths.adminPractitioners && configured && <PractitionerManagement />}
-      {activePath === routePaths.adminPlacementHours && configured && (
-        <PlacementReview canRemoveApproval />
-      )}
+      {activePath === routePaths.adminPlacementHours && configured && <PlacementReview isAdmin />}
     </PortalFrame>
   );
 };

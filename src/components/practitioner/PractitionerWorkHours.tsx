@@ -1,143 +1,250 @@
-import { practitionerPortal } from '../../services/practitionerPortal';
-import { brand } from '../../theme/tokens';
+import { workHoursKey } from '../../queries/workHoursQueries';
+import {
+  practitionerPortal,
+  type ManualWorkEntry,
+  type WorkEntry,
+  type WorkHoursReview,
+} from '../../services/practitionerPortal';
+import { PortalCountPill } from '../layout/PortalCountPill';
 import { PortalRecordList, PortalRecordStack } from '../layout/PortalRecordList';
-import { formatMinutes, recentRange } from '../placement/hours';
-import { HoursRange } from '../placement/HoursRange';
-import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
+import { ManualWorkEntryDialog } from './ManualWorkEntryDialog';
+import { WorkHoursEntry } from './WorkHoursEntry';
+import { workMonth } from './workHoursGrouping';
+import { WorkHistory, WorkHoursSummary, WorkWeeks } from './WorkHoursGroups';
+import { WorkHoursReportDialog } from './WorkHoursReportDialog';
+import { WorkHoursReviewDialog } from './WorkHoursReviewDialog';
+import AddOutlined from '@mui/icons-material/AddOutlined';
+import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
+import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
 import Alert from '@mui/material/Alert';
-import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-const ukDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
-const workDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
-const card = { borderRadius: 2, p: { sm: 3, xs: 2 } };
-
+const months = new Intl.DateTimeFormat('en-GB', {
+  month: 'long',
+  timeZone: 'Europe/London',
+  year: 'numeric',
+});
+const today = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: 'Europe/London' });
+type View = 'month' | 'history' | 'pending';
 export const PractitionerWorkHours = ({ accountId }: { accountId: string }) => {
-  const [range, setRange] = useState(recentRange);
+  const [view, setView] = useState<View>('month');
+  const [selected, setSelected] = useState<WorkEntry>();
+  const [manualOpen, setManualOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+  const cache = useQueryClient();
+  const key = workHoursKey(accountId);
   const report = useQuery({
-    queryFn: () => practitionerPortal.workHours(range),
-    queryKey: ['practitioner-private', accountId, 'work-hours', range],
+    queryFn: () => practitionerPortal.workHours(),
+    queryKey: [...key, 'records'],
+    refetchInterval: 60_000,
     retry: false,
   });
-  const totals = report.data?.rows.reduce(
-    (sum, row) => ({
-      admin: sum.admin + row.adminMinutes,
-      contact: sum.contact + row.contactMinutes,
-      discovery: sum.discovery + (row.discoveryCalls ?? 0),
-      sessions: sum.sessions + row.sessions,
-    }),
-    { admin: 0, contact: 0, discovery: 0, sessions: 0 },
-  );
+  const invalidate = () => cache.invalidateQueries({ queryKey: key });
+  const add = useMutation({
+    mutationFn: (entry: ManualWorkEntry) => practitionerPortal.addWorkHours(entry),
+    onError: async () => {
+      await invalidate();
+    },
+    onSuccess: async (_, entry) => {
+      setManualOpen(false);
+      setNotice('Manual work hours added.');
+      setView(entry.date.startsWith(workMonth()) ? 'month' : 'history');
+      await invalidate();
+    },
+  });
+  const save = useMutation({
+    mutationFn: (input: WorkHoursReview) => practitionerPortal.updateWorkHours(input),
+    onError: async () => {
+      await invalidate();
+    },
+    onSuccess: async () => {
+      setSelected(undefined);
+      setNotice('Work hours updated.');
+      await invalidate();
+    },
+  });
+  const refresh = useMutation({
+    mutationFn: () =>
+      practitionerPortal.refreshWorkHours({ from: workMonth() + '-01', to: today.format() }),
+    onSuccess: async result => {
+      if (result.sync.status === 'synced') setNotice('Work hours refreshed.');
+      await invalidate();
+    },
+  });
+  const rows = report.data?.rows ?? [];
+  const monthDate = new Date(report.dataUpdatedAt);
+  const month = workMonth(monthDate);
+  const current = rows.filter(row => row.date.startsWith(month));
+  const history = rows.filter(row => !row.date.startsWith(month));
+  const pending = rows.filter(row => row.status === 'pending');
+  const earliestDate = rows
+    .filter(row => row.status === 'confirmed')
+    .reduce<string | undefined>(
+      (earliest, row) => (!earliest || row.date < earliest ? row.date : earliest),
+      undefined,
+    );
+  const review = (row: WorkEntry) => {
+    save.reset();
+    setNotice('');
+    setSelected(row);
+  };
+  const sync = report.data?.sync;
   return (
     <PortalRecordStack spacing={2}>
-      <Typography color="text.secondary">
-        Hours from individual Cliniko appointments marked as attended. A 50-minute session includes
-        10 minutes of admin. Assigned discovery calls use their recorded call and admin durations.
-      </Typography>
-      <HoursRange change={setRange} range={range} />
-      {report.isPending && <p role="status">Loading work hours…</p>}
-      {report.error && <Alert severity="error">{report.error.message}</Alert>}
-      {report.data && totals && (
-        <>
-          <Paper
+      <Stack spacing={1}>
+        <Typography color="text.secondary">
+          Review completed appointments and confirm the hours you actually worked. Your saved log is
+          retained independently of Cliniko.
+        </Typography>
+        <Stack
+          direction={{ sm: 'row', xs: 'column' }}
+          spacing={1}
+          sx={{ alignItems: { sm: 'center' }, flexWrap: 'wrap' }}
+          useFlexGap
+        >
+          <Button
+            startIcon={<AddOutlined />}
+            variant="contained"
+            onClick={() => {
+              add.reset();
+              setNotice('');
+              setManualOpen(true);
+            }}
+          >
+            Add manual entry
+          </Button>
+          <Button
+            startIcon={<DownloadOutlined />}
             variant="outlined"
-            sx={{ ...card, bgcolor: brand.tint, borderColor: brand.border }}
+            onClick={() => setReportOpen(true)}
           >
-            <Stack spacing={2}>
-              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                <ScheduleOutlined aria-hidden sx={{ color: brand.teal, fontSize: 32 }} />
-                <Box>
-                  <Typography component="h2" variant="body2">
-                    Total hours worked
-                  </Typography>
-                  <Typography
-                    sx={{ color: brand.teal, fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}
-                    variant="h4"
-                  >
-                    {formatMinutes(totals.contact + totals.admin)}
-                  </Typography>
-                  <Typography color="text.secondary" variant="body2">
-                    {workDate.formatRange(new Date(range.from), new Date(range.to))}
-                  </Typography>
-                </Box>
-              </Stack>
-              <Box
-                component="dl"
-                sx={{
-                  display: 'grid',
-                  gap: 1,
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(8rem, 1fr))',
-                  m: 0,
-                }}
-              >
-                {[
-                  ['Client contact', formatMinutes(totals.contact)],
-                  ['Admin time', formatMinutes(totals.admin)],
-                  ['Attended sessions', totals.sessions],
-                  ['Discovery calls', totals.discovery],
-                ].map(([label, value]) => (
-                  <Box key={label} sx={{ bgcolor: brand.surface, borderRadius: 1.5, p: 1.25 }}>
-                    <Typography component="dt" color="text.secondary" variant="body2">
-                      {label}
-                    </Typography>
-                    <Typography
-                      component="dd"
-                      sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700, m: 0 }}
-                      variant="h6"
-                    >
-                      {value}
-                    </Typography>
-                  </Box>
-                ))}
-              </Box>
-            </Stack>
-          </Paper>
-          <Typography component="h2" variant="h6" id="work-hours-breakdown">
-            Daily breakdown
-          </Typography>
-          <PortalRecordList
-            aria-labelledby="work-hours-breakdown"
-            resetKey={`${range.from}:${range.to}`}
+            Download report
+          </Button>
+          <Button
+            startIcon={<RefreshOutlined />}
+            variant="outlined"
+            disabled={refresh.isPending || sync?.status === 'disconnected'}
+            onClick={() => {
+              setNotice('');
+              refresh.mutate();
+            }}
+            sx={{ flexShrink: 0 }}
           >
-            <Paper variant="outlined" sx={card}>
-              {report.data.rows.length === 0 && (
-                <Typography>No attended appointments in this period.</Typography>
-              )}
-              {report.data.rows.map(row => (
-                <Stack
-                  key={row.date}
-                  direction={{ sm: 'row', xs: 'column' }}
-                  spacing={1}
-                  sx={{
-                    borderColor: 'divider',
-                    borderTop: 1,
-                    justifyContent: 'space-between',
-                    mt: 1.5,
-                    pt: 1.5,
-                  }}
-                >
-                  <div>
-                    <Typography component="strong">{ukDate.format(new Date(row.date))}</Typography>
-                    <Typography color="text.secondary" variant="body2">
-                      {row.sessions} {row.sessions === 1 ? 'session' : 'sessions'} ·{' '}
-                      {formatMinutes(row.contactMinutes)} client contact ·{' '}
-                      {formatMinutes(row.adminMinutes)} admin
-                      {Boolean(row.discoveryCalls) &&
-                        ` · ${row.discoveryCalls} discovery ${row.discoveryCalls === 1 ? 'call' : 'calls'}`}
-                    </Typography>
-                  </div>
-                  <Typography sx={{ fontWeight: 700 }}>
-                    {formatMinutes(row.contactMinutes + row.adminMinutes)}
-                  </Typography>
+            Refresh this month
+          </Button>
+        </Stack>
+      </Stack>
+      {(sync?.status === 'delayed' || refresh.data?.sync.status === 'delayed') && (
+        <Alert severity="warning">
+          Cliniko could not be refreshed. Your saved entries are still available. The next
+          synchronisation will try again.
+        </Alert>
+      )}
+      {sync?.status === 'disconnected' && (
+        <Alert severity="info">
+          Cliniko is not connected. You can still review and edit your saved work hours.
+        </Alert>
+      )}
+      {notice && <Alert severity="success">{notice}</Alert>}
+      {refresh.error && <Alert severity="error">{refresh.error.message}</Alert>}
+      {report.isPending && <Typography role="status">Loading saved work hours…</Typography>}
+      {report.error && <Alert severity="error">{report.error.message}</Alert>}
+      {report.data && (
+        <>
+          <Tabs
+            value={view}
+            onChange={(_, value: View) => setView(value)}
+            variant="scrollable"
+            scrollButtons="auto"
+            aria-label="Work hours views"
+          >
+            <Tab value="month" label="This month" id="work-tab-month" aria-controls="work-panel" />
+            <Tab
+              value="pending"
+              label={
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                  <span>Needs review</span>
+                  {pending.length > 0 && <PortalCountPill count={pending.length} />}
                 </Stack>
-              ))}
+              }
+              id="work-tab-pending"
+              aria-label={`Needs review (${pending.length})`}
+              aria-controls="work-panel"
+            />
+            <Tab value="history" label="History" id="work-tab-history" aria-controls="work-panel" />
+          </Tabs>
+          {view === 'month' && (
+            <Paper variant="outlined" sx={{ borderRadius: 2, p: { sm: 2, xs: 1.5 } }}>
+              <Stack spacing={1.5}>
+                <Typography component="h2" variant="h6">
+                  {months.format(monthDate)}
+                </Typography>
+                <WorkHoursSummary rows={current} />
+              </Stack>
             </Paper>
+          )}
+          <PortalRecordList
+            id="work-panel"
+            role="tabpanel"
+            aria-labelledby={`work-tab-${view}`}
+            resetKey={view}
+          >
+            {view === 'month' &&
+              (current.length ? (
+                <WorkWeeks rows={current} review={review} expandFirst />
+              ) : (
+                <Typography color="text.secondary">No work hours recorded this month.</Typography>
+              ))}
+            {view === 'history' &&
+              (history.length ? (
+                <WorkHistory rows={history} review={review} />
+              ) : (
+                <Typography color="text.secondary">
+                  No work hours recorded in previous months.
+                </Typography>
+              ))}
+            {view === 'pending' &&
+              (pending.length ? (
+                <Stack spacing={1}>
+                  {pending.map(row => (
+                    <WorkHoursEntry key={row.id} row={row} onReview={() => review(row)} />
+                  ))}
+                </Stack>
+              ) : (
+                <Typography color="text.secondary">
+                  You are up to date with your work hours.
+                </Typography>
+              ))}
           </PortalRecordList>
         </>
+      )}
+      {selected && (
+        <WorkHoursReviewDialog
+          row={selected}
+          busy={save.isPending}
+          error={save.error?.message}
+          close={() => setSelected(undefined)}
+          save={save.mutate}
+        />
+      )}
+      {manualOpen && (
+        <ManualWorkEntryDialog
+          busy={add.isPending}
+          error={add.error?.message}
+          close={() => setManualOpen(false)}
+          save={add.mutate}
+        />
+      )}
+      {reportOpen && (
+        <WorkHoursReportDialog close={() => setReportOpen(false)} earliestDate={earliestDate} />
       )}
     </PortalRecordStack>
   );

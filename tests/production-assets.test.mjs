@@ -18,7 +18,7 @@ test('Production serves all website routes and built assets', async () => {
   await new Promise(resolve => listener.close(resolve));
 
   const server = spawn(process.execPath, ['server/index.mjs'], {
-    env: { ...process.env, HOST: '127.0.0.1', PORT: String(port) },
+    env: { ...process.env, HOST: '127.0.0.1', NODE_ENV: 'test', PORT: String(port) },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   try {

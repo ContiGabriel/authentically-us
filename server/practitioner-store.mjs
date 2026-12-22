@@ -442,7 +442,7 @@ export const deletePractitionerAccount = (id, authorise, actor) =>
 
 export const studentAccount = id =>
   one(
-    "SELECT id, placement_start AS placementStart FROM practitioner_portal_accounts WHERE id=? AND role='student'",
+    "SELECT id, name, placement_start AS placementStart FROM practitioner_portal_accounts WHERE id=? AND role='student'",
     [id],
   );
 

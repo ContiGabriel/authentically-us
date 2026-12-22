@@ -30,6 +30,10 @@ const tableDefinitions = {
     'id CHAR(36) PRIMARY KEY, practitioner VARCHAR(20) NOT NULL, supervisor VARCHAR(160) NOT NULL, contact VARCHAR(254), original_start CHAR(16) NOT NULL, starts CHAR(16) NOT NULL, created_at CHAR(24) NOT NULL, attended_at CHAR(24), changes JSON NOT NULL, UNIQUE (practitioner, supervisor, original_start), INDEX (practitioner, starts)',
   practitioner_supervision_details:
     'appointment CHAR(36) PRIMARY KEY, telephone VARCHAR(40), duration_minutes SMALLINT UNSIGNED NOT NULL',
+  practitioner_work_hours:
+    'appointment VARCHAR(20) PRIMARY KEY, practitioner VARCHAR(20) NOT NULL, starts CHAR(24) NOT NULL, work_date CHAR(10) NOT NULL, activity VARCHAR(40) NOT NULL, source_attended BOOLEAN NOT NULL, original_contact SMALLINT UNSIGNED NOT NULL, original_admin SMALLINT UNSIGNED NOT NULL, contact_minutes SMALLINT UNSIGNED NOT NULL, admin_minutes SMALLINT UNSIGNED NOT NULL, status ENUM("pending", "confirmed", "not-worked") NOT NULL DEFAULT "pending", imported_at CHAR(24) NOT NULL, reviewed_at CHAR(24), revision CHAR(36) NOT NULL, changes JSON NOT NULL, INDEX (practitioner, status, work_date), INDEX (practitioner, work_date)',
+  practitioner_work_hours_sync:
+    'practitioner VARCHAR(20) PRIMARY KEY, last_synced_at CHAR(24) NOT NULL',
 };
 
 const adminAccessTable = 'practitioner_admin_access';

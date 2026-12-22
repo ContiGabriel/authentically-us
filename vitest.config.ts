@@ -24,6 +24,8 @@ export default defineConfig({
         'server/discovery-booking-config.mjs': { branches: 85, lines: 95 },
         'server/practitioner-supervision.mjs': { branches: 88, lines: 95 },
         'server/practitioner/session-route.mjs': { branches: 90, lines: 95 },
+        'server/practitioner/work-hours-route.mjs': { branches: 80, lines: 80 },
+        'server/practitioner/work-hours-store.mjs': { branches: 85, lines: 95 },
         'src/components/help/helpCatalog.ts': { branches: 90, lines: 100 },
         statements: 40,
       },
