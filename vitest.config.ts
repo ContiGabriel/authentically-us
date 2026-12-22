@@ -20,6 +20,8 @@ export default defineConfig({
         'server/booking-patient-details.mjs': { branches: 90, lines: 100 },
         'server/cliniko-setup-check.mjs': { branches: 95, lines: 95 },
         'server/contact-form.mjs': { branches: 90, lines: 100 },
+        'server/contact-retention-settings.mjs': { branches: 95, lines: 95 },
+        'server/contact-retention.mjs': { branches: 90, lines: 95 },
         'server/custom-booking.mjs': { branches: 85, lines: 90 },
         'server/discovery-booking-config.mjs': { branches: 85, lines: 95 },
         'server/practitioner-supervision.mjs': { branches: 88, lines: 95 },

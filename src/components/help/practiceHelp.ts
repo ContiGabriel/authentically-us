@@ -109,6 +109,7 @@ export const practiceHelp: HelpTopic[] = [
       'Open Contact inbox to see enquiries sent through the public contact form.',
       'Read the message and use the sender’s email link to reply through your email application.',
       'Once the enquiry has been dealt with, select Mark as handled. This updates the shared record for your colleagues.',
+      'Open the Handled tab to review completed enquiries, including when they were handled and by whom. Older handled messages may be removed under the practice’s retention setting.',
     ],
     summary: 'Review new enquiries and keep the shared inbox up to date.',
     title: 'Respond to contact messages',

@@ -93,6 +93,47 @@ export const adminHelp: HelpTopic[] = [
   },
   {
     category: 'settings',
+    id: 'retention',
+    issues: [
+      {
+        id: 'retention-conflict',
+        steps: [
+          'Select Reload settings to see the latest saved policy.',
+          'Confirm the current retention period with the practice and submit the new value only if it is still required.',
+        ],
+        title: 'Retention settings have changed. Reload settings before saving again.',
+      },
+      {
+        id: 'retention-missing',
+        steps: [
+          'Check the saved retention period and the date the message was marked handled.',
+          'Expired handled messages are permanently removed from the portal. Review the practice email account for previous correspondence if it is needed.',
+        ],
+        title: 'An older handled message is missing from the inbox',
+      },
+      {
+        id: 'retention-failed',
+        steps: [
+          'Refresh the settings page and check whether the chosen policy was saved.',
+          'Sign in again with administrator access if prompted. Contact the administrator managing the website if the error continues.',
+        ],
+        title: 'Could not complete the contact retention request',
+      },
+    ],
+    keywords:
+      'data retention handled messages contact inbox delete purge keep indefinitely days automatic cleanup',
+    roles: administrators,
+    steps: [
+      'Open Settings → Data retention. Handled contact messages are kept indefinitely unless automatic deletion is enabled.',
+      'Enable Automatically delete handled messages and enter the number of days to keep each enquiry after it was marked handled.',
+      'Select Save retention settings and read the confirmation before enabling or shortening the retention period. Existing expired messages are deleted when the policy is saved.',
+      'The website automatically removes expired handled enquiries each hour. Messages awaiting a reply remain available. Turn the switch off and save to stop future automatic deletion.',
+    ],
+    summary: 'Choose how long completed contact enquiries remain available in the inbox history.',
+    title: 'Manage contact message retention',
+  },
+  {
+    category: 'settings',
     id: 'cliniko',
     issues: clinikoIssues,
     keywords: 'API key setup first launch connect test integration configuration missing disabled',

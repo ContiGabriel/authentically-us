@@ -19,6 +19,7 @@ import { usePractitionerActivity } from '../components/practitioner/usePractitio
 import { useSupervisionRecords } from '../components/practitioner/useSupervisionRecords';
 import { BusinessSettings } from '../components/staff/BusinessSettings';
 import { ClinikoSettings } from '../components/staff/ClinikoSettings';
+import { ContactRetentionSettings } from '../components/staff/ContactRetentionSettings';
 import { PractitionerInbox } from '../components/staff/PractitionerInbox';
 import { PractitionerManagement } from '../components/staff/PractitionerManagement';
 import { translateError } from '../i18n/translateError';
@@ -151,7 +152,7 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
   const canManagePractitioners = account.role === 'practitioner' && Boolean(account.isAdmin);
   if (canManagePractitioners) {
     if (configured) tabs.push('management');
-    tabs.push('business', 'cliniko');
+    tabs.push('business', 'cliniko', 'retention');
   }
   tabs.push('help');
   const helpDestinations = Object.fromEntries(
@@ -259,12 +260,14 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
         !config.isPending &&
         view !== 'business' &&
         view !== 'cliniko' &&
+        view !== 'retention' &&
         view !== 'help' &&
         view !== 'work' && (
           <Alert severity="info">{t('practitionerPortal.clinikoFeaturesRequireSetup')}</Alert>
         )}
       {view === 'business' && canManagePractitioners && <BusinessSettings />}
       {view === 'cliniko' && canManagePractitioners && <ClinikoSettings />}
+      {view === 'retention' && canManagePractitioners && <ContactRetentionSettings />}
       {view === 'help' && (
         <HelpCenter
           destinations={helpDestinations}

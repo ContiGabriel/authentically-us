@@ -2,6 +2,7 @@ import { routePaths } from '../../routes/routePaths';
 import { PortalNavigation } from '../layout/PortalNavigation';
 import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
+import DeleteSweepOutlined from '@mui/icons-material/DeleteSweepOutlined';
 import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import HelpOutlined from '@mui/icons-material/HelpOutlined';
@@ -22,6 +23,7 @@ export type View =
   | 'inbox'
   | 'management'
   | 'placement'
+  | 'retention'
   | 'review'
   | 'supervision'
   | 'work';
@@ -74,6 +76,12 @@ export const portalPages = {
     tab: 'practitionerPortal.placementHours',
     title: 'practitionerPortal.placementHours',
   },
+  retention: {
+    icon: DeleteSweepOutlined,
+    path: routePaths.practitionerDataRetention,
+    tab: 'staffPortal.dataRetention',
+    title: 'staffPortal.dataRetention',
+  },
   review: {
     icon: FactCheckOutlined,
     path: routePaths.practitionerPlacementReview,
@@ -104,7 +112,7 @@ export const PractitionerNav = ({
 }) => {
   const { t } = useTranslation();
   const personalTabs: View[] = ['appointments', 'work', 'supervision', 'placement'];
-  const settingsTabs: View[] = ['business', 'cliniko'];
+  const settingsTabs: View[] = ['business', 'cliniko', 'retention'];
   const items = tabs.map(tab => ({
     count: attention[tab]?.count ?? 0,
     description: attention[tab]?.description,

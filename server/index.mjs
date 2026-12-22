@@ -3,6 +3,8 @@ import { bookingConfig } from './booking-config.mjs';
 import { businessSettings } from './business-settings.mjs';
 import { clinikoSetup } from './cliniko-setup.mjs';
 import { contactForm } from './contact-form.mjs';
+import { contactRetentionSettings } from './contact-retention-settings.mjs';
+import { startContactRetentionCleanup } from './contact-retention.mjs';
 import { customBooking } from './custom-booking.mjs';
 import { practitionerAccess } from './practitioner-access.mjs';
 import { startWorkHoursSync } from './practitioner/work-hours-sync.mjs';
@@ -65,6 +67,7 @@ const handlers = [
   clinikoSetup,
   bookingConfig,
   businessSettings,
+  contactRetentionSettings,
   customBooking,
   practitionerAccess,
   staffAccess,
@@ -80,5 +83,8 @@ createServer((req, res) => {
   next();
 }).listen(port, host, () => {
   console.log(`Listening on ${host}:${port}`);
-  if (process.env.NODE_ENV !== 'test') startWorkHoursSync();
+  if (process.env.NODE_ENV !== 'test') {
+    startWorkHoursSync();
+    startContactRetentionCleanup();
+  }
 });

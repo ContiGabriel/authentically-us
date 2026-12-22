@@ -6,6 +6,7 @@ import { PlacementReview, usePlacementOverview } from '../components/placement/P
 import { BookingReviewInbox } from '../components/staff/BookingReviewInbox';
 import { BusinessSettings } from '../components/staff/BusinessSettings';
 import { ClinikoSettings } from '../components/staff/ClinikoSettings';
+import { ContactRetentionSettings } from '../components/staff/ContactRetentionSettings';
 import { StaffContactInbox } from '../components/staff/StaffContactInbox';
 import { translateError } from '../i18n/translateError';
 import { useBookingConfigQuery } from '../queries/bookingQueries';
@@ -13,6 +14,7 @@ import { usePlacementTasks } from '../queries/placementTaskQueries';
 import { useStaffActionMutation, useStaffDashboardQuery } from '../queries/staffQueries';
 import { routePaths } from '../routes/routePaths';
 import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
+import DeleteSweepOutlined from '@mui/icons-material/DeleteSweepOutlined';
 import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
 import HelpOutlined from '@mui/icons-material/HelpOutlined';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
@@ -89,6 +91,11 @@ export const StaffPortal = () => {
       label: t('staffPortal.cliniko'),
       path: routePaths.adminClinikoSettings,
     },
+    {
+      icon: DeleteSweepOutlined,
+      label: t('staffPortal.dataRetention'),
+      path: routePaths.adminDataRetention,
+    },
   ];
   const helpItems: PortalNavGroup['items'] = [
     {
@@ -103,6 +110,7 @@ export const StaffPortal = () => {
     business: routePaths.adminBusinessSettings,
     cliniko: routePaths.adminClinikoSettings,
     inbox: routePaths.adminContactInbox,
+    retention: routePaths.adminDataRetention,
     ...(configured && {
       'manage-access': routePaths.adminPractitioners,
       management: routePaths.adminPractitioners,
@@ -116,6 +124,7 @@ export const StaffPortal = () => {
         [routePaths.adminBusinessSettings]: 'business',
         [routePaths.adminClinikoSettings]: 'cliniko',
         [routePaths.adminContactInbox]: 'inbox',
+        [routePaths.adminDataRetention]: 'retention',
         [routePaths.adminPlacementHours]: 'review',
         [routePaths.adminPractitioners]: 'management',
       } as Record<string, string>
@@ -225,6 +234,7 @@ export const StaffPortal = () => {
       )}
       {activePath === routePaths.adminBusinessSettings && <BusinessSettings />}
       {activePath === routePaths.adminClinikoSettings && <ClinikoSettings />}
+      {activePath === routePaths.adminDataRetention && <ContactRetentionSettings />}
       {activePath === routePaths.adminHelp && (
         <HelpCenter destinations={helpDestinations} path={routePaths.adminHelp} role="admin" />
       )}

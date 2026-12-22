@@ -294,8 +294,8 @@ export const inboxIssues: HelpIssue[] = [
     id: 'missing-message',
     keywords: 'there are no messages awaiting a reply handled resolved missing inbox contact form',
     steps: [
-      'The inbox displays unresolved messages. Another colleague may have marked the message as handled.',
-      'Check with the colleague and the practice email account before asking the client to resend their enquiry.',
+      'Open Handled to check whether a colleague has already dealt with the enquiry. Use the page controls to browse older handled messages.',
+      'If an older enquiry is missing from the history, ask an administrator about the message retention period. Check the practice email account before asking the client to resend their enquiry.',
       'If the client reports that their contact form failed, ask them to check the page confirmation or contact the practice directly.',
     ],
     title: 'A message has disappeared or the inbox is empty',

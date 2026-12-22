@@ -33,6 +33,23 @@ export const pendingContactMessages = () =>
 export const pendingContactCount = async () =>
   Number((await one('SELECT COUNT(*) AS total FROM contact_messages WHERE handled IS NULL')).total);
 
+export const handledContactMessages = async page => {
+  const pageSize = 25;
+  const rows = await execute(
+    `SELECT m.id, m.name, m.email, m.message, m.received, m.handled,
+       CASE WHEN a.actor='original-admin' THEN 'Administrator'
+            WHEN a.actor LIKE 'practitioner:%' THEN COALESCE(p.name, 'Former practitioner')
+            ELSE NULL END AS handledBy
+     FROM contact_messages m
+     LEFT JOIN portal_audit_events a ON a.id=(SELECT MAX(ev.id) FROM portal_audit_events ev
+       WHERE ev.target_id=m.id AND ev.action='handle-contact-message')
+     LEFT JOIN practitioner_portal_accounts p ON a.actor=CONCAT('practitioner:', p.id)
+     WHERE m.handled IS NOT NULL ORDER BY m.handled DESC, m.id DESC LIMIT ? OFFSET ?`,
+    [pageSize + 1, (page - 1) * pageSize],
+  );
+  return { hasNext: rows.length > pageSize, messages: rows.slice(0, pageSize) };
+};
+
 export const markContactHandled = (id, actor, authorise) =>
   transaction(async connection => {
     if (!(await authorise(connection))) return false;

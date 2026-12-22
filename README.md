@@ -104,7 +104,9 @@ The discovery booking integration tests require a configured local MySQL databas
 
 ## Contact form
 
-The `/contact` form saves enquiries in MySQL. Admins and regular practitioners can open **Contact inbox** to find pending enquiries, reply by email and mark them as handled. The inbox shows up to 50 pending messages at a time, oldest first. Handled enquiries stay in the database. The form does not send email notifications.
+The `/contact` form saves enquiries in MySQL. Administrators and regular practitioners can open **Contact inbox** to find pending enquiries, reply by email and mark them as handled. The inbox shows up to 50 pending messages at a time, oldest first. The **Handled** tab lists completed enquiries, including the handling date and practitioner when available. The form does not send email notifications.
+
+Run `pnpm db:setup` before deploying contact retention settings. Administrators and practitioner admins can open **Settings → Data retention** to choose how many days after handling an enquiry it should be permanently deleted. The default is to retain handled enquiries indefinitely. Saving an enabled policy removes existing expired handled messages, and cleanup runs every hour while the application is running. Unhandled enquiries and the non-message audit events are retained.
 
 The form uses `PATIENT_PORTAL_ORIGIN` for its same-origin check when configured. Set `CONTACT_FORM_ORIGIN` if the contact page uses a different origin.
 

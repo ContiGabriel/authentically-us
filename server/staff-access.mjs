@@ -9,6 +9,7 @@ import {
   markBookingReviewed,
 } from './discovery-booking-store.mjs';
 import {
+  handledContactMessages,
   markContactHandled,
   pendingContactCount,
   pendingContactMessages,
@@ -38,10 +39,17 @@ export const staffAccess = async (req, res, next) => {
       if (practitioner.role !== 'practitioner')
         return reply(403, { error: 'Staff access is required.' });
     }
+    const parameters = new URL(req.url, origin).searchParams;
+    if (req.method === 'GET' && parameters.get('view') === 'handled-messages') {
+      const page = parameters.get('page') || '1';
+      if (!/^[1-9]\d{0,5}$/.test(page))
+        return reply(400, { error: 'Invalid message history page.' });
+      return reply(200, await handledContactMessages(Number(page)));
+    }
     const config = await readClinikoSettings();
     const configured = config.setupComplete;
     if (req.method === 'GET') {
-      const view = new URL(req.url, origin).searchParams.get('view');
+      const view = parameters.get('view');
       if (view === 'cliniko')
         return reply(200, {
           cliniko: configured && config.bookingUrl ? new URL(config.bookingUrl).origin : '',
