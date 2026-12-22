@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { readdir, unlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 test('Production serves all website routes and built assets', async () => {
   const fixtureName = 'test-asset.en-GB-' + randomUUID() + '.js';

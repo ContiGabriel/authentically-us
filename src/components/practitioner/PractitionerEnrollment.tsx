@@ -1,5 +1,6 @@
 import { routePaths } from '../../routes/routePaths';
 import { accountCardSx, accountPageSx } from '../../theme/accountStyles';
+import { AccountAccessHelp } from '../help/AccountAccessHelp';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -104,6 +105,7 @@ export const PractitionerEnrollment = ({
           </Button>
         </Stack>
       )}
+      {!enrolled && <AccountAccessHelp view="invitation" />}
     </Stack>
   </Box>
 );

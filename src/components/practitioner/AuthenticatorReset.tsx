@@ -1,5 +1,6 @@
 import { practitionerPortal } from '../../services/practitionerPortal';
 import { accountCardSx, accountPageSx } from '../../theme/accountStyles';
+import { AccountAccessHelp } from '../help/AccountAccessHelp';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -101,6 +102,7 @@ export const AuthenticatorReset = ({ onClose, token }: { onClose: () => void; to
             </Button>
           </Stack>
         )}
+        {!saved && <AccountAccessHelp view="authenticator-reset" />}
       </Stack>
     </Box>
   );

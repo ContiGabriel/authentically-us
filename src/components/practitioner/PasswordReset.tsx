@@ -1,5 +1,6 @@
 import { practitionerPortal } from '../../services/practitionerPortal';
 import { accountCardSx, accountPageSx } from '../../theme/accountStyles';
+import { AccountAccessHelp } from '../help/AccountAccessHelp';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -80,6 +81,7 @@ export const PasswordReset = ({ onClose, token }: { onClose: () => void; token: 
             </Button>
           </Stack>
         )}
+        {!reset.isSuccess && <AccountAccessHelp view="password-reset" />}
       </Stack>
     </Box>
   );

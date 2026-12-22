@@ -1,3 +1,5 @@
+import { HelpCenter } from '../components/help/HelpCenter';
+import { HelpPageButton } from '../components/help/HelpPageButton';
 import { PortalFrame } from '../components/layout/PortalFrame';
 import { recentRange } from '../components/placement/hours';
 import { PlacementReport } from '../components/placement/PlacementReport';
@@ -149,6 +151,21 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
     if (configured) tabs.push('management');
     tabs.push('business', 'cliniko');
   }
+  tabs.push('help');
+  const helpDestinations = Object.fromEntries(
+    tabs.filter(tab => tab !== 'help').map(tab => [tab, portalPages[tab].path]),
+  );
+  if (helpDestinations.management) {
+    helpDestinations['manage-access'] = helpDestinations.management;
+    helpDestinations['reset-access'] = helpDestinations.management;
+  }
+  if (helpDestinations.cliniko) helpDestinations['booking-setup'] = helpDestinations.cliniko;
+  const helpRole =
+    account.role === 'student'
+      ? 'student'
+      : canManagePractitioners
+        ? 'practitionerAdmin'
+        : 'practitioner';
   if (!config.isPending && !configured && !tabs.includes(view) && canManagePractitioners)
     return <Navigate replace to={routePaths.practitionerClinikoSettings} />;
   if (!config.isPending && !configured && !tabs.includes(view) && account.role === 'practitioner')
@@ -163,6 +180,11 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
         'placement',
         'management',
       ].includes(view)}
+      help={
+        view === 'help'
+          ? undefined
+          : { destinations: helpDestinations, path: routePaths.practitionerHelp, role: helpRole }
+      }
       labelledBy="practitioner-title"
       heading={
         <Stack
@@ -177,18 +199,26 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
             <h1 id="practitioner-title">{t(portalPages[view].title)}</h1>
             <Typography color="text.secondary">{account.name}</Typography>
           </div>
-          {account.role === 'practitioner' && cliniko.data?.cliniko && (
-            <Button
-              component="a"
-              href={cliniko.data.cliniko}
-              rel="noreferrer"
-              startIcon={<OpenInNewOutlined />}
-              sx={{ alignSelf: { sm: 'center', xs: 'stretch' }, width: { sm: 'auto', xs: '100%' } }}
-              target="_blank"
-              variant="outlined"
-            >
-              {t('staffPortal.openCliniko')}
-            </Button>
+          {view !== 'help' && (
+            <Stack direction={{ sm: 'row', xs: 'column' }} spacing={1}>
+              <HelpPageButton topic={tabs.includes(view) ? view : 'portal-navigation'} />
+              {account.role === 'practitioner' && cliniko.data?.cliniko && (
+                <Button
+                  component="a"
+                  href={cliniko.data.cliniko}
+                  rel="noreferrer"
+                  startIcon={<OpenInNewOutlined />}
+                  sx={{
+                    alignSelf: { sm: 'center', xs: 'stretch' },
+                    width: { sm: 'auto', xs: '100%' },
+                  }}
+                  target="_blank"
+                  variant="outlined"
+                >
+                  {t('staffPortal.openCliniko')}
+                </Button>
+              )}
+            </Stack>
           )}
         </Stack>
       }
@@ -219,12 +249,25 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
         ) : undefined
       }
     >
-      {!configured && !config.isPending && view !== 'business' && view !== 'cliniko' && (
-        <Alert severity="info">{t('practitionerPortal.clinikoFeaturesRequireSetup')}</Alert>
-      )}
+      {!configured &&
+        !config.isPending &&
+        view !== 'business' &&
+        view !== 'cliniko' &&
+        view !== 'help' && (
+          <Alert severity="info">{t('practitionerPortal.clinikoFeaturesRequireSetup')}</Alert>
+        )}
       {view === 'business' && canManagePractitioners && <BusinessSettings />}
       {view === 'cliniko' && canManagePractitioners && <ClinikoSettings />}
-      {configured && error && <Alert severity="error">{errorMessage(error)}</Alert>}
+      {view === 'help' && (
+        <HelpCenter
+          destinations={helpDestinations}
+          path={routePaths.practitionerHelp}
+          role={helpRole}
+        />
+      )}
+      {configured && error && view !== 'help' && (
+        <Alert severity="error">{errorMessage(error)}</Alert>
+      )}
       {configured && loading && <p role="status">{t('practitionerPortal.loading')}</p>}
       {configured &&
         view === 'review' &&

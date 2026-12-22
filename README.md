@@ -84,6 +84,16 @@ An uncertain booking gives the client their reference and displays a review item
 
 Run `pnpm test:discovery` against local MySQL to exercise the booking flow with mocked Cliniko responses. The test uses synthetic data, cleans its own rows and makes no real Cliniko API writes.
 
+## Automated tests
+
+The Vitest suite covers server validation and permissions, discovery booking and assignment, supervision, placement approvals, configuration, accessibility, browser recovery flows and help search. Browser component tests run in jsdom.
+
+- `pnpm test` builds the production site, then runs all tests.
+- `pnpm test:coverage` additionally creates an HTML report at `coverage/index.html` and an LCOV report at `coverage/lcov.info`.
+- `pnpm exec vitest` runs tests in watch mode. Use `pnpm exec vitest run <test-file>` to run an individual suite.
+
+The discovery booking integration tests require a configured local MySQL database and the production asset checks require a current build. Initialise the local test database with `pnpm db:setup` before running the full suite. Live Cliniko requests are replaced with test fixtures. Coverage reports are generated locally and ignored by Git.
+
 ## Contact form
 
 The `/contact` form saves enquiries in MySQL. Admins and regular practitioners can open **Contact inbox** to find pending enquiries, reply by email and mark them as handled. The inbox shows up to 50 pending messages at a time, oldest first. Handled enquiries stay in the database. The form does not send email notifications.

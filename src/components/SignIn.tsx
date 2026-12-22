@@ -4,6 +4,7 @@ import { translateError } from '../i18n/translateError';
 import { useChangeSessionMutation, useSessionQuery } from '../queries/accountQueries';
 import { routePaths } from '../routes/routePaths';
 import { accountAlertSx, accountCardSx, accountPageSx } from '../theme/accountStyles';
+import { AccountAccessHelp } from './help/AccountAccessHelp';
 import { AuthenticatorReset } from './practitioner/AuthenticatorReset';
 import { PasswordReset } from './practitioner/PasswordReset';
 import { useOneTimeLink } from './practitioner/useOneTimeLink';
@@ -104,14 +105,7 @@ const SignInForm = () => {
             <Button disabled={busy} type="submit" variant="contained">
               {t(busy ? 'account.pleaseWait' : 'account.signIn')}
             </Button>
-            <Box component="details">
-              <summary>{t('account.forgotPassword')}</summary>
-              <p>{t('account.passwordRecoveryHelp')}</p>
-              <p>
-                Lost access to your authenticator? Ask a practice admin for an authenticator reset
-                link.
-              </p>
-            </Box>
+            <AccountAccessHelp view="sign-in" />
           </Stack>
         )}
       </Box>

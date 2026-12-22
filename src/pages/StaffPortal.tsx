@@ -1,3 +1,5 @@
+import { HelpCenter } from '../components/help/HelpCenter';
+import { HelpPageButton } from '../components/help/HelpPageButton';
 import { PortalFrame } from '../components/layout/PortalFrame';
 import { PortalNavigation, type PortalNavGroup } from '../components/layout/PortalNavigation';
 import { PlacementReview, usePlacementOverview } from '../components/placement/PlacementReview';
@@ -12,6 +14,7 @@ import { useStaffActionMutation, useStaffDashboardQuery } from '../queries/staff
 import { routePaths } from '../routes/routePaths';
 import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
+import HelpOutlined from '@mui/icons-material/HelpOutlined';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import MailOutlined from '@mui/icons-material/MailOutlined';
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined';
@@ -87,6 +90,36 @@ export const StaffPortal = () => {
       path: routePaths.adminClinikoSettings,
     },
   ];
+  const helpItems: PortalNavGroup['items'] = [
+    {
+      icon: HelpOutlined,
+      label: t('portalNavigation.help'),
+      path: routePaths.adminHelp,
+    },
+  ];
+  const helpDestinations: Partial<Record<string, string>> = {
+    'booking-review': routePaths.adminContactInbox,
+    'booking-setup': routePaths.adminClinikoSettings,
+    business: routePaths.adminBusinessSettings,
+    cliniko: routePaths.adminClinikoSettings,
+    inbox: routePaths.adminContactInbox,
+    ...(configured && {
+      'manage-access': routePaths.adminPractitioners,
+      management: routePaths.adminPractitioners,
+      'reset-access': routePaths.adminPractitioners,
+    }),
+    ...(hasStudents && { review: routePaths.adminPlacementHours }),
+  };
+  const helpTopic =
+    (
+      {
+        [routePaths.adminBusinessSettings]: 'business',
+        [routePaths.adminClinikoSettings]: 'cliniko',
+        [routePaths.adminContactInbox]: 'inbox',
+        [routePaths.adminPlacementHours]: 'review',
+        [routePaths.adminPractitioners]: 'management',
+      } as Record<string, string>
+    )[activePath] ?? 'portal-navigation';
 
   useEffect(() => {
     setActionError('');
@@ -129,6 +162,11 @@ export const StaffPortal = () => {
   return (
     <PortalFrame
       fitRecords={activePath === routePaths.adminPractitioners}
+      help={
+        activePath === routePaths.adminHelp
+          ? undefined
+          : { destinations: helpDestinations, path: routePaths.adminHelp, role: 'admin' }
+      }
       labelledBy="staff-title"
       heading={
         <Stack
@@ -140,21 +178,26 @@ export const StaffPortal = () => {
           }}
         >
           <h1 id="staff-title">
-            {[...navItems, ...settingsItems].find(item => item.path === activePath)?.label ??
-              t('staffPortal.staffPortal')}
+            {[...navItems, ...settingsItems, ...helpItems].find(item => item.path === activePath)
+              ?.label ?? t('staffPortal.staffPortal')}
           </h1>
-          {configured && dashboard?.cliniko && (
-            <Button
-              component="a"
-              endIcon={<OpenInNewOutlined />}
-              href={dashboard.cliniko}
-              rel="noopener noreferrer"
-              sx={{ width: { sm: 'auto', xs: '100%' } }}
-              target="_blank"
-              variant="outlined"
-            >
-              {t('staffPortal.openCliniko')}
-            </Button>
+          {activePath !== routePaths.adminHelp && (
+            <Stack direction={{ sm: 'row', xs: 'column' }} spacing={1}>
+              <HelpPageButton topic={helpTopic} />
+              {configured && dashboard?.cliniko && (
+                <Button
+                  component="a"
+                  endIcon={<OpenInNewOutlined />}
+                  href={dashboard.cliniko}
+                  rel="noopener noreferrer"
+                  sx={{ width: { sm: 'auto', xs: '100%' } }}
+                  target="_blank"
+                  variant="outlined"
+                >
+                  {t('staffPortal.openCliniko')}
+                </Button>
+              )}
+            </Stack>
           )}
         </Stack>
       }
@@ -165,11 +208,12 @@ export const StaffPortal = () => {
           groups={[
             { items: navItems, label: t('portalNavigation.practiceManagement') },
             { items: settingsItems, label: t('staffPortal.settings') },
+            { items: helpItems, label: t('portalNavigation.support') },
           ]}
         />
       }
     >
-      {error && (
+      {error && activePath !== routePaths.adminHelp && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {translateError(t, error)}
         </Alert>
@@ -181,6 +225,9 @@ export const StaffPortal = () => {
       )}
       {activePath === routePaths.adminBusinessSettings && <BusinessSettings />}
       {activePath === routePaths.adminClinikoSettings && <ClinikoSettings />}
+      {activePath === routePaths.adminHelp && (
+        <HelpCenter destinations={helpDestinations} path={routePaths.adminHelp} role="admin" />
+      )}
       <Stack
         spacing={2.5}
         sx={{ display: activePath === routePaths.adminContactInbox ? undefined : 'none' }}

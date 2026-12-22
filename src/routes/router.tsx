@@ -71,6 +71,7 @@ const practitionerViews = {
   [routePaths.practitionerBusinessSettings]: practitionerPage('business'),
   [routePaths.practitionerClinikoSettings]: practitionerPage('cliniko'),
   [routePaths.practitionerDiscoveryCalls]: practitionerPage('discovery'),
+  [routePaths.practitionerHelp]: practitionerPage('help'),
   [routePaths.practitionerHours]: practitionerPage('placement'),
   [routePaths.practitionerInbox]: practitionerPage('inbox'),
   [routePaths.practitionerManagement]: practitionerPage('management'),

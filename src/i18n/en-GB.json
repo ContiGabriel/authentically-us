@@ -263,6 +263,7 @@
     "done": "Done"
   },
   "siteLayout": {
+    "websiteCredit": "Website design and development © {{year}}",
     "about": "About",
     "accessibilityStatement": "Accessibility Statement",
     "adminReportsPreview": "Admin reports preview",
@@ -570,6 +571,8 @@
     "workHours": "Work hours"
   },
   "portalNavigation": {
+    "help": "Help centre",
+    "support": "Support",
     "currentSection": "{{navigation}}. Current section: {{section}}",
     "myPractice": "My practice",
     "practiceManagement": "Practice management"

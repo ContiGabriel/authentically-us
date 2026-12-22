@@ -4,6 +4,7 @@ import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
+import HelpOutlined from '@mui/icons-material/HelpOutlined';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import MailOutlined from '@mui/icons-material/MailOutlined';
 import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
@@ -17,6 +18,7 @@ export type View =
   | 'business'
   | 'cliniko'
   | 'discovery'
+  | 'help'
   | 'inbox'
   | 'management'
   | 'placement'
@@ -47,6 +49,12 @@ export const portalPages = {
     path: routePaths.practitionerDiscoveryCalls,
     tab: 'practitionerPortal.discoveryCalls',
     title: 'practitionerPortal.discoveryCalls',
+  },
+  help: {
+    icon: HelpOutlined,
+    path: routePaths.practitionerHelp,
+    tab: 'portalNavigation.help',
+    title: 'portalNavigation.help',
   },
   inbox: {
     icon: MailOutlined,
@@ -100,6 +108,7 @@ export const PractitionerNav = ({
   const items = tabs.map(tab => ({
     count: attention[tab]?.count ?? 0,
     description: attention[tab]?.description,
+    help: tab === 'help',
     icon: portalPages[tab].icon,
     label: t(portalPages[tab].tab),
     path: portalPages[tab].path,
@@ -114,10 +123,11 @@ export const PractitionerNav = ({
       groups={[
         { items: items.filter(item => item.personal), label: t('portalNavigation.myPractice') },
         {
-          items: items.filter(item => !item.personal && !item.setting),
+          items: items.filter(item => !item.personal && !item.setting && !item.help),
           label: t('portalNavigation.practiceManagement'),
         },
         { items: items.filter(item => item.setting), label: t('staffPortal.settings') },
+        { items: items.filter(item => item.help), label: t('portalNavigation.support') },
       ]}
     />
   );

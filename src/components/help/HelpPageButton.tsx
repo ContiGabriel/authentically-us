@@ -1,0 +1,23 @@
+import { helpDockMedia, usePortalHelp } from './PortalHelpContext';
+import HelpOutlined from '@mui/icons-material/HelpOutlined';
+import Button from '@mui/material/Button';
+import useMediaQuery from '@mui/material/useMediaQuery';
+
+export const HelpPageButton = ({ topic }: { topic: string }) => {
+  const { setTopic, topic: activeTopic } = usePortalHelp();
+  const docked = useMediaQuery(helpDockMedia);
+  return (
+    <Button
+      aria-controls={activeTopic !== null ? 'portal-help-panel' : undefined}
+      aria-expanded={activeTopic !== null}
+      aria-haspopup={docked ? undefined : 'dialog'}
+      id="portal-help-trigger"
+      onClick={() => setTopic(topic)}
+      startIcon={<HelpOutlined />}
+      sx={{ alignSelf: { sm: 'center', xs: 'stretch' }, flexShrink: 0, textTransform: 'none' }}
+      variant="outlined"
+    >
+      Help with this page
+    </Button>
+  );
+};

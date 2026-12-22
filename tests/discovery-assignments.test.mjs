@@ -7,7 +7,7 @@ import { discoveryWorkEntry } from '../server/practitioner/discovery-call-hours.
 import { discoverySources } from '../server/practitioner/discovery-call-store.mjs';
 import { discoveryCallRoute } from '../server/practitioner/discovery-calls.mjs';
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test, vi } from 'vitest';
 
 const config = {
   adminMinutes: 10,
@@ -49,7 +49,7 @@ test('Migrating a legacy discovery call removes only its old assignment note', (
   assert.equal(removeLegacyAssignmentNote(legacyNotes, '3002'), legacyNotes);
 });
 
-test('Cliniko practitioner changes work in both directions, preserve notes and credit the actual attendee', async context => {
+test('Cliniko practitioner changes work in both directions, preserve notes and credit the actual attendee', async () => {
   Object.assign(process.env, {
     MYSQL_DATABASE: 'fixture',
     MYSQL_HOST: '127.0.0.1',
@@ -151,13 +151,13 @@ test('Cliniko practitioner changes work in both directions, preserve notes and c
     rollback: async () => {},
   };
   const pool = database();
-  context.mock.method(pool, 'execute', execute);
-  context.mock.method(pool, 'getConnection', async () => connection);
+  vi.spyOn(pool, 'execute').mockImplementation(execute);
+  vi.spyOn(pool, 'getConnection').mockImplementation(async () => connection);
   let conflict = false;
   let paginatedAttention = false;
   let responseLost = false;
   let patches = 0;
-  context.mock.method(globalThis, 'fetch', async (address, options = {}) => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (address, options = {}) => {
     const path = new URL(address).pathname;
     if (path === '/v1/individual_appointments/3001') {
       if (options.method === 'PATCH') {
