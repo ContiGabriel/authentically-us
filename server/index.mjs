@@ -6,6 +6,7 @@ import { contactForm } from './contact-form.mjs';
 import { contactRetentionSettings } from './contact-retention-settings.mjs';
 import { startContactRetentionCleanup } from './contact-retention.mjs';
 import { customBooking } from './custom-booking.mjs';
+import { health } from './health.mjs';
 import { practitionerAccess } from './practitioner-access.mjs';
 import { startWorkHoursSync } from './practitioner/work-hours-sync.mjs';
 import { staffAccess } from './staff-access.mjs';
@@ -62,6 +63,7 @@ const serve = async (req, res) => {
 const port = Number(process.env.PORT || 4173);
 const host = process.env.HOST || (process.env.RAILWAY_ENVIRONMENT_ID ? '0.0.0.0' : '127.0.0.1');
 const handlers = [
+  health,
   contactForm,
   accountSession,
   clinikoSetup,

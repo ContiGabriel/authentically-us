@@ -1,6 +1,6 @@
 import { database, transaction } from './database.mjs';
+import { requestAddress } from './request-address.mjs';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
-import { isIP } from 'node:net';
 
 const minute = 60_000;
 let nextCleanup = 0;
@@ -23,7 +23,6 @@ export const isDirectLocalRequest = req => {
 };
 
 export const limitAuthentication = async (req, action, identity) => {
-  const peer = req.socket.remoteAddress;
   if (req.headers.origin && isDirectLocalRequest(req)) {
     return { retryAfter: 0 };
   }
@@ -33,11 +32,7 @@ export const limitAuthentication = async (req, action, identity) => {
     await database().execute('DELETE FROM auth_attempts WHERE expires <= ? LIMIT 1000', [now]);
     nextCleanup = now + minute;
   }
-  const forwarded = req.headers['x-real-ip'];
-  const address = peer && peer === process.env.AUTH_TRUSTED_PROXY_IP &&
-      typeof forwarded === 'string' && isIP(forwarded)
-    ? forwarded
-    : peer || 'unknown';
+  const address = requestAddress(req) || 'unknown';
   const rules = [
     [`source:${address}`, 20, minute],
     [`identity:${identity}`, 5, 15 * minute],

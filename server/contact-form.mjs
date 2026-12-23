@@ -1,5 +1,6 @@
 import { storeContactMessage } from './patient-accounts.mjs';
 import { isPublicFormOrigin } from './public-form-origin.mjs';
+import { requestAddress } from './request-address.mjs';
 
 const windowMs = 10 * 60_000;
 const maxBytes = 16_384;
@@ -27,7 +28,7 @@ export const contactForm = async (req, res, next) => {
     submissions = 0;
     submissionsByAddress.clear();
   }
-  const address = req.socket.remoteAddress;
+  const address = requestAddress(req);
   const attempts = submissionsByAddress.get(address) || 0;
   if (submissions >= 120 || attempts >= 20) {
     res.setHeader('Retry-After', Math.ceil((windowStarted + windowMs - now) / 1000));

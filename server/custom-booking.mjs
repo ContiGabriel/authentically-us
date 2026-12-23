@@ -30,8 +30,8 @@ import {
   hasLegacyAssignmentNote,
   removeLegacyAssignmentNote,
 } from './practitioner/discovery-call-cliniko.mjs';
+import { requestAddress } from './request-address.mjs';
 import { createHash } from 'node:crypto';
-import { isIP } from 'node:net';
 
 const idPattern = /^[1-9]\d{0,19}$/;
 const referencePattern = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
@@ -62,12 +62,7 @@ const allowRequest = (req, confirming) => {
     limit = { addresses: new Map(), expires: now + 10 * 60_000, total: 0 };
     limits.set(key, limit);
   }
-  const peer = req.socket.remoteAddress;
-  const forwarded = req.headers['x-real-ip'];
-  const address =
-    peer === process.env.AUTH_TRUSTED_PROXY_IP && typeof forwarded === 'string' && isIP(forwarded)
-      ? forwarded
-      : peer;
+  const address = requestAddress(req);
   const count = limit.addresses.get(address) || 0;
   if (limit.total >= (confirming ? 120 : 600) || count >= (confirming ? 20 : 90)) return false;
   limit.total++;

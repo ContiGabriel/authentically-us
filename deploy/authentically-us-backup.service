@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up the Authentically Us database
+After=mysql.service
+
+[Service]
+Type=oneshot
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/local/sbin/authentically-us-backup
+Nice=10
+UMask=0077
