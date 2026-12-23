@@ -27,7 +27,8 @@ export const PsychologyTodaySeal = () => {
 
   const { artwork, badge, code } = seals[resolvedMode];
   const label = t('siteLayout.psychologyTodayProfile');
-  const background = resolvedMode === 'dark' ? lightBrand.psychologyTodaySealBlue : lightBrand.white;
+  const background =
+    resolvedMode === 'dark' ? lightBrand.psychologyTodaySealBlue : lightBrand.white;
 
   // The official script expects an adjacent anchor and runs on DOMContentLoaded.
   const document = `<!doctype html>
@@ -35,7 +36,7 @@ export const PsychologyTodaySeal = () => {
 <head>
   <meta charset="utf-8">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://member.psychologytoday.com https://www.psychologytoday.com; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://member.psychologytoday.com https://www.psychologytoday.com https://d3mmydk2yvkj9n.cloudfront.net/prod/verified-seal/latest/verified-seal-cb.min.js; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
   <style>
     html, body { background: ${background}; height: 100%; margin: 0; overflow: hidden; width: 100%; }
     .sx-verified-seal {
