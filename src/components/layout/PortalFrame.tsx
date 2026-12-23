@@ -13,6 +13,7 @@ import type { ReactNode } from 'react';
 
 export const PortalFrame = ({
   children,
+  fillContent = false,
   fitRecords = false,
   heading,
   help,
@@ -20,6 +21,7 @@ export const PortalFrame = ({
   navigation,
 }: {
   children: ReactNode;
+  fillContent?: boolean;
   fitRecords?: boolean;
   heading: ReactNode;
   help?: HelpContentProps;
@@ -84,6 +86,7 @@ export const PortalFrame = ({
             flex: '1 1 0',
             gridTemplateRows: 'auto minmax(0, 1fr)',
             minHeight: 0,
+            ...(fillContent && { overflow: 'hidden' }),
             rowGap: 0,
             ...(dockedHelp && {
               gridTemplateAreas: compactDock
@@ -173,6 +176,7 @@ export const PortalFrame = ({
               pt: 3,
               scrollbarGutter: 'stable',
               scrollbarWidth: 'thin',
+              ...(fillContent && { p: 0, scrollbarGutter: 'auto' }),
             },
             ...(fitRecords && {
               [portalRecordWorkspaceMedia]: { pb: 2, pt: 2, scrollbarGutter: 'auto' },
@@ -182,9 +186,17 @@ export const PortalFrame = ({
           <Stack
             spacing={3}
             sx={
-              fitRecords
-                ? { [portalRecordWorkspaceMedia]: { height: '100%', minHeight: 0 } }
-                : undefined
+              fillContent
+                ? {
+                    [portalWorkspaceMedia]: {
+                      '& > .MuiAlert-root': { flexShrink: 0, mt: 1.5, mx: 2 },
+                      height: '100%',
+                      minHeight: 0,
+                    },
+                  }
+                : fitRecords
+                  ? { [portalRecordWorkspaceMedia]: { height: '100%', minHeight: 0 } }
+                  : undefined
             }
           >
             {children}

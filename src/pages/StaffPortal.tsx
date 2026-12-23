@@ -13,6 +13,7 @@ import { useBookingConfigQuery } from '../queries/bookingQueries';
 import { usePlacementTasks } from '../queries/placementTaskQueries';
 import { useStaffActionMutation, useStaffDashboardQuery } from '../queries/staffQueries';
 import { routePaths } from '../routes/routePaths';
+import { portalWorkspaceMedia } from '../theme/pageFlowStyles';
 import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import DeleteSweepOutlined from '@mui/icons-material/DeleteSweepOutlined';
 import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined';
@@ -170,6 +171,7 @@ export const StaffPortal = () => {
 
   return (
     <PortalFrame
+      fillContent={activePath === routePaths.adminContactInbox}
       fitRecords={activePath === routePaths.adminPractitioners}
       help={
         activePath === routePaths.adminHelp
@@ -240,7 +242,10 @@ export const StaffPortal = () => {
       )}
       <Stack
         spacing={2.5}
-        sx={{ display: activePath === routePaths.adminContactInbox ? undefined : 'none' }}
+        sx={{
+          display: activePath === routePaths.adminContactInbox ? undefined : 'none',
+          [portalWorkspaceMedia]: { flex: '1 1 0', minHeight: 0 },
+        }}
         hidden={activePath !== routePaths.adminContactInbox}
       >
         {dashboard ? (

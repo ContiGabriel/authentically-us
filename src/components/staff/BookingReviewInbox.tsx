@@ -1,5 +1,11 @@
+import { portalWorkspaceMedia } from '../../theme/pageFlowStyles';
+import { brand } from '../../theme/tokens';
+import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
+import WarningAmberOutlined from '@mui/icons-material/WarningAmberOutlined';
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -28,24 +34,82 @@ export const BookingReviewInbox = ({
   const [selected, setSelected] = useState<string | null>(null);
   if (!issues?.length) return null;
   return (
-    <Paper variant="outlined" sx={{ p: 2.5 }}>
-      <Stack spacing={2}>
-        <Typography component="h2" variant="h6">
+    <Paper
+      component="section"
+      aria-label="Discovery calls needing review"
+      variant="outlined"
+      sx={{
+        borderColor: brand.border,
+        borderRadius: '1rem',
+        minWidth: 0,
+        overflow: 'hidden',
+        [portalWorkspaceMedia]: {
+          display: 'flex',
+          flexDirection: 'column',
+          flexShrink: 0,
+          maxHeight: 'min(35dvh, 22rem)',
+          mt: 2,
+          mx: 2,
+        },
+      }}
+    >
+      <Stack
+        direction="row"
+        spacing={1.25}
+        sx={{
+          alignItems: 'center',
+          bgcolor: brand.aboutSurface,
+          borderBottom: `1px solid ${brand.border}`,
+          flexShrink: 0,
+          px: 2,
+          py: 1.5,
+        }}
+      >
+        <Box sx={{ color: brand.warning, display: 'grid', flexShrink: 0, placeItems: 'center' }}>
+          <WarningAmberOutlined />
+        </Box>
+        <Typography
+          component="h2"
+          sx={{ color: brand.teal, flex: 1, fontSize: '1.1rem', fontWeight: 750, lineHeight: 1.3 }}
+        >
           Discovery calls needing review
         </Typography>
+        <Chip
+          color="warning"
+          label={issues.length >= 50 ? '50+' : issues.length}
+          size="small"
+          variant="outlined"
+        />
+      </Stack>
+      <Stack
+        spacing={1.5}
+        sx={{
+          p: { sm: 2, xs: 1.5 },
+          [portalWorkspaceMedia]: {
+            minHeight: 0,
+            overflowY: 'auto',
+            overscrollBehaviorY: 'contain',
+            scrollbarWidth: 'thin',
+          },
+        }}
+      >
         <Alert severity="warning">
           Check the booking reference in Cliniko before contacting the client or creating another
           appointment.
         </Alert>
         {issues.map(issue => (
-          <Paper key={issue.id} variant="outlined" sx={{ p: 1.5 }}>
+          <Paper
+            key={issue.id}
+            variant="outlined"
+            sx={{ borderColor: brand.border, borderRadius: 1.5, p: 1.5 }}
+          >
             <Stack
               direction={{ sm: 'row', xs: 'column' }}
               spacing={1}
               sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
             >
               <Stack spacing={0.5} sx={{ minWidth: 0 }}>
-                <Typography sx={{ fontWeight: 700 }}>
+                <Typography sx={{ color: brand.teal, fontWeight: 750 }}>
                   {date.format(new Date(issue.starts))}
                 </Typography>
                 <Typography
@@ -70,7 +134,13 @@ export const BookingReviewInbox = ({
                   </Typography>
                 )}
               </Stack>
-              <Button disabled={busy} onClick={() => setSelected(issue.id)} variant="outlined">
+              <Button
+                disabled={busy}
+                onClick={() => setSelected(issue.id)}
+                startIcon={<CheckCircleOutlined />}
+                sx={{ flexShrink: 0, textTransform: 'none' }}
+                variant="outlined"
+              >
                 Mark reviewed
               </Button>
             </Stack>

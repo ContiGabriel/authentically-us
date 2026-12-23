@@ -1,4 +1,5 @@
 import { useStaffActionMutation, useStaffDashboardQuery } from '../../queries/staffQueries';
+import { portalWorkspaceMedia } from '../../theme/pageFlowStyles';
 import { BookingReviewInbox } from './BookingReviewInbox';
 import { StaffContactInbox } from './StaffContactInbox';
 import Alert from '@mui/material/Alert';
@@ -10,7 +11,16 @@ export const PractitionerInbox = () => {
   const error = action.error || inbox.error;
 
   return (
-    <Stack spacing={2}>
+    <Stack
+      spacing={2}
+      sx={{
+        [portalWorkspaceMedia]: {
+          '& > .MuiAlert-root': { flexShrink: 0, mt: 1.5, mx: 2 },
+          flex: '1 1 0',
+          minHeight: 0,
+        },
+      }}
+    >
       {error && <Alert severity="error">{error.message}</Alert>}
       {inbox.isPending && <p role="status">Loading inbox…</p>}
       {inbox.data && !inbox.isError && (

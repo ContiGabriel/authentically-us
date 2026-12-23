@@ -175,6 +175,7 @@ export const PractitionerPortal = ({ view = 'appointments' }: { view?: View }) =
     return <Navigate replace to={routePaths.practitionerSupervision} />;
   return (
     <PortalFrame
+      fillContent={view === 'inbox'}
       fitRecords={[
         'appointments',
         'discovery',

@@ -1,3 +1,4 @@
+import { nameInitials } from '../../services/nameInitials';
 import { practitionerPortal, type PractitionerAccount } from '../../services/practitionerPortal';
 import { brand } from '../../theme/tokens';
 import { PortalRecordList, PortalRecordStack } from '../layout/PortalRecordList';
@@ -21,12 +22,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 const accountsKey = ['private', 'practitioner-accounts'] as const;
-const initials = (name: string) => {
-  const parts = name.trim().split(/\s+/);
-  const first = Array.from(parts[0])[0] ?? '';
-  const last = parts.length > 1 ? Array.from(parts.at(-1) ?? '')[0] : '';
-  return (first + last).toUpperCase();
-};
 export const PractitionerManagement = () => {
   const cache = useQueryClient();
   const [inviting, setInviting] = useState(false);
@@ -151,7 +146,7 @@ export const PractitionerManagement = () => {
                       fontWeight: 700,
                     }}
                   >
-                    {initials(account.name)}
+                    {nameInitials(account.name)}
                   </Avatar>
                   <div>
                     <Stack
