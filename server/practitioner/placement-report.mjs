@@ -1,4 +1,5 @@
-import { brand } from '../../src/theme/tokens.ts';
+// PDFKit requires literal colours for the printable report.
+import { printBrand as brand } from '../../src/theme/tokens.ts';
 import { readBusinessDetails } from '../business-details.mjs';
 import { readFile } from 'node:fs/promises';
 import PDFDocument from 'pdfkit';
@@ -11,6 +12,20 @@ const displayDate = new Intl.DateTimeFormat('en-GB', {
 });
 const formatDay = day => displayDate.format(new Date(day + 'T12:00:00Z'));
 const duration = minutes => Math.floor(minutes / 60) + ' h ' + (minutes % 60) + ' min';
+const reportTypes = {
+  placement: {
+    empty: 'No approved entries for this period.',
+    entries: 'Approved entries',
+    title: 'Placement hours report',
+    total: 'Total approved placement hours',
+  },
+  work: {
+    empty: 'No confirmed entries for this period.',
+    entries: 'Confirmed entries',
+    title: 'Work hours report',
+    total: 'Total confirmed work hours',
+  },
+};
 
 const reportWidth = doc => doc.page.width - margin * 2;
 const footerHeight = (doc, details) => {
@@ -27,18 +42,27 @@ const footerHeight = (doc, details) => {
   return 88 + nameHeight + contactHeight;
 };
 
-const reportHeader = (doc, name, period, minutes, entryCount, continuation, organisation) => {
+const reportHeader = (
+  doc,
+  name,
+  period,
+  minutes,
+  entryCount,
+  continuation,
+  organisation,
+  labels,
+) => {
   const width = reportWidth(doc);
   doc
     .font('Helvetica-Bold')
     .fontSize(11)
-    .fillColor(brand.teal)
+    .fillColor(brand.accent)
     .text(organisation, margin, margin, { width });
   doc
     .moveDown(0.55)
     .fontSize(continuation ? 19 : 25)
     .fillColor(brand.ink)
-    .text('Placement hours report', { width });
+    .text(labels.title, { width });
   doc
     .moveDown(0.7)
     .font('Helvetica')
@@ -53,15 +77,15 @@ const reportHeader = (doc, name, period, minutes, entryCount, continuation, orga
 
   const summaryY = doc.y + 18;
   const summaryHeight = 72;
-  doc.roundedRect(margin, summaryY, width, summaryHeight, 6).fill(brand.reportSurface);
+  doc.roundedRect(margin, summaryY, width, summaryHeight, 6).fill(brand.summary);
   doc.font('Helvetica').fontSize(10).fillColor(brand.muted);
-  doc.text('Total approved placement hours', margin + 16, summaryY + 13, { width: width / 2 });
-  doc.font('Helvetica-Bold').fontSize(23).fillColor(brand.teal);
+  doc.text(labels.total, margin + 16, summaryY + 13, { width: width / 2 });
+  doc.font('Helvetica-Bold').fontSize(23).fillColor(brand.accent);
   doc.text(duration(minutes), margin + 16, summaryY + 29, { width: width / 2 });
   const summaryX = margin + width * 0.62;
   doc.font('Helvetica').fontSize(10).fillColor(brand.muted);
-  doc.text('Approved entries', summaryX, summaryY + 13, { width: width * 0.38 - 16 });
-  doc.font('Helvetica-Bold').fontSize(23).fillColor(brand.teal);
+  doc.text(labels.entries, summaryX, summaryY + 13, { width: width * 0.38 - 16 });
+  doc.font('Helvetica-Bold').fontSize(23).fillColor(brand.accent);
   doc.text(String(entryCount), summaryX, summaryY + 29, { width: width * 0.38 - 16 });
   return summaryY + summaryHeight + 22;
 };
@@ -91,7 +115,7 @@ const writeCells = (doc, columns, values, y, padding = 8) => {
 
 const tableHeader = (doc, columns, y) => {
   const height = 34;
-  doc.rect(margin, y, reportWidth(doc), height).fill(brand.teal);
+  doc.rect(margin, y, reportWidth(doc), height).fill(brand.accent);
   doc.font('Helvetica-Bold').fontSize(9).fillColor(brand.white);
   writeCells(
     doc,
@@ -125,14 +149,15 @@ const writeFooter = (doc, logo, pageNumber, pageCount, details, footerSpace) => 
   });
 };
 
-export const renderReport = async (name, from, to, rows, minutes) => {
+export const renderReport = async (name, from, to, rows, minutes, type = 'placement') => {
+  const labels = reportTypes[type];
   const logo = await readFile(logoPath);
   const { details } = await readBusinessDetails();
   const organisation = details.name;
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       bufferPages: true,
-      info: { Author: organisation, Title: 'Placement hours report' },
+      info: { Author: organisation, Title: labels.title },
       margin,
       size: 'A4',
     });
@@ -144,11 +169,11 @@ export const renderReport = async (name, from, to, rows, minutes) => {
     const columns = tableColumns(doc);
     const footerSpace = footerHeight(doc, details);
     const contentBottom = doc.page.height - footerSpace - 10;
-    let y = reportHeader(doc, name, period, minutes, rows.length, false, organisation);
+    let y = reportHeader(doc, name, period, minutes, rows.length, false, organisation, labels);
     y = tableHeader(doc, columns, y);
     const nextPage = () => {
       doc.addPage();
-      y = reportHeader(doc, name, period, minutes, rows.length, true, organisation);
+      y = reportHeader(doc, name, period, minutes, rows.length, true, organisation, labels);
       y = tableHeader(doc, columns, y);
     };
     let contactTotal = 0;
@@ -167,7 +192,7 @@ export const renderReport = async (name, from, to, rows, minutes) => {
       );
       const totalRowHeight = index === rows.length - 1 ? 34 : 0;
       if (y + height + totalRowHeight > contentBottom) nextPage();
-      if (index % 2 === 0) doc.rect(margin, y, reportWidth(doc), height).fill(brand.paper);
+      if (index % 2 === 0) doc.rect(margin, y, reportWidth(doc), height).fill(brand.stripe);
       doc.font('Helvetica').fontSize(10).fillColor(brand.ink);
       writeCells(
         doc,
@@ -186,13 +211,13 @@ export const renderReport = async (name, from, to, rows, minutes) => {
     }
     if (!rows.length) {
       doc.font('Helvetica').fontSize(11).fillColor(brand.muted);
-      doc.text('No approved entries for this period.', margin + 8, y + 12, {
+      doc.text(labels.empty, margin + 8, y + 12, {
         width: reportWidth(doc) - 16,
       });
       y += 40;
     }
     if (y + 34 > contentBottom) nextPage();
-    doc.rect(margin, y, reportWidth(doc), 34).fill(brand.reportSurface);
+    doc.rect(margin, y, reportWidth(doc), 34).fill(brand.summary);
     doc.font('Helvetica-Bold').fontSize(10).fillColor(brand.ink);
     writeCells(doc, columns, ['', 'Period total', contactTotal, adminTotal, minutes], y + 11);
     const pages = doc.bufferedPageRange();

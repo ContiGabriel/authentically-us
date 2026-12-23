@@ -31,7 +31,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 test('Cliniko practice addresses are normalised to the bookings suffix', () => {
   const canonical = 'https://example.uk3.cliniko.com/bookings';

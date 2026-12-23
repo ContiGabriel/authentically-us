@@ -6,12 +6,13 @@ import {
   validAppointment,
 } from './discovery-call-cliniko.mjs';
 
-export const discoveryWorkEntry = (row, accountId, sources, metadata) => {
+export const discoveryWorkEntry = (row, accountId, sources, metadata, awaitingReview = false) => {
   const source = sources.get(sourceOf(row));
+  const status = appointmentStatus(row);
   if (
     !source ||
     !validAppointment(row) ||
-    appointmentStatus(row) !== 'attended' ||
+    (status !== 'attended' && !(awaitingReview && status === 'awaiting-attendance')) ||
     assignedPractitioner(row, source) !== accountId
   )
     return null;

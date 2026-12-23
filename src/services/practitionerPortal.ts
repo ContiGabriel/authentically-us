@@ -1,4 +1,5 @@
 import { request } from './apiClient';
+import type { ManualWorkActivity } from './manualWorkHours';
 
 export type Practitioner = {
   id: string;
@@ -29,12 +30,46 @@ export type HoursRow = {
 };
 export type ReportRange = { from: string; to: string };
 export type Candidate = Pick<HoursRow, 'activity' | 'minutes' | 'starts'> & { id: string };
-export type WorkDay = {
+export type WorkStatus = 'pending' | 'confirmed' | 'not-worked';
+type WorkReview = {
+  activity?: string;
+  adminMinutes: number;
+  contactMinutes: number;
+  date?: string;
+  status: WorkStatus;
+};
+export type WorkEntry = WorkReview & {
+  activity: string;
+  changes: { at: string; from: WorkReview | null; to: WorkReview }[];
+  date: string;
+  id: string;
+  importedAt: string;
+  originalAdminMinutes: number;
+  originalContactMinutes: number;
+  reviewedAt: string | null;
+  revision: string;
+  sourceAttended: boolean;
+  starts: string;
+};
+export type WorkSync = {
+  lastSyncedAt: string | null;
+  status: 'synced' | 'delayed' | 'disconnected';
+};
+export type WorkHoursReview = {
+  action: 'confirm' | 'not-worked';
+  activity?: ManualWorkActivity;
+  adminMinutes?: number;
+  contactMinutes?: number;
+  date?: string;
+  id: string;
+  revision: string;
+};
+export type ManualWorkEntry = {
+  activity: ManualWorkActivity;
   adminMinutes: number;
   contactMinutes: number;
   date: string;
-  discoveryCalls?: number;
-  sessions: number;
+  id: string;
 };
 export type SupervisionAppointment = {
   attendedAt: string | null;
@@ -53,6 +88,8 @@ const placementReview = '/api/placement-review';
 const search = (params: Record<string, string>) => '?' + new URLSearchParams(params);
 export const practitionerPortal = {
   accounts: () => request<{ accounts: PractitionerAccount[]; ownAccountId: string | null }>(admin),
+  addWorkHours: (entry: ManualWorkEntry) =>
+    request<{ ok: true }>(portal + '/work-hours', { body: { action: 'add-manual', ...entry } }),
   appointments: (page: number) =>
     request<{
       hasNext: boolean;
@@ -91,10 +128,14 @@ export const practitionerPortal = {
     request<{ students: PlacementStudent[] }>(
       placementReview + search({ view: 'placement-overview' }),
     ),
+  placementReviewPdf: (id: string, range: ReportRange) =>
+    placementReview + search({ ...range, format: 'pdf', id }),
   placementTasks: (range: ReportRange) =>
     request<{ studentCount: number; studentIds: string[] }>(
       placementReview + search({ ...range, view: 'placement-tasks' }),
     ),
+  refreshWorkHours: (range: ReportRange) =>
+    request<{ sync: WorkSync }>(portal + '/work-hours', { body: { action: 'refresh', ...range } }),
   review: (id: string, range: ReportRange, page: number) =>
     request<{
       candidates: Candidate[];
@@ -108,6 +149,14 @@ export const practitionerPortal = {
   update: (body: object) => request<{ invite?: string; ok?: true }>(admin, { body }),
   updatePlacement: (body: object) => request<{ ok: true }>(placementReview, { body }),
   updateSupervision: (body: object) => request<{ ok: true }>(portal + '/supervision', { body }),
-  workHours: (range: ReportRange) =>
-    request<{ rows: WorkDay[] }>(portal + '/work-hours' + search(range)),
+  updateWorkHours: (body: WorkHoursReview) =>
+    request<{ ok: true }>(portal + '/work-hours', { body }),
+  workAttention: (signal?: AbortSignal) =>
+    request<{ count: number; sync: WorkSync }>(portal + '/work-hours?view=attention', { signal }),
+  workHours: (range?: ReportRange) =>
+    request<{ rows: WorkEntry[]; sync: WorkSync }>(
+      portal + '/work-hours' + (range ? search(range) : ''),
+    ),
+  workHoursPdf: (range: ReportRange) =>
+    portal + '/work-hours' + search({ ...range, format: 'pdf' }),
 };

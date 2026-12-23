@@ -12,7 +12,7 @@ const typescriptFiles = ['**/*.{ts,tsx,mts}'];
 const browserFiles = ['src/**/*.{ts,tsx}'];
 
 export default defineConfig([
-  { ignores: ['dist/**', 'node_modules/**', '**/*.local.*'] },
+  { ignores: ['coverage/**', 'dist/**', 'node_modules/**', '**/*.local.*'] },
   js.configs.recommended,
   ...tseslint.configs.recommended.map(config => ({ ...config, files: typescriptFiles })),
   {
@@ -120,8 +120,12 @@ export default defineConfig([
     },
   },
   {
-    files: ['**/*.mjs', '**/*.mts', 'vite.config.ts'],
+    files: ['**/*.mjs', '**/*.mts', 'vite.config.ts', 'vitest.config.ts'],
     languageOptions: { globals: globals.node },
+  },
+  {
+    files: ['tests/**/*.{ts,tsx}'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {
     linterOptions: { reportUnusedDisableDirectives: 'error' },

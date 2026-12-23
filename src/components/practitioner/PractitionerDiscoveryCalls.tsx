@@ -45,8 +45,8 @@ export const PractitionerDiscoveryCalls = ({ accountId }: { accountId: string })
   return (
     <PortalRecordStack spacing={2}>
       <Typography color="text.secondary">
-        Assignments move the discovery call between Cliniko calendars. Completed calls count towards
-        their work hours once marked as attended in Cliniko.
+        Assignments move the discovery call between Cliniko calendars. Completed assigned calls
+        appear in Work hours for the practitioner to review and confirm.
       </Typography>
       <Tabs
         aria-label="Discovery call period"

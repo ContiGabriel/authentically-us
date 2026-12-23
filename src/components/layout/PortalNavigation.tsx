@@ -1,4 +1,5 @@
 import { brand } from '../../theme/tokens';
+import { compactHelpDockMedia, usePortalHelp } from '../help/PortalHelpContext';
 import { PortalCountPill } from './PortalCountPill';
 import { PortalMobileNav, type PortalMobileNavItem } from './PortalMobileNav';
 import Box from '@mui/material/Box';
@@ -25,7 +26,9 @@ export const PortalNavigation = ({
   groups: PortalNavGroup[];
 }) => {
   const desktop = useMediaQuery((theme: Theme) => theme.breakpoints.up('lg'));
-  if (!desktop)
+  const { topic } = usePortalHelp();
+  const compactDock = useMediaQuery(compactHelpDockMedia) && topic !== null;
+  if (!desktop || compactDock)
     return <PortalMobileNav ariaLabel={ariaLabel} currentPath={currentPath} groups={groups} />;
 
   return (

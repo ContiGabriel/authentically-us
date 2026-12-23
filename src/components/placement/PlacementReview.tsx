@@ -1,11 +1,13 @@
 import { usePlacementTasks } from '../../queries/placementTaskQueries';
-import { practitionerPortal } from '../../services/practitionerPortal';
+import { downloadPdf } from '../../services/downloadPdf';
+import { practitionerPortal, type ReportRange } from '../../services/practitionerPortal';
 import { brand } from '../../theme/tokens';
 import { formatMinutes, recentRange } from './hours';
 import { HoursEntries } from './HoursEntries';
 import { HoursRange } from './HoursRange';
 import { PlacementStudentCard } from './PlacementStudentCard';
 import CheckOutlined from '@mui/icons-material/CheckOutlined';
+import DownloadOutlined from '@mui/icons-material/DownloadOutlined';
 import EventAvailableOutlined from '@mui/icons-material/EventAvailableOutlined';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -32,7 +34,7 @@ const date = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Europe/London',
 });
 
-export const PlacementReview = ({ canRemoveApproval = false }: { canRemoveApproval?: boolean }) => {
+export const PlacementReview = ({ isAdmin = false }: { isAdmin?: boolean }) => {
   const cache = useQueryClient();
   const overview = usePlacementOverview();
   const tasks = usePlacementTasks(Boolean(overview.data?.students.length));
@@ -60,6 +62,13 @@ export const PlacementReview = ({ canRemoveApproval = false }: { canRemoveApprov
         cache.invalidateQueries({ queryKey: placementReviewKey }),
       ]);
     },
+  });
+  const download = useMutation({
+    mutationFn: ({ id, name, range }: { id: string; name: string; range: ReportRange }) =>
+      downloadPdf(
+        practitionerPortal.placementReviewPdf(id, range),
+        `placement-hours-${name.replace(/[^\p{L}\p{N}-]+/gu, '-')}-${range.from}-to-${range.to}.pdf`,
+      ),
   });
   const reviewError = review.error || update.error;
   return (
@@ -90,6 +99,7 @@ export const PlacementReview = ({ canRemoveApproval = false }: { canRemoveApprov
                   setSelectedId(student.id);
                   setPage(1);
                   update.reset();
+                  download.reset();
                 }}
                 selected={student.id === reviewId}
                 student={student}
@@ -106,28 +116,47 @@ export const PlacementReview = ({ canRemoveApproval = false }: { canRemoveApprov
           sx={{ borderColor: brand.border, borderRadius: 3, p: { sm: 3, xs: 2 } }}
         >
           <Stack spacing={2.5}>
-            <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-              <EventAvailableOutlined sx={{ color: brand.teal }} />
-              <Typography
-                component="h2"
-                id="review-student-title"
-                ref={reviewTitleRef}
-                tabIndex={-1}
-                variant="h6"
-              >
-                Review hours for {selected.name}
-              </Typography>
+            <Stack
+              direction={{ sm: 'row', xs: 'column' }}
+              spacing={1.25}
+              sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
+            >
+              <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
+                <EventAvailableOutlined sx={{ color: brand.teal }} />
+                <Typography
+                  component="h2"
+                  id="review-student-title"
+                  ref={reviewTitleRef}
+                  tabIndex={-1}
+                  variant="h6"
+                >
+                  Review hours for {selected.name}
+                </Typography>
+              </Stack>
+              {isAdmin && (
+                <Button
+                  startIcon={<DownloadOutlined />}
+                  variant="outlined"
+                  disabled={download.isPending || update.isPending}
+                  onClick={() => download.mutate({ id: selected.id, name: selected.name, range })}
+                  sx={{ flexShrink: 0 }}
+                >
+                  {download.isPending ? 'Preparing PDF…' : 'Download PDF'}
+                </Button>
+              )}
             </Stack>
             <Box sx={{ bgcolor: brand.tint, borderRadius: 2, p: { sm: 2, xs: 1.5 } }}>
               <HoursRange
                 change={value => {
                   setRange(value);
                   setPage(1);
+                  download.reset();
                 }}
                 range={range}
               />
             </Box>
             {reviewError && <Alert severity="error">{reviewError.message}</Alert>}
+            {download.error && <Alert severity="error">{download.error.message}</Alert>}
             {review.isPending && <Typography role="status">Loading placement records…</Typography>}
             {review.data && (
               <>
@@ -253,7 +282,7 @@ export const PlacementReview = ({ canRemoveApproval = false }: { canRemoveApprov
                   <HoursEntries
                     rows={review.data.rows}
                     remove={
-                      canRemoveApproval
+                      isAdmin
                         ? appointment => {
                             if (!update.isPending)
                               update.mutate({ action: 'remove-hours', appointment, id: reviewId });

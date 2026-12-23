@@ -5,9 +5,9 @@ import { defaultBusinessDetails } from '../src/services/businessDetails.ts';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import { test } from 'node:test';
+import { test, vi } from 'vitest';
 
-test('Business details retain defaults, save for admins and reject stale or unauthorised edits', async context => {
+test('Business details retain defaults, save for admins and reject stale or unauthorised edits', async () => {
   Object.assign(process.env, {
     MYSQL_DATABASE: 'fixture',
     MYSQL_HOST: '127.0.0.1',
@@ -46,8 +46,8 @@ test('Business details retain defaults, save for admins and reject stale or unau
     rollback: async () => {},
   };
   const pool = database();
-  context.mock.method(pool, 'execute', execute);
-  context.mock.method(pool, 'getConnection', async () => connection);
+  vi.spyOn(pool, 'execute').mockImplementation(execute);
+  vi.spyOn(pool, 'getConnection').mockImplementation(async () => connection);
   const server = createServer(
     (req, res) => void businessSettings(req, res, () => res.writeHead(404).end()),
   );

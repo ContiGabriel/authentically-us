@@ -66,6 +66,14 @@ To rotate the original admin’s authenticator, run `pnpm auth:key`, set `STAFF_
 
 Set a placement start date and optional target for student practitioners. Admins and regular practitioners can review placement hours. Confirm attendance and eligibility before approving completed client-contact appointments. Cancelled, archived and no-show appointments are ineligible. Students can see approved time and download a PDF filtered by the dates they select. Reports omit patient names and clinical notes. The portal task summary highlights students with unapproved sessions in the recent 30-day review range. Older sessions remain available through the date filters.
 
+### Practitioner work hours
+
+Run `pnpm db:setup` before deploying the work-hours log to create `practitioner_work_hours` and `practitioner_work_hours_sync`. The first synchronisation imports eligible completed individual appointments and assigned discovery calls from Cliniko, including appointments whose attendance has yet to be marked. The production server synchronises every ten minutes, revisits the previous 30 days and catches up after downtime. The portal also requests synchronisation when its work-hours data is loaded.
+
+Each appointment is captured once with its practitioner, UK work date and suggested contact and administration minutes. Practitioners review entries in **Needs review**, confirm the actual minutes or mark an entry as not worked. Only confirmed minutes count in the weekly, monthly and yearly totals. Corrections preserve the original imported duration and a timestamped review history. The log remains available when Cliniko is disconnected, and later changes or deletions in Cliniko cannot overwrite or remove saved entries. Appointments removed from Cliniko before their first successful import cannot be reconstructed automatically. Work-hour records contain no patient names or clinical notes.
+
+Use **Add manual entry** to record work missing from the appointment log, including training, meetings and other administration. Manual entries are confirmed at creation and can be corrected or marked not worked. A retry of the same submission does not create another record. Use **Download report** to export a branded PDF for any date range, including all confirmed history. The report is generated from saved confirmed entries and does not require a Cliniko connection.
+
 ### Public booking
 
 After running `pnpm db:setup`, sign in as an administrator and open **Cliniko settings** in the portal. Enter an API key (an existing environment key is available without being displayed), test the connection, and select the business, practitioner and appointment type. Enable discovery booking if required and test the full configuration before saving with your password and a fresh authenticator code. The key is encrypted with a domain-separated key derived from `PRACTITIONER_ENCRYPTION_KEY`. Save that server key securely across deployments. Until setup is saved, Cliniko-dependent endpoints and navigation are disabled. The contact inbox and supervision remain available. The settings validation uses read-only Cliniko requests.
@@ -84,9 +92,21 @@ An uncertain booking gives the client their reference and displays a review item
 
 Run `pnpm test:discovery` against local MySQL to exercise the booking flow with mocked Cliniko responses. The test uses synthetic data, cleans its own rows and makes no real Cliniko API writes.
 
+## Automated tests
+
+The Vitest suite covers server validation and permissions, discovery booking and assignment, supervision, placement approvals, configuration, accessibility, browser recovery flows and help search. Browser component tests run in jsdom.
+
+- `pnpm test` builds the production site, then runs all tests.
+- `pnpm test:coverage` additionally creates an HTML report at `coverage/index.html` and an LCOV report at `coverage/lcov.info`.
+- `pnpm exec vitest` runs tests in watch mode. Use `pnpm exec vitest run <test-file>` to run an individual suite.
+
+The discovery booking integration tests require a configured local MySQL database and the production asset checks require a current build. Initialise the local test database with `pnpm db:setup` before running the full suite. Live Cliniko requests are replaced with test fixtures. Coverage reports are generated locally and ignored by Git.
+
 ## Contact form
 
-The `/contact` form saves enquiries in MySQL. Admins and regular practitioners can open **Contact inbox** to find pending enquiries, reply by email and mark them as handled. The inbox shows up to 50 pending messages at a time, oldest first. Handled enquiries stay in the database. The form does not send email notifications.
+The `/contact` form saves enquiries in MySQL. Administrators and regular practitioners can open **Contact inbox** to find pending enquiries, reply by email and mark them as handled. The inbox shows up to 50 pending messages at a time, oldest first. The **Handled** tab lists completed enquiries, including the handling date and practitioner when available. The form does not send email notifications.
+
+Run `pnpm db:setup` before deploying contact retention settings. Administrators and practitioner admins can open **Settings → Data retention** to choose how many days after handling an enquiry it should be permanently deleted. The default is to retain handled enquiries indefinitely. Saving an enabled policy removes existing expired handled messages, and cleanup runs every hour while the application is running. Unhandled enquiries and the non-message audit events are retained.
 
 The form uses `PATIENT_PORTAL_ORIGIN` for its same-origin check when configured. Set `CONTACT_FORM_ORIGIN` if the contact page uses a different origin.
 

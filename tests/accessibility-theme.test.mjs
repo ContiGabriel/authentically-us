@@ -1,6 +1,6 @@
 import { darkBrand, lightBrand } from '../src/theme/tokens.ts';
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'vitest';
 
 const luminance = hex => {
   const value = hex.slice(1);

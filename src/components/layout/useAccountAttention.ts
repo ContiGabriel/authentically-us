@@ -3,6 +3,7 @@ import { useBookingConfigQuery } from '../../queries/bookingQueries';
 import { useDiscoveryAttention } from '../../queries/discoveryCallQueries';
 import { usePlacementTasks } from '../../queries/placementTaskQueries';
 import { useInboxTaskCount } from '../../queries/staffQueries';
+import { useWorkAttention } from '../../queries/workHoursQueries';
 import { practitionerPortal } from '../../services/practitionerPortal';
 import { useSupervisionRecords } from '../practitioner/useSupervisionRecords';
 import { useQuery } from '@tanstack/react-query';
@@ -25,6 +26,9 @@ export const useAccountAttention = (role?: Role | null) => {
       : undefined,
   );
   const placement = usePlacementTasks(enabled && Boolean(config.data?.configured));
+  const work = useWorkAttention(
+    role === 'practitioner' && account?.role === 'practitioner' ? account.id : undefined,
+  );
   const supervision = useSupervisionRecords(
     role === 'practitioner' && account?.role === 'practitioner' ? account.id : undefined,
   );
@@ -36,6 +40,7 @@ export const useAccountAttention = (role?: Role | null) => {
     (inbox.isError ? 0 : (inbox.data?.pendingCount ?? 0)) +
     (!config.data?.configured || placement.isError ? 0 : (placement.data?.studentCount ?? 0)) +
     (discovery.isError ? 0 : (discovery.data?.count ?? 0)) +
+    (work.isError ? 0 : (work.data?.count ?? 0)) +
     supervisionCount
   );
 };

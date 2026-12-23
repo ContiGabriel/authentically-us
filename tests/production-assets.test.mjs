@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { readdir, unlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 test('Production serves all website routes and built assets', async () => {
   const fixtureName = 'test-asset.en-GB-' + randomUUID() + '.js';
@@ -18,7 +18,7 @@ test('Production serves all website routes and built assets', async () => {
   await new Promise(resolve => listener.close(resolve));
 
   const server = spawn(process.execPath, ['server/index.mjs'], {
-    env: { ...process.env, HOST: '127.0.0.1', PORT: String(port) },
+    env: { ...process.env, HOST: '127.0.0.1', NODE_ENV: 'test', PORT: String(port) },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   try {

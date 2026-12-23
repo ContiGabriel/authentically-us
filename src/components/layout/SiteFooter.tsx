@@ -10,6 +10,8 @@ import { styled } from '@mui/material/styles';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
+const copyrightYear = new Date().getFullYear();
+
 const Footer = styled('footer')({
   '& :focus-visible': { outlineColor: brand.leaf },
   '& a:not(.MuiButton-root):hover': { color: brand.leaf },
@@ -85,6 +87,10 @@ export const SiteFooter = () => {
               {t('siteLayout.leaveAGoogleReview')}
             </a>
           )}
+          <Box component="span" sx={{ fontSize: '.85rem', ml: { md: 'auto', xs: 0 } }}>
+            {t('siteLayout.websiteCredit', { year: copyrightYear })}{' '}
+            <a href="mailto:gconti76@gmail.com">Gabriel Conti</a>
+          </Box>
         </FooterLinks>
       </Box>
     </Footer>

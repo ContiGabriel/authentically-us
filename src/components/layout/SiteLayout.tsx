@@ -11,6 +11,7 @@ import {
 } from '../../theme/pageFlowStyles';
 import { brand } from '../../theme/tokens';
 import { BookingReceiptContext } from '../booking/BookingReceiptContext';
+import { PortalHelpProvider } from '../help/PortalHelpProvider';
 import { SiteFooter } from './SiteFooter';
 import { SiteHeader } from './SiteHeader';
 import Box from '@mui/material/Box';
@@ -105,7 +106,13 @@ export const SiteLayout = () => {
         tabIndex={-1}
       >
         <BookingReceiptContext value={{ receipt, setReceipt }}>
-          <Outlet />
+          {portal ? (
+            <PortalHelpProvider key={path.endsWith('/help') ? path : path.split('/')[1]}>
+              <Outlet />
+            </PortalHelpProvider>
+          ) : (
+            <Outlet />
+          )}
         </BookingReceiptContext>
       </Box>
       {!portal && !signIn && <SiteFooter />}
