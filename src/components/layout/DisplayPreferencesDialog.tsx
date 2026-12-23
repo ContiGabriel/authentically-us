@@ -1,18 +1,20 @@
 import { useAccessibilityPreferences } from '../../theme/AccessibilityPreferences';
+import { brand } from '../../theme/tokens';
+import { ColourThemePicker } from './ColourThemePicker';
+import { DisplayPreferenceSwitch } from './DisplayPreferenceSwitch';
+import AccessibilityNewOutlined from '@mui/icons-material/AccessibilityNewOutlined';
+import Close from '@mui/icons-material/Close';
+import FormatSize from '@mui/icons-material/FormatSize';
+import MotionPhotosOffOutlined from '@mui/icons-material/MotionPhotosOffOutlined';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Checkbox from '@mui/material/Checkbox';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
-import FormControl from '@mui/material/FormControl';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import FormHelperText from '@mui/material/FormHelperText';
-import FormLabel from '@mui/material/FormLabel';
-import Radio from '@mui/material/Radio';
-import RadioGroup from '@mui/material/RadioGroup';
+import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
-import { useColorScheme } from '@mui/material/styles';
+import Typography from '@mui/material/Typography';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -24,72 +26,135 @@ export const DisplayPreferencesDialog = ({
   open: boolean;
 }) => {
   const { t } = useTranslation();
-  const { mode, setMode } = useColorScheme();
   const { largerText, paused, setLargerText, setPaused, systemReduced } =
     useAccessibilityPreferences();
   const id = useId();
   return (
-    <Dialog aria-labelledby={id} fullWidth maxWidth="xs" open={open} onClose={onClose}>
-      <DialogTitle id={id}>{t('displayPreferences.title')}</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2}>
-          <FormControl>
-            <FormLabel id={`${id}-theme`}>{t('displayPreferences.theme')}</FormLabel>
-            <RadioGroup
-              aria-labelledby={`${id}-theme`}
-              value={mode ?? 'light'}
-              onChange={(_, value) => setMode(value as 'light' | 'dark' | 'system')}
+    <Dialog
+      aria-describedby={`${id}-description`}
+      aria-labelledby={id}
+      fullWidth
+      maxWidth="sm"
+      open={open}
+      onClose={onClose}
+      slotProps={{
+        paper: {
+          sx: {
+            backgroundImage: 'none',
+            bgcolor: brand.surface,
+            border: `1px solid ${brand.border}`,
+            borderRadius: '1.5rem',
+            m: { sm: 3, xs: 1.5 },
+            maxHeight: 'calc(100dvh - 24px)',
+            maxWidth: '35rem',
+            width: 'calc(100% - 24px)',
+          },
+        },
+      }}
+    >
+      <DialogTitle
+        component="div"
+        id={`${id}-header`}
+        sx={{
+          bgcolor: brand.tint,
+          borderBottom: `1px solid ${brand.border}`,
+          pb: 2.5,
+          pt: 2.5,
+          px: { sm: 3, xs: 2 },
+        }}
+      >
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
+          <Box
+            sx={{
+              bgcolor: brand.surface,
+              border: `1px solid ${brand.border}`,
+              borderRadius: 2,
+              color: brand.teal,
+              display: 'grid',
+              flex: '0 0 auto',
+              height: '2.75rem',
+              placeItems: 'center',
+              width: '2.75rem',
+            }}
+          >
+            <AccessibilityNewOutlined />
+          </Box>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography
+              component="h2"
+              id={id}
+              sx={{
+                color: brand.teal,
+                fontSize: 'clamp(1.3rem, 3vw, 1.65rem)',
+                fontWeight: 760,
+                lineHeight: 1.15,
+              }}
             >
-              <FormControlLabel
-                value="light"
-                control={<Radio />}
-                label={t('displayPreferences.light')}
-              />
-              <FormControlLabel
-                value="dark"
-                control={<Radio />}
-                label={t('displayPreferences.dark')}
-              />
-              <FormControlLabel
-                value="system"
-                control={<Radio />}
-                label={t('displayPreferences.system')}
-              />
-            </RadioGroup>
-          </FormControl>
-          <FormControlLabel
-            control={
-              <Checkbox
+              {t('displayPreferences.title')}
+            </Typography>
+            <Typography
+              id={`${id}-description`}
+              variant="body2"
+              sx={{ color: brand.muted, lineHeight: 1.5, mt: 0.5 }}
+            >
+              {t('displayPreferences.description')}
+            </Typography>
+          </Box>
+          <IconButton
+            aria-label={t('displayPreferences.close')}
+            onClick={onClose}
+            size="small"
+            sx={{ color: brand.teal, flexShrink: 0 }}
+          >
+            <Close />
+          </IconButton>
+        </Stack>
+      </DialogTitle>
+      <DialogContent sx={{ '&&': { p: { sm: 3, xs: 2 } } }}>
+        <Stack spacing={3}>
+          <ColourThemePicker />
+          <Box>
+            <Typography
+              component="h3"
+              sx={{ color: brand.teal, fontSize: '1rem', fontWeight: 750, mb: 1.25 }}
+            >
+              {t('displayPreferences.reading')}
+            </Typography>
+            <Stack spacing={1}>
+              <DisplayPreferenceSwitch
                 checked={largerText}
-                onChange={event => setLargerText(event.target.checked)}
+                description={t('displayPreferences.largerTextHelp')}
+                icon={<FormatSize />}
+                label={t('displayPreferences.largerText')}
+                onChange={setLargerText}
               />
-            }
-            label={t('displayPreferences.largerText')}
-          />
-          <FormControl>
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={paused}
-                  disabled={systemReduced}
-                  onChange={event => setPaused(event.target.checked)}
-                  slotProps={{ input: { 'aria-describedby': `${id}-motion-help` } }}
-                />
-              }
-              label={t('displayPreferences.pauseRotation')}
-            />
-            <FormHelperText id={`${id}-motion-help`}>
-              {t(
-                systemReduced
-                  ? 'displayPreferences.systemReducedMotion'
-                  : 'displayPreferences.pauseRotationHelp',
-              )}
-            </FormHelperText>
-          </FormControl>
+              <DisplayPreferenceSwitch
+                checked={paused}
+                description={t(
+                  systemReduced
+                    ? 'displayPreferences.systemReducedMotion'
+                    : 'displayPreferences.pauseRotationHelp',
+                )}
+                disabled={systemReduced}
+                icon={<MotionPhotosOffOutlined />}
+                label={t('displayPreferences.pauseRotation')}
+                onChange={setPaused}
+              />
+            </Stack>
+          </Box>
         </Stack>
       </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} variant="contained">
+      <DialogActions
+        sx={{ borderTop: `1px solid ${brand.border}`, px: { sm: 3, xs: 2 }, py: 1.75 }}
+      >
+        <Typography variant="body2" sx={{ color: brand.muted, flex: 1, minWidth: 0 }}>
+          {t('displayPreferences.appliedImmediately')}
+        </Typography>
+        <Button
+          onClick={onClose}
+          sx={{ minWidth: '6.5rem', textTransform: 'none' }}
+          variant="contained"
+        >
           {t('displayPreferences.done')}
         </Button>
       </DialogActions>

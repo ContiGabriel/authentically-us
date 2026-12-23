@@ -1,11 +1,16 @@
 import { type DiscoveryCall, type DiscoveryPractitioner } from '../../services/discoveryCalls';
+import { brand } from '../../theme/tokens';
+import { discoveryDateTime } from './discovery/discoveryCallPresentation';
+import PersonAddAlt1Outlined from '@mui/icons-material/PersonAddAlt1Outlined';
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import MenuItem from '@mui/material/MenuItem';
+import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -44,13 +49,28 @@ export const DiscoveryAssignmentDialog = ({
       onClose={() => {
         if (!busy) onClose();
       }}
+      slotProps={{ paper: { sx: { backgroundImage: 'none', borderRadius: '1.25rem' } } }}
     >
-      <DialogTitle>Assign discovery call</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ pt: 1 }}>
+      <DialogTitle
+        sx={{ bgcolor: brand.tint, borderBottom: `1px solid ${brand.border}`, color: brand.teal }}
+      >
+        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
+          <PersonAddAlt1Outlined />
+          <Box>Assign discovery call</Box>
+        </Stack>
+      </DialogTitle>
+      <DialogContent sx={{ '&&': { p: { sm: 3, xs: 2 } } }}>
+        <Stack spacing={2}>
+          <Paper variant="outlined" sx={{ borderColor: brand.border, borderRadius: 1.5, p: 1.5 }}>
+            <Typography sx={{ color: brand.teal, fontWeight: 750, overflowWrap: 'anywhere' }}>
+              {row.patient}
+            </Typography>
+            <Typography color="text.secondary" variant="body2">
+              {discoveryDateTime.format(new Date(row.starts))}
+            </Typography>
+          </Paper>
           <Typography color="text.secondary">
-            Choose who will manage the call for {row.patient}. The appointment will move to their
-            Cliniko calendar.
+            Choose who will manage the call. The appointment will move to their Cliniko calendar.
           </Typography>
           <TextField
             select
@@ -78,7 +98,7 @@ export const DiscoveryAssignmentDialog = ({
           {error && <Alert severity="error">{error}</Alert>}
         </Stack>
       </DialogContent>
-      <DialogActions>
+      <DialogActions sx={{ borderTop: `1px solid ${brand.border}`, p: 1.5 }}>
         <Button disabled={busy} onClick={onClose}>
           Cancel
         </Button>

@@ -61,7 +61,12 @@ const countUnassignedCalls = async sources => {
 const listCalls = async (config, url) => {
   const page = url.searchParams.get('page') || '1';
   const view = url.searchParams.get('view') || 'upcoming';
-  if (!/^[1-9]\d{0,3}$/.test(page) || !['upcoming', 'history', 'attention'].includes(view))
+  const showCancelled = url.searchParams.get('showCancelled') ?? 'true';
+  if (
+    !/^[1-9]\d{0,3}$/.test(page) ||
+    !['upcoming', 'history', 'attention'].includes(view) ||
+    !['true', 'false'].includes(showCancelled)
+  )
     return [400, { error: 'Invalid discovery call view.' }];
   const sources = await discoverySources(config);
   if (view === 'attention') return countUnassignedCalls(sources);
@@ -74,14 +79,15 @@ const listCalls = async (config, url) => {
   });
   query.append('q[]', 'appointment_type_id:=' + [...sources.keys()].join(','));
   query.append('q[]', 'ends_at:' + (view === 'upcoming' ? '>' : '<=') + new Date().toISOString());
-  query.append('q[]', 'cancelled_at:*');
+  query.append('q[]', showCancelled === 'true' ? 'cancelled_at:*' : 'cancelled_at:!?');
   const data = await fromCliniko('individual_appointments', query);
   const rows = data.individual_appointments.filter(
     row =>
       validAppointment(row) &&
       isDiscoveryAppointment(row, sources) &&
       !row.deleted_at &&
-      !row.archived_at,
+      !row.archived_at &&
+      (showCancelled === 'true' || !row.cancelled_at),
   );
   const [assignments, practitioners] = await Promise.all([
     listAssignments(rows.map(recordId)),

@@ -1,9 +1,22 @@
+import { nameInitials } from '../../services/nameInitials';
+import { portalSplitScrollSx, portalSplitWide } from '../../theme/portalSplitStyles';
 import { brand } from '../../theme/tokens';
+import {
+  discoveryAssignee,
+  discoveryDate,
+  discoveryStatusColour,
+  discoveryStatuses,
+  discoveryTime,
+} from './discovery/discoveryCallPresentation';
+import ArrowBack from '@mui/icons-material/ArrowBack';
+import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import MoreVert from '@mui/icons-material/MoreVert';
 import PersonAddAlt1Outlined from '@mui/icons-material/PersonAddAlt1Outlined';
 import PersonOutline from '@mui/icons-material/PersonOutlined';
 import PhoneOutlined from '@mui/icons-material/PhoneOutlined';
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
+import Alert from '@mui/material/Alert';
+import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -15,20 +28,14 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useId, useState } from 'react';
 import type { DiscoveryCall } from '../../services/discoveryCalls';
-const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeZone: 'Europe/London' });
-const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone: 'Europe/London' });
-const statuses = {
-  attended: 'Attended',
-  'awaiting-attendance': 'Awaiting attendance',
-  cancelled: 'Cancelled',
-  'did-not-attend': 'Did not attend',
-  upcoming: 'Upcoming',
-} as const;
+import type { RefObject } from 'react';
 
 export const DiscoveryCallCard = ({
   accountId,
   busy,
+  headingRef,
   onAssign,
+  onBack,
   onClaim,
   onDetails,
   onUnassign,
@@ -36,7 +43,9 @@ export const DiscoveryCallCard = ({
 }: {
   accountId: string;
   busy: boolean;
+  headingRef?: RefObject<HTMLHeadingElement | null>;
   onAssign: () => void;
+  onBack?: () => void;
   onClaim: () => void;
   onDetails: () => void;
   onUnassign: () => void;
@@ -44,153 +53,203 @@ export const DiscoveryCallCard = ({
 }) => {
   const mine = row.practitioner === accountId;
   const editable = row.status === 'upcoming';
-  const assignee = row.practitionerName ?? 'Unassigned';
+  const showDetails = mine && row.status !== 'cancelled';
+  const canClaim = editable && !row.practitioner;
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const menuId = useId();
   const open = Boolean(anchor);
   return (
-    <Paper
-      variant="outlined"
-      sx={{
-        bgcolor: mine ? brand.tint : brand.surface,
-        borderColor: mine ? brand.accountAvatarBorder : 'divider',
-        borderRadius: 2,
-        p: { sm: 2.5, xs: 2 },
-      }}
+    <Box
+      component="article"
+      aria-label="Discovery call summary"
+      sx={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0, minWidth: 0 }}
     >
-      <Stack spacing={1.5}>
-        <Stack
-          direction={{ sm: 'row', xs: 'column' }}
-          spacing={1}
-          sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
-        >
-          <Box>
-            <Typography component="h2" variant="h6" sx={{ fontWeight: 750 }}>
+      <Box
+        sx={{ borderBottom: `1px solid ${brand.border}`, flexShrink: 0, p: { sm: 2.5, xs: 1.75 } }}
+      >
+        {onBack && (
+          <Button
+            onClick={onBack}
+            startIcon={<ArrowBack />}
+            sx={{ mb: 1.5, [portalSplitWide]: { display: 'none' }, textTransform: 'none' }}
+          >
+            Back to discovery calls
+          </Button>
+        )}
+        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start' }}>
+          <Avatar
+            aria-hidden
+            sx={{
+              bgcolor: brand.tint,
+              color: brand.teal,
+              flexShrink: 0,
+              fontSize: '1rem',
+              fontWeight: 750,
+              height: '2.75rem',
+              width: '2.75rem',
+            }}
+          >
+            {nameInitials(row.patient)}
+          </Avatar>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography
+              component="h2"
+              ref={headingRef}
+              tabIndex={headingRef ? -1 : undefined}
+              sx={{
+                color: brand.teal,
+                fontSize: '1.3rem',
+                fontWeight: 750,
+                overflowWrap: 'anywhere',
+              }}
+            >
               {row.patient}
             </Typography>
-            <Typography color="text.secondary" variant="body2">
-              {date.format(new Date(row.starts))}
-            </Typography>
           </Box>
-          <Stack
-            direction="row"
-            spacing={1}
-            useFlexGap
-            sx={{ alignItems: 'center', flexWrap: 'wrap' }}
-          >
-            <Chip
-              size="small"
-              label={statuses[row.status]}
-              color={
-                row.status === 'attended'
-                  ? 'success'
-                  : row.status === 'awaiting-attendance'
-                    ? 'warning'
-                    : 'default'
-              }
-              variant="outlined"
-            />
-            {editable && (
-              <IconButton
-                aria-label={`Assignment options for ${row.patient}`}
-                aria-controls={open ? menuId : undefined}
-                aria-expanded={open}
-                aria-haspopup="menu"
-                disabled={busy}
-                onClick={event => setAnchor(event.currentTarget)}
-                sx={{ ml: 'auto' }}
-              >
-                <MoreVert />
-              </IconButton>
-            )}
-            <Menu
-              anchorEl={anchor}
-              open={open && editable}
-              onClose={() => setAnchor(null)}
-              slotProps={{ list: { 'aria-label': 'Assignment options', id: menuId } }}
+          {editable && (
+            <IconButton
+              aria-label={`Assignment options for ${row.patient}`}
+              aria-controls={open ? menuId : undefined}
+              aria-expanded={open}
+              aria-haspopup="menu"
+              disabled={busy}
+              onClick={event => setAnchor(event.currentTarget)}
             >
-              <MenuItem
-                disabled={!editable || busy}
-                onClick={() => {
-                  setAnchor(null);
-                  onAssign();
-                }}
-              >
-                Assign practitioner
-              </MenuItem>
-              <MenuItem
-                disabled={!editable || !row.practitioner || busy}
-                onClick={() => {
-                  setAnchor(null);
-                  onUnassign();
-                }}
-              >
-                Unassign
-              </MenuItem>
-            </Menu>
-          </Stack>
+              <MoreVert />
+            </IconButton>
+          )}
+          <Menu
+            anchorEl={anchor}
+            open={open && editable}
+            onClose={() => setAnchor(null)}
+            slotProps={{ list: { 'aria-label': 'Assignment options', id: menuId } }}
+          >
+            <MenuItem
+              disabled={!editable || busy}
+              onClick={() => {
+                setAnchor(null);
+                onAssign();
+              }}
+            >
+              Assign practitioner
+            </MenuItem>
+            <MenuItem
+              disabled={!editable || !row.practitioner || busy}
+              onClick={() => {
+                setAnchor(null);
+                onUnassign();
+              }}
+            >
+              Unassign
+            </MenuItem>
+          </Menu>
         </Stack>
-        <Box
+        <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.75, mt: 1.5 }}>
+          <Chip
+            color={discoveryStatusColour(row.status)}
+            label={discoveryStatuses[row.status]}
+            size="small"
+            variant="outlined"
+          />
+          {canClaim && <Chip color="primary" label="Unassigned" size="small" variant="outlined" />}
+        </Stack>
+      </Box>
+      <Box
+        role="region"
+        aria-label="Appointment and assignment information"
+        tabIndex={0}
+        sx={{ ...portalSplitScrollSx, flex: '1 1 auto', p: { sm: 2.5, xs: 1.75 } }}
+      >
+        <Typography component="h3" sx={{ color: brand.teal, fontWeight: 750, mb: 1.25 }}>
+          Appointment
+        </Typography>
+        <Paper variant="outlined" sx={{ borderColor: brand.border, borderRadius: 1.5, p: 1.75 }}>
+          <Stack spacing={1.5}>
+            <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
+              <CalendarMonthOutlined sx={{ color: brand.teal, flexShrink: 0 }} />
+              <Typography sx={{ color: brand.teal, fontWeight: 700 }}>
+                {discoveryDate.format(new Date(row.starts))}
+              </Typography>
+            </Stack>
+            <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start' }}>
+              <ScheduleOutlined sx={{ color: brand.teal, flexShrink: 0 }} />
+              <Box>
+                <Typography sx={{ fontWeight: 700 }}>
+                  {discoveryTime.format(new Date(row.starts))} –{' '}
+                  {discoveryTime.format(new Date(row.ends))}
+                </Typography>
+                <Typography color="text.secondary" variant="body2">
+                  {row.contactMinutes} min call · {row.adminMinutes} min admin
+                </Typography>
+              </Box>
+            </Stack>
+          </Stack>
+        </Paper>
+        <Typography component="h3" sx={{ color: brand.teal, fontWeight: 750, mb: 1.25, mt: 2.5 }}>
+          Assignment
+        </Typography>
+        <Paper
+          variant="outlined"
           sx={{
-            alignItems: 'center',
-            display: 'grid',
-            gap: 1.5,
-            gridTemplateColumns: { sm: '1fr 1fr', xs: '1fr' },
+            bgcolor: mine ? brand.tint : brand.surface,
+            borderColor: mine ? brand.accountAvatarBorder : brand.border,
+            borderRadius: 1.5,
+            p: 1.75,
           }}
         >
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <ScheduleOutlined color="primary" fontSize="small" />
-            <Box>
-              <Typography>
-                {time.format(new Date(row.starts))} – {time.format(new Date(row.ends))}
-              </Typography>
-              <Typography color="text.secondary" variant="body2">
-                {row.contactMinutes} min call · {row.adminMinutes} min admin
-              </Typography>
-            </Box>
-          </Stack>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <PersonOutline color="primary" fontSize="small" />
-            <Box>
+          <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
+            <PersonOutline sx={{ color: brand.teal, flexShrink: 0 }} />
+            <Box sx={{ minWidth: 0 }}>
               <Typography color="text.secondary" variant="body2">
                 Assigned practitioner
               </Typography>
-              <Typography sx={{ fontWeight: 650 }}>
-                {assignee}
-                {mine ? ' (you)' : ''}
+              <Typography sx={{ color: brand.teal, fontWeight: 750, overflowWrap: 'anywhere' }}>
+                {discoveryAssignee(row, accountId)}
               </Typography>
-              {row.legacyAssignment && (
-                <Typography color="warning.main" variant="body2">
-                  Previous internal assignment: {row.legacyAssignment}. Assign the practitioner in
-                  Cliniko.
-                </Typography>
-              )}
             </Box>
           </Stack>
-        </Box>
+        </Paper>
+        {row.legacyAssignment && (
+          <Alert severity="warning" sx={{ mt: 1.5 }}>
+            Previous internal assignment: {row.legacyAssignment}. Assign the practitioner in
+            Cliniko.
+          </Alert>
+        )}
+      </Box>
+      {(showDetails || canClaim) && (
         <Stack
-          direction={{ sm: 'row', xs: 'column' }}
-          spacing={1}
-          sx={{ justifyContent: 'flex-end' }}
+          direction="row"
+          sx={{
+            borderTop: `1px solid ${brand.border}`,
+            flexShrink: 0,
+            flexWrap: 'wrap',
+            gap: 1,
+            p: { sm: 2, xs: 1.75 },
+          }}
         >
-          {mine && row.status !== 'cancelled' && (
-            <Button startIcon={<PhoneOutlined />} variant="outlined" onClick={onDetails}>
+          {showDetails && (
+            <Button
+              onClick={onDetails}
+              startIcon={<PhoneOutlined />}
+              sx={{ textTransform: 'none' }}
+              variant="outlined"
+            >
               Call details
             </Button>
           )}
-
-          {editable && !row.practitioner && (
+          {canClaim && (
             <Button
               disabled={busy}
-              variant="contained"
-              startIcon={<PersonAddAlt1Outlined />}
               onClick={onClaim}
+              startIcon={<PersonAddAlt1Outlined />}
+              sx={{ textTransform: 'none' }}
+              variant="contained"
             >
               Assign to me
             </Button>
           )}
         </Stack>
-      </Stack>
-    </Paper>
+      )}
+    </Box>
   );
 };

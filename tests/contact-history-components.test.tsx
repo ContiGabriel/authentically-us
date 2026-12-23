@@ -27,6 +27,12 @@ const handled = {
   name: 'Handled Enquiry',
   received: '2026-12-01T10:00:00Z',
 };
+const secondPending = {
+  ...pending,
+  id: 'second',
+  message: 'Another new message',
+  name: 'Second Enquiry',
+};
 
 test('shows pending messages separately from handled history and supports history pagination', async () => {
   const user = userEvent.setup();
@@ -41,26 +47,45 @@ test('shows pending messages separately from handled history and supports histor
     );
   render(
     <QueryClientProvider client={cache}>
-      <StaffContactInbox busy={false} markHandled={markHandled} messages={[pending]} />
+      <StaffContactInbox
+        busy={false}
+        markHandled={markHandled}
+        messages={[pending, secondPending]}
+      />
     </QueryClientProvider>,
   );
-  expect(screen.getByText('New Enquiry')).toBeTruthy();
+  expect(screen.getByRole('button', { name: /Open message from New Enquiry/ })).toBeTruthy();
   expect(load).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: 'Mark as handled' }));
-  expect(markHandled).toHaveBeenCalledWith('pending');
+  await user.click(screen.getByRole('button', { name: /Open message from Second Enquiry/ }));
+  const details = screen.getByRole('article', { name: 'Message details' });
+  expect(within(details).getByText('Another new message')).toBeTruthy();
+  expect(within(details).getByRole('link', { name: 'Reply by email' }).getAttribute('href')).toBe(
+    'mailto:new@example.test',
+  );
+  await user.click(within(details).getByRole('button', { name: 'Mark as handled' }));
+  expect(markHandled).toHaveBeenCalledWith('second');
+  await user.click(within(details).getByRole('button', { name: 'Back to messages' }));
+  expect(screen.getByRole('button', { name: /Open message from New Enquiry/ })).toBeTruthy();
   await user.click(screen.getByRole('tab', { name: 'Handled' }));
-  expect(await screen.findByText('Handled Enquiry')).toBeTruthy();
-  expect(screen.getByText(/Example Practitioner/)).toBeTruthy();
-  expect(screen.getByText(/Handled 2 Dec 2026/)).toBeTruthy();
-  expect(screen.queryByText('New Enquiry')).toBeNull();
+  await user.click(
+    await screen.findByRole('button', { name: /Open message from Handled Enquiry/ }),
+  );
+  const historyDetails = screen.getByRole('article', { name: 'Message details' });
+  expect(within(historyDetails).getByText(/Example Practitioner/)).toBeTruthy();
+  expect(within(historyDetails).getByText(/Handled 2 Dec 2026/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Open message from New Enquiry/ })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Mark as handled' })).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Next' }));
-  expect(await screen.findByText('Older Enquiry')).toBeTruthy();
+  expect(
+    await screen.findByRole('button', { name: /Open message from Older Enquiry/ }),
+  ).toBeTruthy();
   expect(load).toHaveBeenLastCalledWith(2, expect.any(AbortSignal));
   await user.click(screen.getByRole('button', { name: 'Previous' }));
-  expect(await screen.findByText('Handled Enquiry')).toBeTruthy();
-  await user.click(screen.getByRole('tab', { name: 'Awaiting reply' }));
-  expect(screen.getByText('New Enquiry')).toBeTruthy();
+  expect(
+    await screen.findByRole('button', { name: /Open message from Handled Enquiry/ }),
+  ).toBeTruthy();
+  await user.click(screen.getByRole('tab', { name: /Awaiting reply/ }));
+  expect(screen.getByRole('button', { name: /Open message from New Enquiry/ })).toBeTruthy();
   cache.clear();
 });
 

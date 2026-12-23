@@ -1,15 +1,18 @@
 // @vitest-environment jsdom
 import '../src/i18n';
 import { BookingContactFields } from '../src/components/booking/BookingContactFields';
+import { DisplayPreferencesDialog } from '../src/components/layout/DisplayPreferencesDialog';
 import { HoursEntries } from '../src/components/placement/HoursEntries';
 import { PlacementStudentCard } from '../src/components/placement/PlacementStudentCard';
 import { AppointmentSchedule } from '../src/components/practitioner/AppointmentSchedule';
 import { useOneTimeLink } from '../src/components/practitioner/useOneTimeLink';
 import { defaultBusinessDetails } from '../src/services/businessDetails';
+import { theme } from '../src/theme';
 import {
   AccessibilityPreferences,
   useAccessibilityPreferences,
 } from '../src/theme/AccessibilityPreferences';
+import { ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   createMemoryHistory,
@@ -200,4 +203,30 @@ test('persists optional accessibility preferences and restores them on another v
   });
   expect(restored.result.current.largerText).toBe(true);
   expect(restored.result.current.paused).toBe(true);
+});
+
+test('accessibility settings apply the chosen theme and reading preferences immediately', async () => {
+  const user = userEvent.setup();
+  const close = vi.fn();
+  render(
+    <ThemeProvider defaultMode="light" theme={theme} modeStorageKey="test-accessibility-theme">
+      <AccessibilityPreferences>
+        <DisplayPreferencesDialog open onClose={close} />
+      </AccessibilityPreferences>
+    </ThemeProvider>,
+  );
+  const dialog = screen.getByRole('dialog', { name: 'Accessibility settings' });
+  const light = within(dialog).getByRole('radio', { name: 'Light' }) as HTMLInputElement;
+  const dark = within(dialog).getByRole('radio', { name: 'Dark' }) as HTMLInputElement;
+  expect(light.checked).toBe(true);
+  await user.click(dark);
+  expect(dark.checked).toBe(true);
+  expect(light.checked).toBe(false);
+  expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+  await user.click(within(dialog).getByRole('switch', { name: 'Larger text' }));
+  expect(document.documentElement.hasAttribute('data-larger-text')).toBe(true);
+  await user.click(within(dialog).getByRole('switch', { name: 'Reduce motion' }));
+  expect(document.documentElement.hasAttribute('data-reduce-motion')).toBe(true);
+  await user.click(within(dialog).getByRole('button', { name: 'Done' }));
+  expect(close).toHaveBeenCalledOnce();
 });

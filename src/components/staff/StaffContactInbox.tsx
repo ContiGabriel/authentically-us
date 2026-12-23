@@ -1,28 +1,21 @@
 import { useHandledContactMessages } from '../../queries/staffQueries';
-import { PreviewRecords } from '../../theme/previewStyles';
+import { portalWorkspaceMedia } from '../../theme/pageFlowStyles';
+import { portalSplitBodySx, portalSplitPanelSx } from '../../theme/portalSplitStyles';
 import { brand } from '../../theme/tokens';
-import { PortalCard } from './StaffPanel';
+import { ContactInboxTabs, type InboxView } from './contactInbox/ContactInboxTabs';
+import { ContactInboxWorkspace } from './contactInbox/ContactInboxWorkspace';
+import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
+import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
+import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
-import { styled } from '@mui/material/styles';
-import Tab from '@mui/material/Tab';
-import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Dashboard } from '../../services/staffService/interfaces';
-
-const Records = styled(PreviewRecords)({
-  '& li': {
-    borderBottom: `1px solid ${brand.border}`,
-    gap: '1rem',
-    padding: '1rem 0',
-  },
-  '& li:last-child': { borderBottom: 0, paddingBottom: 0 },
-  '& li > div': { display: 'grid', gap: '.25rem', minWidth: 0, overflowWrap: 'anywhere' },
-  '& li > div > span, & li time': { color: brand.muted, fontSize: '.875rem' },
-});
 
 export const StaffContactInbox = ({
   busy,
@@ -34,7 +27,7 @@ export const StaffContactInbox = ({
   messages: Dashboard['messages'];
 }) => {
   const { i18n, t } = useTranslation();
-  const [view, setView] = useState<'pending' | 'handled'>('pending');
+  const [view, setView] = useState<InboxView>('pending');
   const [page, setPage] = useState(1);
   const history = useHandledContactMessages(page, view === 'handled');
   const id = useId();
@@ -44,103 +37,110 @@ export const StaffContactInbox = ({
     timeStyle: 'short',
     timeZone: 'Europe/London',
   });
-
   return (
-    <PortalCard aria-labelledby="contact-inbox-title">
-      <h2 id="contact-inbox-title">{t('staffPortal.contactInbox')}</h2>
-      <Tabs
-        value={view}
-        onChange={(_, value: 'pending' | 'handled') => {
+    <Paper
+      component="section"
+      aria-label={t('staffPortal.contactMessages')}
+      variant="outlined"
+      sx={portalSplitPanelSx}
+    >
+      <ContactInboxTabs
+        id={id}
+        onChange={value => {
           setView(value);
           setPage(1);
         }}
-        aria-label={t('staffPortal.contactInbox')}
+        pendingCount={messages.length}
+        view={view}
+      />
+      <Box
+        id={`${id}-records`}
+        role="tabpanel"
+        aria-labelledby={`${id}-${view}`}
+        sx={portalSplitBodySx}
       >
-        <Tab
-          value="pending"
-          label={t('staffPortal.pendingMessages')}
-          id={`${id}-pending`}
-          aria-controls={`${id}-records`}
-        />
-        <Tab
-          value="handled"
-          label={t('staffPortal.handledMessages')}
-          id={`${id}-handled`}
-          aria-controls={`${id}-records`}
-        />
-      </Tabs>
-      <Stack id={`${id}-records`} role="tabpanel" aria-labelledby={`${id}-${view}`} spacing={1.5}>
-        {view === 'handled' && history.isPending && (
-          <Typography role="status">{t('staffPortal.loadingMessageHistory')}</Typography>
-        )}
         {view === 'handled' && history.error && (
-          <Alert severity="error">{history.error.message}</Alert>
+          <Alert severity="error" sx={{ m: 1.5 }}>
+            {history.error.message}
+          </Alert>
         )}
-        {rows.length ? (
-          <Records
+        {view === 'handled' && history.isPending ? (
+          <Stack
+            direction="row"
+            role="status"
+            spacing={1.5}
             sx={{
-              '& .action': { mt: 0 },
-              '& li': { flexWrap: 'wrap' },
-              '& li > div': { minWidth: 0, overflowWrap: 'anywhere' },
-              '& p': { whiteSpace: 'pre-wrap' },
+              alignItems: 'center',
+              justifyContent: 'center',
+              p: 4,
+              [portalWorkspaceMedia]: { flex: 1 },
             }}
           >
-            {rows.map(message => (
-              <li key={message.id}>
-                <div>
-                  <strong>{message.name}</strong>
-                  <a href={`mailto:${encodeURIComponent(message.email).replace('%40', '@')}`}>
-                    {message.email}
-                  </a>
-                  <time dateTime={message.received}>
-                    {t('staffPortal.receivedMessage', {
-                      date: date.format(new Date(message.received)),
-                    })}
-                  </time>
-                  {'handled' in message && (
-                    <span>
-                      {t('staffPortal.handledMessage', {
-                        date: date.format(new Date(message.handled as string)),
-                      })}
-                      {'handledBy' in message && message.handledBy ? ` · ${message.handledBy}` : ''}
-                    </span>
-                  )}
-                  <p>{message.message}</p>
-                </div>
-                {view === 'pending' && (
-                  <Button
-                    disabled={busy}
-                    onClick={() => markHandled(message.id)}
-                    type="button"
-                    variant="outlined"
-                  >
-                    {t('staffPortal.markAsHandled')}
-                  </Button>
-                )}
-              </li>
-            ))}
-          </Records>
+            <CircularProgress size={22} />
+            <Typography color="text.secondary">{t('staffPortal.loadingMessageHistory')}</Typography>
+          </Stack>
+        ) : rows.length ? (
+          <ContactInboxWorkspace
+            key={`${view}:${page}`}
+            busy={busy}
+            date={date}
+            markHandled={markHandled}
+            messages={rows}
+          />
         ) : (
-          (view === 'pending' || (!history.isPending && !history.isError)) && (
-            <p>
-              {t(
-                view === 'pending'
-                  ? 'staffPortal.thereAreNoMessagesAwaitingA'
-                  : 'staffPortal.noHandledMessages',
-              )}
-            </p>
+          (view === 'pending' || !history.isError) && (
+            <Stack
+              spacing={1.5}
+              sx={{
+                alignItems: 'center',
+                color: brand.muted,
+                p: { sm: 5, xs: 3 },
+                [portalWorkspaceMedia]: { flex: 1, justifyContent: 'center' },
+                textAlign: 'center',
+              }}
+            >
+              <Box
+                sx={{
+                  alignItems: 'center',
+                  bgcolor: brand.tint,
+                  borderRadius: '50%',
+                  color: brand.teal,
+                  display: 'flex',
+                  height: '3.5rem',
+                  justifyContent: 'center',
+                  width: '3.5rem',
+                }}
+              >
+                {view === 'pending' ? <CheckCircleOutlined /> : <HistoryOutlined />}
+              </Box>
+              <Typography sx={{ color: brand.teal, fontWeight: 700 }}>
+                {t(
+                  view === 'pending'
+                    ? 'staffPortal.thereAreNoMessagesAwaitingA'
+                    : 'staffPortal.noHandledMessages',
+                )}
+              </Typography>
+            </Stack>
           )
         )}
         {view === 'handled' && (page > 1 || history.data?.hasNext) && (
           <Stack
             direction="row"
             spacing={1}
-            sx={{ alignItems: 'center', justifyContent: 'center' }}
+            sx={{
+              alignItems: 'center',
+              borderTop: `1px solid ${brand.border}`,
+              flexShrink: 0,
+              justifyContent: 'space-between',
+              p: 1.25,
+            }}
           >
             <Button disabled={page === 1 || history.isFetching} onClick={() => setPage(page - 1)}>
               {t('practitionerPortal.previousPage')}
             </Button>
-            <Typography variant="body2">{t('staffPortal.historyPage', { page })}</Typography>
+            <Typography color="text.secondary" variant="body2">
+              {t('staffPortal.historyPage', { page })}
+            </Typography>
             <Button
               disabled={!history.data?.hasNext || history.isFetching}
               onClick={() => setPage(page + 1)}
@@ -149,7 +149,7 @@ export const StaffContactInbox = ({
             </Button>
           </Stack>
         )}
-      </Stack>
-    </PortalCard>
+      </Box>
+    </Paper>
   );
 };
