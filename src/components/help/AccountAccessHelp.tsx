@@ -1,7 +1,7 @@
 import { invitationIssues, signInIssues } from './accountTroubleshooting';
 import { HelpTroubleshooting } from './HelpTroubleshooting';
 
-type AccountHelpView = 'sign-in' | 'invitation' | 'password-reset' | 'authenticator-reset';
+type AccountHelpView = 'invitation' | 'password-reset' | 'authenticator-reset';
 
 const recoveryIssueIds = ['too-many-attempts', 'expired-reset', 'sign-in-unavailable'];
 const resetIssues = (...ids: string[]) =>
@@ -29,7 +29,6 @@ export const AccountAccessHelp = ({ view }: { view: AccountHelpView }) => {
       ),
       title: 'Trouble resetting your password?',
     },
-    'sign-in': { issues: [...signInIssues, invitationIssues[0]], title: 'Trouble signing in?' },
   }[view];
   return <HelpTroubleshooting compact {...content} />;
 };

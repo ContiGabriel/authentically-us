@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
+import '../../src/i18n';
 import { AccountAccessHelp } from '../../src/components/help/AccountAccessHelp';
 import { ContextualHelpPanel } from '../../src/components/help/ContextualHelpPanel';
 import { HelpPageButton } from '../../src/components/help/HelpPageButton';
 import { PortalHelpProvider } from '../../src/components/help/PortalHelpProvider';
+import { SignIn } from '../../src/components/SignIn';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   createMemoryHistory,
   createRootRoute,
@@ -24,7 +27,7 @@ beforeEach(() => {
     addEventListener: vi.fn(),
     addListener: vi.fn(),
     dispatchEvent: vi.fn(),
-    matches: query.includes('min-width: 1200px'),
+    matches: query.includes('min-width: 1200px') || query.includes('min-width: 900px'),
     media: query,
     onchange: null,
     removeEventListener: vi.fn(),
@@ -124,12 +127,65 @@ describe('Contextual help panel', () => {
 });
 
 describe('Help before signing in', () => {
-  test('shows recovery and rate-limit information without requiring a session', async () => {
+  const renderSignIn = () => {
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+    client.setQueryData(['session'], { role: null });
+    render(
+      <QueryClientProvider client={client}>
+        <SignIn />
+      </QueryClientProvider>,
+    );
+    return client;
+  };
+
+  test('opens desktop help beside the sign-in form and expands only one answer at a time', async () => {
     const user = userEvent.setup();
-    render(<AccountAccessHelp view="sign-in" />);
-    await user.click(screen.getByRole('button', { name: /Trouble signing in/ }));
-    await user.click(screen.getByRole('button', { name: /Too many sign-in attempts/ }));
-    expect(await screen.findByText(/Stop trying to sign in for up to 15 minutes/)).toBeTruthy();
+    const client = renderSignIn();
+    const email = await screen.findByRole('textbox', { name: /Email/ });
+    await user.type(email, 'alex@example.test');
+    const trigger = screen.getByRole('button', { name: /Trouble signing in/ });
+    await user.click(trigger);
+    const panel = screen.getByRole('complementary', { name: 'Trouble signing in?' });
+    const content = within(panel).getByRole('region', { name: 'Sign-in help topics' });
+    const attempts = within(content).getByRole('button', { name: /Too many sign-in attempts/ });
+    const password = within(content).getByRole('button', { name: /I forgot my password/ });
+    await user.click(attempts);
+    expect(attempts.getAttribute('aria-expanded')).toBe('true');
+    expect(
+      await within(content).findByText(/Stop trying to sign in for up to 15 minutes/),
+    ).toBeTruthy();
+    await user.click(password);
+    expect(attempts.getAttribute('aria-expanded')).toBe('false');
+    expect(password.getAttribute('aria-expanded')).toBe('true');
+    await user.click(password);
+    expect(password.getAttribute('aria-expanded')).toBe('false');
+    await user.click(within(panel).getByRole('button', { name: 'Close sign-in help' }));
+    expect(screen.queryByRole('complementary', { name: 'Trouble signing in?' })).toBeNull();
+    expect((email as HTMLInputElement).value).toBe('alex@example.test');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    client.clear();
+  });
+
+  test('opens a scrollable drawer on mobile and closes it without submitting the form', async () => {
+    vi.mocked(window.matchMedia).mockImplementation(query => ({
+      addEventListener: vi.fn(),
+      addListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+      matches: false,
+      media: query,
+      onchange: null,
+      removeEventListener: vi.fn(),
+      removeListener: vi.fn(),
+    }));
+    const user = userEvent.setup();
+    const client = renderSignIn();
+    await user.click(await screen.findByRole('button', { name: /Trouble signing in/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Trouble signing in?' });
+    expect(within(dialog).getByRole('region', { name: 'Sign-in help topics' })).toBeTruthy();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Trouble signing in?' })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Sign in$/i })).toBeTruthy();
+    client.clear();
   });
 
   test('offers the relevant password-reset instructions', async () => {
