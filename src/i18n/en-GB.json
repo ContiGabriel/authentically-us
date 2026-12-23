@@ -252,14 +252,19 @@
   },
   "displayPreferences": {
     "title": "Accessibility settings",
+    "description": "Adjust the website to suit your preferences.",
+    "close": "Close accessibility settings",
     "theme": "Colour theme",
-    "system": "Use device setting",
+    "system": "Device setting",
     "light": "Light",
     "dark": "Dark",
+    "reading": "Reading and motion",
     "largerText": "Larger text",
+    "largerTextHelp": "Increase the size of text throughout the website.",
     "pauseRotation": "Reduce motion",
     "pauseRotationHelp": "Pauses rotating images and quotes and reduces visual transitions.",
     "systemReducedMotion": "Rotating content is paused because your device requests reduced motion.",
+    "appliedImmediately": "Changes apply immediately.",
     "done": "Done"
   },
   "siteLayout": {
