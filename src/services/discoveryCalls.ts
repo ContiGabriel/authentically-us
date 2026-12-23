@@ -31,11 +31,16 @@ export const discoveryCalls = {
       url + '?' + new URLSearchParams({ id }),
       { signal },
     ),
-  list: (view: DiscoveryPeriod, page: number, signal?: AbortSignal) =>
+  list: (view: DiscoveryPeriod, page: number, signal?: AbortSignal, showCancelled = true) =>
     request<{
       configured: boolean;
       hasNext: boolean;
       practitioners: DiscoveryPractitioner[];
       rows: DiscoveryCall[];
-    }>(url + '?' + new URLSearchParams({ page: String(page), view }), { signal }),
+    }>(
+      url +
+        '?' +
+        new URLSearchParams({ page: String(page), showCancelled: String(showCancelled), view }),
+      { signal },
+    ),
 };

@@ -1,5 +1,5 @@
 import { nameInitials } from '../../../services/nameInitials';
-import { portalWorkspaceMedia } from '../../../theme/pageFlowStyles';
+import { portalSplitScrollSx, portalSplitWide } from '../../../theme/portalSplitStyles';
 import { brand } from '../../../theme/tokens';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
@@ -49,8 +49,8 @@ export const ContactMessageDetail = ({
           onClick={onBack}
           startIcon={<ArrowBack />}
           sx={{
-            '@container (min-width: 630px)': { display: 'none' },
             mb: 1.5,
+            [portalSplitWide]: { display: 'none' },
             textTransform: 'none',
           }}
         >
@@ -129,20 +129,11 @@ export const ContactMessageDetail = ({
         aria-label={t('staffPortal.messageBody')}
         tabIndex={0}
         sx={{
-          '@container (min-width: 630px)': {
-            overflowY: 'auto',
-            overscrollBehaviorY: 'contain',
-            scrollbarWidth: 'thin',
-          },
+          ...portalSplitScrollSx,
           flex: '1 1 auto',
           minHeight: 0,
           minWidth: 0,
           p: { sm: 2.5, xs: 1.75 },
-          [portalWorkspaceMedia]: {
-            overflowY: 'auto',
-            overscrollBehaviorY: 'contain',
-            scrollbarWidth: 'thin',
-          },
         }}
       >
         <Typography

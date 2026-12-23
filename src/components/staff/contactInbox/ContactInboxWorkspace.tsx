@@ -1,15 +1,11 @@
-import { portalWorkspaceMedia } from '../../../theme/pageFlowStyles';
-import { brand } from '../../../theme/tokens';
+import { PortalSplitWorkspace } from '../../layout/PortalSplitWorkspace';
 import { ContactMessageDetail } from './ContactMessageDetail';
 import { ContactMessageList } from './ContactMessageList';
-import Box from '@mui/material/Box';
 import { useEffect, useRef, useState } from 'react';
 import type {
   ContactMessage,
   HandledContactMessage,
 } from '../../../services/staffService/interfaces';
-
-const wideInbox = '@container (min-width: 630px)';
 
 export const ContactInboxWorkspace = ({
   busy,
@@ -36,60 +32,18 @@ export const ContactInboxWorkspace = ({
 
   if (!selected) return null;
   return (
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: 'minmax(0, 1fr)',
-        minWidth: 0,
-        [portalWorkspaceMedia]: {
-          flex: '1 1 0',
-          gridTemplateRows: 'minmax(0, 1fr)',
-          height: 'auto',
-          minHeight: 0,
-        },
-        [wideInbox]: {
-          gridTemplateColumns: 'minmax(13rem, .85fr) minmax(0, 1.45fr)',
-          height: 'clamp(24rem, 57dvh, 39rem)',
-        },
-      }}
-    >
-      <Box
-        ref={listRef}
-        tabIndex={-1}
-        sx={{
-          display: explicitlySelected ? 'none' : 'block',
-          minWidth: 0,
-          [portalWorkspaceMedia]: {
-            minHeight: 0,
-            overflowY: 'auto',
-            overscrollBehaviorY: 'contain',
-            scrollbarWidth: 'thin',
-          },
-          [wideInbox]: {
-            borderRight: `1px solid ${brand.border}`,
-            display: 'block',
-            minHeight: 0,
-            overflowY: 'auto',
-            overscrollBehaviorY: 'contain',
-            scrollbarWidth: 'thin',
-          },
-        }}
-      >
+    <PortalSplitWorkspace
+      listRef={listRef}
+      reading={Boolean(explicitlySelected)}
+      list={
         <ContactMessageList
           date={date}
           messages={messages}
           onSelect={setSelectedId}
           selectedId={selected.id}
         />
-      </Box>
-      <Box
-        sx={{
-          display: explicitlySelected ? 'flex' : 'none',
-          minWidth: 0,
-          [portalWorkspaceMedia]: { minHeight: 0 },
-          [wideInbox]: { display: 'flex', minHeight: 0 },
-        }}
-      >
+      }
+      details={
         <ContactMessageDetail
           key={selected.id}
           busy={busy}
@@ -102,7 +56,7 @@ export const ContactInboxWorkspace = ({
             requestAnimationFrame(() => listRef.current?.focus());
           }}
         />
-      </Box>
-    </Box>
+      }
+    />
   );
 };

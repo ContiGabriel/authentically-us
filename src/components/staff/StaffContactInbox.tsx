@@ -1,5 +1,6 @@
 import { useHandledContactMessages } from '../../queries/staffQueries';
 import { portalWorkspaceMedia } from '../../theme/pageFlowStyles';
+import { portalSplitBodySx, portalSplitPanelSx } from '../../theme/portalSplitStyles';
 import { brand } from '../../theme/tokens';
 import { ContactInboxTabs, type InboxView } from './contactInbox/ContactInboxTabs';
 import { ContactInboxWorkspace } from './contactInbox/ContactInboxWorkspace';
@@ -41,21 +42,7 @@ export const StaffContactInbox = ({
       component="section"
       aria-label={t('staffPortal.contactMessages')}
       variant="outlined"
-      sx={{
-        borderColor: brand.border,
-        borderRadius: '1rem',
-        containerType: 'inline-size',
-        minWidth: 0,
-        overflow: 'hidden',
-        [portalWorkspaceMedia]: {
-          border: 0,
-          borderRadius: 0,
-          display: 'flex',
-          flex: '1 1 0',
-          flexDirection: 'column',
-          minHeight: '20rem',
-        },
-      }}
+      sx={portalSplitPanelSx}
     >
       <ContactInboxTabs
         id={id}
@@ -70,14 +57,7 @@ export const StaffContactInbox = ({
         id={`${id}-records`}
         role="tabpanel"
         aria-labelledby={`${id}-${view}`}
-        sx={{
-          [portalWorkspaceMedia]: {
-            display: 'flex',
-            flex: '1 1 0',
-            flexDirection: 'column',
-            minHeight: 0,
-          },
-        }}
+        sx={portalSplitBodySx}
       >
         {view === 'handled' && history.error && (
           <Alert severity="error" sx={{ m: 1.5 }}>

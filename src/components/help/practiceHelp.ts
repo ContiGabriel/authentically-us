@@ -86,14 +86,15 @@ export const practiceHelp: HelpTopic[] = [
     id: 'discovery',
     issues: discoveryIssues,
     keywords:
-      'assign to me unassign reassign claim discovery consultation history patient call details calendar',
+      'assign to me unassign reassign claim discovery consultation history patient call details calendar show cancelled',
     roles: practitioners,
     steps: [
-      'Open Discovery calls and select Upcoming to review future calls. The notification count shows calls awaiting assignment.',
+      'Open Discovery calls and select Upcoming to review future calls. The notification count shows calls awaiting assignment. Select a call in the list to see its details and assignment.',
       'Choose Assign to me on an unassigned call, or use its three-dot menu and select Assign practitioner to choose a colleague.',
       'Use Call details on a call assigned to you to see the information needed for the call.',
       'If a future call needs to move, use the assignment menu to reassign it or Unassign to return it to the shared discovery diary. Assignment changes update the practitioner in Cliniko.',
       'After the call, mark attendance in Cliniko. Open Work hours and confirm the actual contact and administration minutes in Needs review. Past calls appear under History, where assignment changes are locked.',
+      'Turn on Show cancelled to include cancelled appointments in either tab. Cancelled calls are hidden by default and remain unavailable for assignment changes.',
     ],
     summary: 'Find unassigned calls, allocate a practitioner and record attendance in Cliniko.',
     title: 'Manage and assign discovery calls',

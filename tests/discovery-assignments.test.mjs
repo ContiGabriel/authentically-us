@@ -155,6 +155,7 @@ test('Cliniko practitioner changes work in both directions, preserve notes and c
   vi.spyOn(pool, 'getConnection').mockImplementation(async () => connection);
   let conflict = false;
   let paginatedAttention = false;
+  let listCancelled = false;
   let responseLost = false;
   let patches = 0;
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (address, options = {}) => {
@@ -192,6 +193,17 @@ test('Cliniko practitioner changes work in both directions, preserve notes and c
     }
     if (path === '/v1/individual_appointments') {
       const query = new URL(address).searchParams;
+      if (listCancelled) {
+        const filters = query.getAll('q[]');
+        const includeCancelled = filters.includes('cancelled_at:*');
+        assert.ok(includeCancelled || filters.includes('cancelled_at:!?'));
+        return Response.json({
+          individual_appointments: includeCancelled
+            ? [appointment, { ...appointment, cancelled_at: start, id: '3005' }]
+            : [appointment],
+          links: includeCancelled ? { next: 'next-page' } : {},
+        });
+      }
       if (
         paginatedAttention &&
         query.getAll('q[]').some(filter => filter.startsWith('practitioner_id:='))
@@ -243,6 +255,23 @@ test('Cliniko practitioner changes work in both directions, preserve notes and c
     assert.equal((await call(student)).status, 403);
     assert.equal((await call(student, change(first.id))).status, 403);
     const initial = await list();
+    listCancelled = true;
+    const hiddenCancelled = await call(first, undefined, '?view=upcoming&showCancelled=false');
+    assert.equal(hiddenCancelled.status, 200);
+    assert.deepEqual(
+      hiddenCancelled.data.rows.map(row => row.id),
+      ['3001'],
+    );
+    assert.equal(hiddenCancelled.data.hasNext, false);
+    const visibleCancelled = await call(first, undefined, '?view=upcoming&showCancelled=true');
+    assert.equal(visibleCancelled.status, 200);
+    assert.equal(visibleCancelled.data.rows[1].status, 'cancelled');
+    assert.equal(visibleCancelled.data.hasNext, true);
+    assert.equal(
+      (await call(first, undefined, '?view=upcoming&showCancelled=invalid')).status,
+      400,
+    );
+    listCancelled = false;
     assert.equal((await call(student, undefined, '?view=attention')).status, 403);
     assert.equal(await count(), 1);
     paginatedAttention = true;

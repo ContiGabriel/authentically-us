@@ -2,9 +2,12 @@
 import '../src/i18n';
 import { BookingNeedsChecking } from '../src/components/booking/BookingNeedsChecking';
 import { DiscoveryCallCard } from '../src/components/practitioner/DiscoveryCallCard';
+import { PractitionerDiscoveryCalls } from '../src/components/practitioner/PractitionerDiscoveryCalls';
 import { SupervisionEntry } from '../src/components/practitioner/SupervisionEntry';
 import { SupervisionYears } from '../src/components/practitioner/SupervisionYears';
-import { cleanup, render, screen } from '@testing-library/react';
+import { discoveryCalls } from '../src/services/discoveryCalls';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { DiscoveryCall } from '../src/services/discoveryCalls';
@@ -88,6 +91,95 @@ test('offers call details to the assignee and prevents changing historical assig
     />,
   );
   expect(screen.queryByRole('button', { name: 'Call details' })).toBeNull();
+});
+
+test('discovery call workspace filters cancelled calls and keeps private details restricted to the assignee', async () => {
+  const user = userEvent.setup();
+  const assigned = {
+    ...call,
+    id: '2',
+    patient: 'Assigned Client',
+    practitioner: '2',
+    practitionerName: 'Example Practitioner',
+  };
+  const other = {
+    ...call,
+    id: '3',
+    patient: 'Other Client',
+    practitioner: '3',
+    practitionerName: 'Another Practitioner',
+  };
+  const cancelled = { ...call, id: '4', patient: 'Cancelled Client', status: 'cancelled' as const };
+  const history = { ...assigned, id: '5', patient: 'Historic Client', status: 'attended' as const };
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const load = vi
+    .spyOn(discoveryCalls, 'list')
+    .mockImplementation(async (view, _page, _signal, showCancelled) => ({
+      configured: true,
+      hasNext: false,
+      practitioners: [{ id: '2', name: 'Example Practitioner' }],
+      rows:
+        view === 'history'
+          ? [history]
+          : showCancelled
+            ? [call, assigned, other, cancelled]
+            : [call, assigned, other],
+    }));
+  const assign = vi.spyOn(discoveryCalls, 'assign').mockResolvedValue({ ok: true });
+  const details = vi
+    .spyOn(discoveryCalls, 'details')
+    .mockResolvedValue({
+      notes: 'Fictional call information',
+      phones: [{ number: '07700900123', type: 'Mobile' }],
+    });
+  render(
+    <QueryClientProvider client={client}>
+      <PractitionerDiscoveryCalls accountId="2" />
+    </QueryClientProvider>,
+  );
+  const toggle = (await screen.findByRole('switch', {
+    name: 'Show cancelled',
+  })) as HTMLInputElement;
+  expect(toggle.checked).toBe(false);
+  expect(
+    await screen.findByRole('button', { name: /View discovery call for Example Client/ }),
+  ).toBeTruthy();
+  expect(
+    screen.queryByRole('button', { name: /View discovery call for Cancelled Client/ }),
+  ).toBeNull();
+  expect(load).toHaveBeenLastCalledWith('upcoming', 1, expect.any(AbortSignal), false);
+  await user.click(toggle);
+  await user.click(
+    await screen.findByRole('button', { name: /View discovery call for Cancelled Client/ }),
+  );
+  const cancelledSummary = screen.getByRole('article', { name: 'Discovery call summary' });
+  expect(within(cancelledSummary).queryByRole('button', { name: /Assignment options/ })).toBeNull();
+  expect(within(cancelledSummary).queryByRole('button', { name: 'Call details' })).toBeNull();
+  await user.click(toggle);
+  await user.click(
+    await screen.findByRole('button', { name: /View discovery call for Other Client/ }),
+  );
+  expect(screen.queryByRole('button', { name: 'Call details' })).toBeNull();
+  expect(details).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Back to discovery calls' }));
+  await user.click(screen.getByRole('button', { name: /View discovery call for Assigned Client/ }));
+  await user.click(screen.getByRole('button', { name: 'Call details' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Call details' });
+  expect(await within(dialog).findByText('Fictional call information')).toBeTruthy();
+  expect(details).toHaveBeenCalledWith(assigned.id, expect.any(AbortSignal));
+  await user.click(within(dialog).getByRole('button', { name: 'Close call details' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await user.click(screen.getByRole('button', { name: 'Back to discovery calls' }));
+  await user.click(screen.getByRole('button', { name: /View discovery call for Example Client/ }));
+  await user.click(screen.getByRole('button', { name: 'Assign to me' }));
+  await waitFor(() => expect(assign).toHaveBeenCalledWith(call, '2'));
+  await user.click(screen.getByRole('tab', { name: 'History' }));
+  await user.click(
+    await screen.findByRole('button', { name: /View discovery call for Historic Client/ }),
+  );
+  expect(screen.queryByRole('button', { name: /Assignment options/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Assign to me' })).toBeNull();
+  client.clear();
 });
 
 test('groups supervision by year with older records collapsed and confirmed records locked', async () => {
