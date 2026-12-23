@@ -106,13 +106,11 @@ export const SiteLayout = () => {
         tabIndex={-1}
       >
         <BookingReceiptContext value={{ receipt, setReceipt }}>
-          {portal ? (
-            <PortalHelpProvider key={path.endsWith('/help') ? path : path.split('/')[1]}>
-              <Outlet />
-            </PortalHelpProvider>
-          ) : (
+          <PortalHelpProvider
+            scope={portal ? (path.endsWith('/help') ? path : path.split('/')[1]) : 'public'}
+          >
             <Outlet />
-          )}
+          </PortalHelpProvider>
         </BookingReceiptContext>
       </Box>
       {!portal && !signIn && <SiteFooter />}
