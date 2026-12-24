@@ -12,6 +12,8 @@ const tableDefinitions = {
     'id TINYINT PRIMARY KEY, settings JSON NOT NULL, encrypted_key TEXT NOT NULL, revision CHAR(36) NOT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
   contact_messages:
     'id CHAR(36) PRIMARY KEY, name VARCHAR(100) NOT NULL, email VARCHAR(254) NOT NULL, message TEXT NOT NULL, received VARCHAR(40) NOT NULL, handled VARCHAR(40)',
+  contact_notifications:
+    'id CHAR(36) PRIMARY KEY, due BIGINT UNSIGNED NOT NULL, INDEX (due)',
   contact_retention_configuration:
     'id TINYINT PRIMARY KEY, retention_days INT UNSIGNED, revision CHAR(36) NOT NULL',
   discovery_booking_replacements:

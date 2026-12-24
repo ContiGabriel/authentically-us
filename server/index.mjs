@@ -3,6 +3,7 @@ import { bookingConfig } from './booking-config.mjs';
 import { businessSettings } from './business-settings.mjs';
 import { clinikoSetup } from './cliniko-setup.mjs';
 import { contactForm } from './contact-form.mjs';
+import { startContactNotifications } from './contact-notifications.mjs';
 import { contactRetentionSettings } from './contact-retention-settings.mjs';
 import { startContactRetentionCleanup } from './contact-retention.mjs';
 import { customBooking } from './custom-booking.mjs';
@@ -101,5 +102,6 @@ createServer((req, res) => {
   if (process.env.NODE_ENV !== 'test') {
     startWorkHoursSync();
     startContactRetentionCleanup();
+    startContactNotifications();
   }
 });

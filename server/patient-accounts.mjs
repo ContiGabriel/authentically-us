@@ -1,4 +1,5 @@
 import { recordAuditEvent } from './audit-events.mjs';
+import { readBusinessSettings } from './business-details.mjs';
 import { database, transaction } from './database.mjs';
 
 const now = () => new Date().toISOString();
@@ -20,10 +21,21 @@ const insertIfNew = async (sql, params, connection) => {
 };
 
 export const storeContactMessage = ({ email, id, message, name }) =>
-  insertIfNew(
-    'INSERT INTO contact_messages (id, name, email, message, received) VALUES (?, ?, ?, ?, ?)',
-    [id, name, email, message, now()],
-  );
+  transaction(async connection => {
+    const inserted = await insertIfNew(
+      'INSERT INTO contact_messages (id, name, email, message, received) VALUES (?, ?, ?, ?, ?)',
+      [id, name, email, message, now()],
+      connection,
+    );
+    if (inserted && (await readBusinessSettings(connection)).contactNotifications) {
+      await execute(
+        'INSERT INTO contact_notifications (id, due) VALUES (?, ?)',
+        [id, Date.now()],
+        connection,
+      );
+    }
+    return inserted;
+  });
 
 export const pendingContactMessages = () =>
   execute(

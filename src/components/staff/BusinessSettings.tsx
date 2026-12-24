@@ -6,12 +6,15 @@ import { SettingsVerificationDialog } from './SettingsVerificationDialog';
 import AccessibilityNewOutlined from '@mui/icons-material/AccessibilityNewOutlined';
 import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import LocationOnOutlined from '@mui/icons-material/LocationOnOutlined';
+import MailOutlined from '@mui/icons-material/MailOutlined';
 import SaveOutlined from '@mui/icons-material/SaveOutlined';
 import StarBorderOutlined from '@mui/icons-material/StarBorderOutlined';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
+import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -30,24 +33,32 @@ const BusinessDetailsForm = ({
 }) => {
   const cache = useQueryClient();
   const [draft, setDraft] = useState(saved.details);
+  const [contactNotifications, setContactNotifications] = useState(
+    saved.contactNotifications ?? false,
+  );
   const [confirm, setConfirm] = useState(false);
   const save = useMutation({
     gcTime: 0,
     mutationFn: (credentials: AdminCredentials) =>
       request<BusinessSettingsResponse>(url, {
-        body: { ...credentials, details: draft, revision: saved.revision },
+        body: { ...credentials, contactNotifications, details: draft, revision: saved.revision },
       }),
     onSuccess: async result => {
       setConfirm(false);
       await cache.cancelQueries({ queryKey: businessDetailsKey });
       cache.setQueryData(queryKey, result);
-      cache.setQueryData(businessDetailsKey, result);
+      cache.setQueryData(businessDetailsKey, {
+        details: result.details,
+        revision: result.revision,
+      });
       onSaved();
     },
   });
-  const changed = Object.keys(draft).some(
-    key => draft[key as keyof BusinessDetails] !== saved.details[key as keyof BusinessDetails],
-  );
+  const changed =
+    contactNotifications !== (saved.contactNotifications ?? false) ||
+    Object.keys(draft).some(
+      key => draft[key as keyof BusinessDetails] !== saved.details[key as keyof BusinessDetails],
+    );
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     save.reset();
@@ -99,6 +110,26 @@ const BusinessDetailsForm = ({
           {field('email', 'Contact email', 'email')}
           {field('phone', 'Contact telephone', 'tel')}
         </Box>
+      </SettingsSection>
+      <SettingsSection
+        icon={MailOutlined}
+        title="Enquiry notifications"
+        description="Get an email when someone sends a message through the contact form. The message itself stays in Contact inbox."
+      >
+        <FormControlLabel
+          control={
+            <Switch
+              checked={contactNotifications}
+              disabled={save.isPending}
+              onChange={(_, checked) => setContactNotifications(checked)}
+            />
+          }
+          label="Email the contact address for new enquiries"
+        />
+        <Typography color="text.secondary" variant="body2">
+          Sent from admin@authenticallyus.org to {draft.email || 'the contact email above'}. Set up
+          the Google Workspace SMTP relay before enabling notifications.
+        </Typography>
       </SettingsSection>
       <SettingsSection
         icon={LocationOnOutlined}
@@ -156,6 +187,7 @@ const BusinessDetailsForm = ({
           disabled={!changed || save.isPending}
           onClick={() => {
             setDraft(saved.details);
+            setContactNotifications(saved.contactNotifications ?? false);
             save.reset();
           }}
         >
@@ -178,7 +210,7 @@ const BusinessDetailsForm = ({
       {confirm && (
         <SettingsVerificationDialog
           busy={save.isPending}
-          description="Verify your identity to update the public contact and business details."
+          description="Verify your identity to save your business details and notification settings."
           error={save.error}
           onClose={() => setConfirm(false)}
           onConfirm={credentials => save.mutate(credentials)}
