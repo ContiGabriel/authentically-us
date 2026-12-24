@@ -1,5 +1,6 @@
 import { useBusinessDetails } from '../../queries/businessQueries';
 import { routePaths } from '../../routes/routePaths';
+import { pageMetadata } from '../../routes/searchMetadata';
 import routes from '../../routes/site-routes.json';
 import {
   photoPageFlow,
@@ -65,10 +66,9 @@ export const SiteLayout = () => {
           : (routes[path as keyof typeof routes] && t(routes[path as keyof typeof routes])) ||
             t('siteLayout.pageNotFound');
 
-    document.title = `${title} | ${name}`;
-    document
-      .querySelector('meta[name=description]')
-      ?.setAttribute('content', t('siteLayout.description'));
+    const metadata = pageMetadata(path, name, title, t('siteLayout.description'));
+    document.title = metadata.title;
+    document.querySelector('meta[name=description]')?.setAttribute('content', metadata.description);
 
     const target = document.getElementById(location.hash.replace(/^#/, ''));
     target?.scrollIntoView();

@@ -98,10 +98,10 @@ References: [Cloudflare DNS proxy status](https://developers.cloudflare.com/dns/
 sudo authentically-us-deploy ~/authentically-us-RELEASE.tar.gz
 ```
 
-For future releases, run this command from PowerShell on your development computer with your own SSH username and VPS address:
+For future releases, run this command from the project directory on Windows. It uses Node.js, pnpm and Windows OpenSSH. To check the build and prepare a release locally without uploading it, run `pnpm run deploy --dry-run`.
 
 ```powershell
-.\deploy\publish.ps1 -Server SERVER_IP -User admin
+pnpm run deploy
 ```
 
 The publishing command runs lint, builds and tests the application, creates the archive, uploads it with its checksum, and runs the deployment over SSH. The server verifies the checksum and production configuration, installs only runtime dependencies, backs up MySQL, applies the additive schema setup, switches to the new release and restarts the Node service. A failed readiness check switches back to the previous release and restarts it. The database is not automatically restored during application rollback; additive schema changes remain available and backups are preserved. The daily backup timer starts automatically after a healthy deployment. The code and assets are installed in `/opt/authentically-us/releases` with `/opt/authentically-us/current` pointing to the active version. Restarting the app ends original-admin in-memory sessions.
@@ -144,7 +144,7 @@ The VPS runs a database backup at 03:00 UTC daily and before each deployment. To
 ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile=releases/fasthosts_known_hosts root@77.68.5.243 'authentically-us-backup && systemctl list-timers authentically-us-backup.timer'
 ```
 
-For routine website updates from the same directory, use `./deploy/publish.ps1 -Server 77.68.5.243 -User root`. Use your current SSH credentials. The temporary setup key was revoked. The publisher uses the saved host key when available, or the normal Windows SSH trust store. The server restarts the app, which signs out the original administrator.
+For routine website updates from the project directory on Windows, run `pnpm run deploy`. This publishes the current local files, including uncommitted changes, to production. Use your current SSH credentials. The temporary setup key was revoked. The publisher uses the saved host key when available, or the normal Windows SSH trust store. The server restarts the app, which signs out the original administrator.
 
 The deploy script backs up the database before each release. The enabled backup timer creates a compressed database dump daily. Dumps are stored with root-only permissions in `/var/backups/authentically-us`. A database dump contains private practice records. Copy encrypted backups to independent storage, keep a securely stored copy of `/etc/authentically-us/app.env` and test restoration against a separate empty database. Fasthosts offers an optional backup service, which is another way to store a copy off the VPS. Review backup retention periodically, including the practice's handled-message retention policy. Do not rely on a copy on the same VPS as your only backup.
 

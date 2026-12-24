@@ -24,8 +24,10 @@ const types = {
   '.pdf': 'application/pdf',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
+  '.txt': 'text/plain; charset=utf-8',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
+  '.xml': 'application/xml; charset=utf-8',
 };
 
 const serve = async (req, res) => {
@@ -45,13 +47,14 @@ const serve = async (req, res) => {
   if (!type) return res.writeHead(404).end();
   try {
     const body = await readFile(new URL('.' + file, dist));
-    const cacheControl = file.endsWith('.html')
-      ? privatePage(path)
-        ? 'private, no-store'
-        : 'no-cache'
-      : /^\/assets\/[^/]+-[\w-]{8}\.[\w]+$/.test(file)
-        ? 'public, max-age=31536000, immutable'
-        : 'public, max-age=604800';
+    const cacheControl =
+      file.endsWith('.html') || file === '/robots.txt' || file === '/sitemap.xml'
+        ? privatePage(path)
+          ? 'private, no-store'
+          : 'no-cache'
+        : /^\/assets\/[^/]+-[\w-]{8}\.[\w]+$/.test(file)
+          ? 'public, max-age=31536000, immutable'
+          : 'public, max-age=604800';
     res.writeHead(200, {
       'Cache-Control': cacheControl,
       'Content-Length': body.length,
