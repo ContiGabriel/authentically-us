@@ -14,6 +14,8 @@ Push-Location (Join-Path $PSScriptRoot '..')
 try {
     pnpm lint:check
     if ($LASTEXITCODE -ne 0) { throw 'Lint failed. Deployment stopped.' }
+    pnpm audit --prod --audit-level=high
+    if ($LASTEXITCODE -ne 0) { throw 'Production dependency security audit failed. Deployment stopped.' }
 
     pnpm test:coverage
     if ($LASTEXITCODE -ne 0) { throw 'Tests failed. Deployment stopped.' }

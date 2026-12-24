@@ -110,6 +110,16 @@ If the deployment scripts themselves change, extract `deploy` from the new relea
 
 ## Verify and operate
 
+The publishing command checks production dependencies for high and critical security advisories before uploading a release. Run `pnpm audit` regularly to check build dependencies as well.
+
+Before opening the website to clients, verify the following on the actual VPS and public domain.
+
+- HTTPS is enforced, Cloudflare uses Full (strict) if enabled, and private portal and API responses are never cached by the CDN.
+- Responses include `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy`. Exercise booking, sign-in, Google Maps and the verification badge in both themes.
+- MySQL and Node listen on loopback and cannot be reached from the internet. SSH uses key authentication and is restricted to the administrators who need it.
+- Test a backup restoration on a separate database using the matching encryption key. Keep encrypted off-server copies and define a retention period for backups. Protect the server environment file and keep the recovery key separately from the database backup.
+- Test practitioner, student and administrator permissions using dedicated test accounts, including account suspension and fresh verification for sensitive account changes.
+
 ```bash
 sudo systemctl status authentically-us caddy mysql
 curl --fail http://127.0.0.1:4173/api/health

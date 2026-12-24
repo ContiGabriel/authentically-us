@@ -1,6 +1,7 @@
 import darkArtwork from '../../assets/accreditations/psychology-today-dark.svg?inline';
 import lightArtwork from '../../assets/accreditations/psychology-today-light.svg?inline';
 import { lightBrand } from '../../theme/tokens';
+import { useCookiePreferences } from '../privacy/CookiePreferencesContext';
 import Box from '@mui/material/Box';
 import { useColorScheme } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +23,7 @@ const seals = {
 export const PsychologyTodaySeal = () => {
   const { t } = useTranslation();
   const { mode, systemMode } = useColorScheme();
+  const { choices } = useCookiePreferences();
   const resolvedMode = mode === 'system' ? systemMode : mode;
   if (!resolvedMode) return null;
 
@@ -29,6 +31,25 @@ export const PsychologyTodaySeal = () => {
   const label = t('siteLayout.psychologyTodayProfile');
   const background =
     resolvedMode === 'dark' ? lightBrand.psychologyTodaySealBlue : lightBrand.white;
+
+  if (!choices.verification)
+    return (
+      <Box
+        component="a"
+        href={profileUrl}
+        rel="noopener noreferrer"
+        sx={{ bgcolor: background, display: 'block', height: '100%', width: '100%' }}
+      >
+        <Box
+          alt={label}
+          component="img"
+          height={89}
+          src={artwork}
+          sx={{ display: 'block', height: '100%', objectFit: 'contain', width: '100%' }}
+          width={284}
+        />
+      </Box>
+    );
 
   // The official script expects an adjacent anchor and runs on DOMContentLoaded.
   const document = `<!doctype html>

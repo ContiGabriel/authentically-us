@@ -1,14 +1,11 @@
 import { staffInboxQueryKey } from '../../queries/staffQueries';
 import { ApiError, request } from '../../services/apiClient';
 import { SettingsSection } from './SettingsSection';
+import { SettingsVerificationDialog } from './SettingsVerificationDialog';
 import DeleteSweepOutlined from '@mui/icons-material/DeleteSweepOutlined';
 import SaveOutlined from '@mui/icons-material/SaveOutlined';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
@@ -16,6 +13,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import type { AdminCredentials } from './AdminVerificationFields';
 
 const url = '/api/admin/contact-retention';
 const queryKey = ['private', 'contact-retention'] as const;
@@ -37,12 +35,13 @@ const RetentionForm = ({
     period === null ||
     (days.trim() !== '' && Number.isInteger(period) && period >= 1 && period <= 36500);
   const changed = period !== saved.days;
+  const shortening = period !== null && (saved.days === null || period < saved.days);
   const save = useMutation({
-    mutationFn: () =>
+    gcTime: 0,
+    mutationFn: (credentials: AdminCredentials) =>
       request<Retention & { deleted: number }>(url, {
-        body: { days: period, revision: saved.revision },
+        body: { ...credentials, days: period, revision: saved.revision },
       }),
-    onError: () => setConfirm(false),
     onSuccess: async result => {
       setConfirm(false);
       cache.setQueryData(queryKey, { days: result.days, revision: result.revision });
@@ -59,8 +58,8 @@ const RetentionForm = ({
       onSubmit={event => {
         event.preventDefault();
         if (!valid || !changed || save.isPending) return;
-        if (period !== null && (saved.days === null || period < saved.days)) setConfirm(true);
-        else save.mutate();
+        save.reset();
+        setConfirm(true);
       }}
     >
       <SettingsSection
@@ -136,35 +135,20 @@ const RetentionForm = ({
           </Button>
         </Stack>
       </SettingsSection>
-      <Dialog
-        open={confirm}
-        onClose={save.isPending ? undefined : () => setConfirm(false)}
-        aria-labelledby="retention-confirm-title"
-        fullWidth
-        maxWidth="xs"
-      >
-        <DialogTitle id="retention-confirm-title">Confirm automatic deletion</DialogTitle>
-        <DialogContent>
-          <Typography>
-            Handled messages older than {period} {period === 1 ? 'day' : 'days'} will be permanently
-            deleted when you save. Future handled messages will be removed after this period.
-            Deleted enquiries cannot be recovered from the inbox.
-          </Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button disabled={save.isPending} onClick={() => setConfirm(false)}>
-            Cancel
-          </Button>
-          <Button
-            disabled={save.isPending}
-            color="primary"
-            variant="contained"
-            onClick={() => save.mutate()}
-          >
-            Confirm and save
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {confirm && (
+        <SettingsVerificationDialog
+          busy={save.isPending}
+          description={
+            shortening
+              ? `Handled messages older than ${period} ${period === 1 ? 'day' : 'days'} will be permanently deleted when you save. Future handled messages will be removed after this period. Deleted enquiries cannot be recovered from the inbox.`
+              : 'Verify your identity to change how long handled enquiries are retained.'
+          }
+          error={save.error}
+          onClose={() => setConfirm(false)}
+          onConfirm={credentials => save.mutate(credentials)}
+          title={shortening ? 'Confirm automatic deletion' : 'Confirm retention settings'}
+        />
+      )}
     </Stack>
   );
 };

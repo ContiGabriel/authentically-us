@@ -4,6 +4,8 @@ import { HelpPageButton } from '../src/components/help/HelpPageButton';
 import { PortalFrame } from '../src/components/layout/PortalFrame';
 import { PsychologyTodaySeal } from '../src/components/layout/PsychologyTodaySeal';
 import { SiteLayout } from '../src/components/layout/SiteLayout';
+import { PracticeLocationMap } from '../src/components/PracticeLocationMap';
+import { CookiePreferencesContext } from '../src/components/privacy/CookiePreferencesContext';
 import { routePaths } from '../src/routes/routePaths';
 import { defaultBusinessDetails } from '../src/services/businessDetails';
 import { theme } from '../src/theme';
@@ -21,6 +23,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 beforeEach(() => {
+  localStorage.clear();
   Element.prototype.scrollTo = vi.fn();
   window.scrollTo = vi.fn();
   window.matchMedia = vi.fn().mockImplementation(query => ({
@@ -55,7 +58,12 @@ test('keeps portal help available during navigation to the public site and reset
     path: routePaths.practitioner,
   });
   const home = createRoute({
-    component: () => <h1>Public homepage</h1>,
+    component: () => (
+      <>
+        <h1>Public homepage</h1>
+        <PracticeLocationMap details={defaultBusinessDetails} />
+      </>
+    ),
     getParentRoute: () => root,
     loader: () => homeReady,
     path: routePaths.home,
@@ -87,6 +95,23 @@ test('keeps portal help available during navigation to the public site and reset
     expect(screen.getByRole('heading', { name: 'Practitioner portal' })).toBeTruthy();
     await act(async () => finishHome());
     expect(await screen.findByRole('heading', { name: 'Public homepage' })).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Sarah Conti’s Psychology Today profile' }),
+    ).toBeTruthy();
+    expect(screen.queryByTitle('Sarah Conti’s Psychology Today profile')).toBeNull();
+    expect(screen.queryByTitle('Map showing the practice location')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Allow optional content' }));
+    expect(await screen.findByTitle('Sarah Conti’s Psychology Today profile')).toBeTruthy();
+    expect(screen.getByTitle('Map showing the practice location')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Cookie settings' }));
+    await user.click(screen.getByRole('button', { name: 'Essential only' }));
+    await waitFor(() =>
+      expect(screen.queryByTitle('Sarah Conti’s Psychology Today profile')).toBeNull(),
+    );
+    expect(screen.queryByTitle('Map showing the practice location')).toBeNull();
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Cookie settings' })).toBeNull(),
+    );
     await act(async () => router.navigate({ to: routePaths.practitioner }));
     expect(
       screen.getByRole('button', { name: 'Help with this page' }).getAttribute('aria-expanded'),
@@ -111,7 +136,15 @@ test.each([
   async ({ badge, mode }) => {
     render(
       <ThemeProvider defaultMode={mode} modeStorageKey={`seal-test-${mode}`} theme={theme}>
-        <PsychologyTodaySeal />
+        <CookiePreferencesContext
+          value={{
+            allow: () => undefined,
+            choices: { maps: false, verification: true },
+            openSettings: () => undefined,
+          }}
+        >
+          <PsychologyTodaySeal />
+        </CookiePreferencesContext>
       </ThemeProvider>,
     );
     const frame = await screen.findByTitle('Sarah Conti’s Psychology Today profile');

@@ -1,7 +1,8 @@
 import { accountToken } from './account-cookie.mjs';
 import { isAdminSession } from './admin-session.mjs';
+import { validAdminCredentials, verifyAdminChange } from './admin-verification.mjs';
 import { auditActor } from './audit-events.mjs';
-import { isDirectLocalRequest } from './auth-guards.mjs';
+import { clearAuthLimit, isDirectLocalRequest, limitAuthentication } from './auth-guards.mjs';
 import {
   readContactRetention,
   saveContactRetention,
@@ -37,17 +38,31 @@ export const contactRetentionSettings = async (req, res, next) => {
         error:
           'Enter a valid message retention period in whole days or choose to keep messages indefinitely.',
       });
-    const authorise = async connection => {
-      if (root) return isAdminSession(adminToken);
-      const current = await practitionerSession(token, local, connection);
-      return current?.role === 'practitioner' && Boolean(current.isAdmin);
-    };
+    if (!validAdminCredentials(input))
+      return reply(400, { error: 'Enter your password and a fresh authenticator code.' });
+    const limit = await limitAuthentication(req, 'contact-retention-save', account?.id ?? 'admin');
+    if (limit.retryAfter) {
+      res.setHeader('Retry-After', limit.retryAfter);
+      return reply(429, { error: 'Too many attempts. Please wait and try again.' });
+    }
+    const authorise = connection =>
+      verifyAdminChange({
+        accountId: account?.id,
+        adminToken,
+        connection,
+        input,
+        local,
+        root,
+        token,
+      });
     const saved = await saveContactRetention(input, authorise, auditActor(account?.id));
-    if (saved === 'forbidden') return reply(403, { error: 'Admin sign-in required.' });
+    if (saved === 'forbidden')
+      return reply(403, { error: 'Check your password and use a fresh authenticator code.' });
     if (saved === 'changed')
       return reply(409, {
         error: 'Retention settings have changed. Reload settings before saving again.',
       });
+    if (limit.identityBucket) await clearAuthLimit(limit.identityBucket).catch(() => {});
     return reply(200, saved);
   } catch {
     return reply(503, { error: 'Could not complete the contact retention request.' });

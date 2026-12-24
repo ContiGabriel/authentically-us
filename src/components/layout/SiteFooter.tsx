@@ -3,9 +3,11 @@ import { routePaths } from '../../routes/routePaths';
 import { consultationLink } from '../../site';
 import { brand } from '../../theme/tokens';
 import { Action } from '../Action';
+import { useCookiePreferences } from '../privacy/CookiePreferencesContext';
 import { ContactDetails } from './ContactDetails';
 import { FooterAccreditations } from './FooterAccreditations';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import { styled } from '@mui/material/styles';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -42,6 +44,7 @@ const FooterContactLink = styled(Link)({
 export const SiteFooter = () => {
   const { t } = useTranslation();
   const details = useBusinessDetails();
+  const { openSettings } = useCookiePreferences();
   return (
     <Footer id="contact">
       <Box
@@ -81,6 +84,18 @@ export const SiteFooter = () => {
           <span>{details.name}</span>
           <Link to={routePaths.terms}>{t('siteLayout.termsConditions')}</Link>
           <Link to={routePaths.privacy}>{t('siteLayout.privacyPolicy')}</Link>
+          <Button
+            onClick={openSettings}
+            sx={{
+              color: 'inherit',
+              font: 'inherit',
+              p: 0,
+              textDecoration: 'underline',
+              textTransform: 'none',
+            }}
+          >
+            {t('cookiePreferences.title')}
+          </Button>
           <Link to={routePaths.accessibility}>{t('siteLayout.accessibilityStatement')}</Link>
           {details.reviewUrl && (
             <a href={details.reviewUrl} rel="noopener noreferrer" target="_blank">

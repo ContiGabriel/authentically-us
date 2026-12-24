@@ -12,6 +12,7 @@ import {
 import { brand } from '../../theme/tokens';
 import { BookingReceiptContext } from '../booking/BookingReceiptContext';
 import { PortalHelpProvider } from '../help/PortalHelpProvider';
+import { CookiePreferencesProvider } from '../privacy/CookiePreferencesProvider';
 import { SiteFooter } from './SiteFooter';
 import { SiteHeader } from './SiteHeader';
 import Box from '@mui/material/Box';
@@ -80,40 +81,42 @@ export const SiteLayout = () => {
   }, [path, location.hash]);
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        minHeight: '100dvh',
-        ...(portal && { [portalWorkspaceMedia]: { height: '100dvh', overflow: 'hidden' } }),
-      }}
-    >
-      <SkipLink href="#main-content">{t('siteLayout.skipToContent')}</SkipLink>
-      <SiteHeader hash={location.hash} path={path} />
+    <CookiePreferencesProvider showBanner={!portal && !signIn}>
       <Box
-        component="main"
-        id="main-content"
-        ref={mainRef}
-        sx={[
-          {
-            flex: '1 0 auto',
-          },
-          usePageFlow && publicPageFlow,
-          signIn && signInPageFlow,
-          portal && portalPageFlow,
-          photo ? photoPageFlow(photo, path) : false,
-        ]}
-        tabIndex={-1}
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          minHeight: '100dvh',
+          ...(portal && { [portalWorkspaceMedia]: { height: '100dvh', overflow: 'hidden' } }),
+        }}
       >
-        <BookingReceiptContext value={{ receipt, setReceipt }}>
-          <PortalHelpProvider
-            scope={portal ? (path.endsWith('/help') ? path : path.split('/')[1]) : 'public'}
-          >
-            <Outlet />
-          </PortalHelpProvider>
-        </BookingReceiptContext>
+        <SkipLink href="#main-content">{t('siteLayout.skipToContent')}</SkipLink>
+        <SiteHeader hash={location.hash} path={path} />
+        <Box
+          component="main"
+          id="main-content"
+          ref={mainRef}
+          sx={[
+            {
+              flex: '1 0 auto',
+            },
+            usePageFlow && publicPageFlow,
+            signIn && signInPageFlow,
+            portal && portalPageFlow,
+            photo ? photoPageFlow(photo, path) : false,
+          ]}
+          tabIndex={-1}
+        >
+          <BookingReceiptContext value={{ receipt, setReceipt }}>
+            <PortalHelpProvider
+              scope={portal ? (path.endsWith('/help') ? path : path.split('/')[1]) : 'public'}
+            >
+              <Outlet />
+            </PortalHelpProvider>
+          </BookingReceiptContext>
+        </Box>
+        {!portal && !signIn && <SiteFooter />}
       </Box>
-      {!portal && !signIn && <SiteFooter />}
-    </Box>
+    </CookiePreferencesProvider>
   );
 };

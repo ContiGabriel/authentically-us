@@ -33,12 +33,19 @@ test('Production serves all website routes and built assets', async () => {
     for (const path of Object.keys(routes)) {
       const response = await fetch(origin + path);
       assert.equal(response.status, 200, path);
+      assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+      assert.equal(response.headers.get('x-frame-options'), 'DENY');
+      assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
+      assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+      assert.match(response.headers.get('content-security-policy'), /script-src 'self'/);
+      assert.ok(!response.headers.get('content-security-policy').includes("'unsafe-eval'"));
       const html = await response.text();
       if (
         /^\/(?:admin|practitioner)(?:\/|$)/.test(path) ||
         ['/sign-in', '/booking-confirmation'].includes(path)
       ) {
         assert.match(html, /<meta name="robots" content="noindex"/, path);
+        assert.match(response.headers.get('cache-control'), /no-store/);
       }
       for (const match of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) assets.add(match[1]);
     }
@@ -53,6 +60,9 @@ test('Production serves all website routes and built assets', async () => {
     }
     const traversal = await fetch('http://127.0.0.1:' + port + '/assets/%2e%2e%2findex.html');
     assert.equal(traversal.status, 404);
+    const unknownApi = await fetch(origin + '/api/unknown');
+    assert.equal(unknownApi.status, 404);
+    assert.match(unknownApi.headers.get('cache-control'), /no-store/);
   } finally {
     server.kill();
     await unlink(fixture);

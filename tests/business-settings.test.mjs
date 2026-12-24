@@ -1,4 +1,5 @@
 import { createAdminSession, revokeAdminSession } from '../server/admin-session.mjs';
+import { verifyFactor } from '../server/auth-guards.mjs';
 import { businessSettings } from '../server/business-settings.mjs';
 import { closeDatabase, database } from '../server/database.mjs';
 import { defaultBusinessDetails } from '../src/services/businessDetails.ts';
@@ -6,6 +7,12 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { test, vi } from 'vitest';
+
+vi.mock('../server/auth-guards.mjs', async original => ({
+  ...(await original()),
+  limitAuthentication: vi.fn().mockResolvedValue({ retryAfter: 0 }),
+  verifyFactor: vi.fn().mockResolvedValue(true),
+}));
 
 test('Business details retain defaults, save for admins and reject stale or unauthorised edits', async () => {
   Object.assign(process.env, {
@@ -63,9 +70,14 @@ test('Business details retain defaults, save for admins and reject stale or unau
     assert.equal(response.headers.get('cache-control'), 'no-store');
     return response.json();
   };
-  const write = (details, revision, headers = { cookie, origin }) =>
+  const write = (
+    details,
+    revision,
+    headers = { cookie, origin },
+    credentials = { factor: '123456', password: 'fixture-admin-password' },
+  ) =>
     fetch(origin + '/api/admin/business', {
-      body: JSON.stringify({ details, revision }),
+      body: JSON.stringify({ ...credentials, details, revision }),
       headers: { 'content-type': 'application/json', ...headers },
       method: 'POST',
     });
@@ -100,6 +112,16 @@ test('Business details retain defaults, save for admins and reject stale or unau
       ).status,
       400,
     );
+    assert.equal(audit.length, 0);
+
+    assert.equal((await write(updated, original.revision, undefined, {})).status, 400);
+    assert.equal(
+      (await write(updated, original.revision, undefined, { factor: '123456', password: 'wrong' }))
+        .status,
+      403,
+    );
+    vi.mocked(verifyFactor).mockResolvedValueOnce(false);
+    assert.equal((await write(updated, original.revision)).status, 403);
     assert.equal(audit.length, 0);
 
     const first = await write(updated, original.revision);

@@ -122,6 +122,7 @@ export const HeroActions = styled('div')({
 });
 
 const heroQuoteFade = `linear-gradient(to top, ${brand.heroQuoteFade} 0%, ${brand.heroQuoteFade} 25%, transparent 72%)`;
+const heroImageBlend = `linear-gradient(90deg, ${brand.tealSurface} 0%, ${brand.tealSurface} 4%, ${brand.heroImageFade} 29%, transparent 74%)`;
 
 export const HeroArt = styled('div')({
   background: brand.heroImageFallback,
@@ -130,7 +131,7 @@ export const HeroArt = styled('div')({
   position: 'absolute',
   width: '58%',
   '&::after': {
-    background: `${heroQuoteFade}, linear-gradient(90deg, ${brand.tealSurface} 0%, ${brand.heroImageFade} 22%, transparent 62%)`,
+    background: `${heroImageBlend}, ${heroQuoteFade}`,
     content: '""',
     inset: 0,
     pointerEvents: 'none',
@@ -154,7 +155,7 @@ export const HeroArt = styled('div')({
     position: 'relative',
     width: '100%',
     '&::after': {
-      background: `${heroQuoteFade}, linear-gradient(180deg, ${brand.tealSurface} 0%, transparent 21%)`,
+      background: `linear-gradient(180deg, ${brand.tealSurface} 0%, transparent 21%), ${heroQuoteFade}`,
     },
   },
 });

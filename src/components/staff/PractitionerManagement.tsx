@@ -3,6 +3,10 @@ import { practitionerPortal, type PractitionerAccount } from '../../services/pra
 import { brand } from '../../theme/tokens';
 import { PortalRecordList, PortalRecordStack } from '../layout/PortalRecordList';
 import { InvitePractitionerDialog } from './InvitePractitionerDialog';
+import {
+  PractitionerAccountConfirmation,
+  type PractitionerAccountChange,
+} from './PractitionerAccountConfirmation';
 import { PractitionerActionsMenu } from './PractitionerActionsMenu';
 import { PractitionerResetDialog } from './PractitionerResetDialog';
 import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined';
@@ -11,10 +15,6 @@ import Alert from '@mui/material/Alert';
 import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -25,8 +25,7 @@ const accountsKey = ['private', 'practitioner-accounts'] as const;
 export const PractitionerManagement = () => {
   const cache = useQueryClient();
   const [inviting, setInviting] = useState(false);
-  const [deleting, setDeleting] = useState<PractitionerAccount | null>(null);
-  const [changingAccess, setChangingAccess] = useState<PractitionerAccount | null>(null);
+  const [confirming, setConfirming] = useState<PractitionerAccountChange | null>(null);
   const [resetting, setResetting] = useState<{
     account: PractitionerAccount;
     authenticator: boolean;
@@ -40,8 +39,7 @@ export const PractitionerManagement = () => {
     gcTime: 0,
     mutationFn: practitionerPortal.update,
     onSuccess: async (_, input) => {
-      if ('action' in input && input.action === 'delete') setDeleting(null);
-      if ('action' in input && input.action === 'set-admin') setChangingAccess(null);
+      if ('action' in input && input.action !== 'invite') setConfirming(null);
       await Promise.all([
         cache.invalidateQueries({ queryKey: accountsKey }),
         cache.invalidateQueries({ queryKey: ['private', 'placement-overview'] }),
@@ -55,9 +53,7 @@ export const PractitionerManagement = () => {
   return (
     <PortalRecordStack spacing={2.5}>
       {resetting && <PractitionerResetDialog {...resetting} onClose={() => setResetting(null)} />}
-      {error && !inviting && !deleting && !changingAccess && (
-        <Alert severity="error">{error.message}</Alert>
-      )}
+      {error && !inviting && !confirming && <Alert severity="error">{error.message}</Alert>}
       {inviting && (
         <InvitePractitionerDialog
           accounts={accounts.data?.accounts ?? []}
@@ -211,107 +207,33 @@ export const PractitionerManagement = () => {
                   ownAccount={account.id === accounts.data.ownAccountId}
                   onChangeAdmin={() => {
                     update.reset();
-                    setChangingAccess(account);
+                    setConfirming({ account, action: 'set-admin' });
                   }}
                   onDelete={() => {
                     update.reset();
-                    setDeleting(account);
+                    setConfirming({ account, action: 'delete' });
                   }}
                   onReset={() => setResetting({ account, authenticator: false })}
                   onResetAuthenticator={() => setResetting({ account, authenticator: true })}
-                  onToggleAccess={() =>
-                    update.mutate({
-                      action: account.disabled ? 'restore' : 'suspend',
-                      id: account.id,
-                    })
-                  }
+                  onToggleAccess={() => {
+                    update.reset();
+                    setConfirming({ account, action: account.disabled ? 'restore' : 'suspend' });
+                  }}
                 />
               </Paper>
             ))}
           </Stack>
         </PortalRecordList>
       </PortalRecordStack>
-      <Dialog
-        aria-labelledby="practitioner-access-title"
-        fullWidth
-        maxWidth="xs"
-        open={Boolean(changingAccess)}
-        onClose={() => {
-          if (!update.isPending) setChangingAccess(null);
-        }}
-      >
-        <DialogTitle id="practitioner-access-title">
-          {changingAccess?.isAdmin ? 'Remove admin access?' : 'Give full admin access?'}
-        </DialogTitle>
-        <DialogContent>
-          <Typography>
-            {changingAccess?.isAdmin
-              ? `${changingAccess.name} will keep their practitioner portal. Their admin access will end immediately.`
-              : `${changingAccess?.name ?? ''} will be able to manage accounts, change admin access and remove placement approvals.`}
-          </Typography>
-          {update.error && (
-            <Alert severity="error" sx={{ mt: 2 }}>
-              {update.error.message}
-            </Alert>
-          )}
-        </DialogContent>
-        <DialogActions>
-          <Button disabled={update.isPending} onClick={() => setChangingAccess(null)}>
-            Cancel
-          </Button>
-          <Button
-            disabled={!changingAccess || update.isPending}
-            onClick={() => {
-              if (changingAccess)
-                update.mutate({
-                  action: 'set-admin',
-                  enabled: !changingAccess.isAdmin,
-                  id: changingAccess.id,
-                });
-            }}
-            variant="contained"
-          >
-            {changingAccess?.isAdmin ? 'Remove admin access' : 'Make admin'}
-          </Button>
-        </DialogActions>
-      </Dialog>
-      <Dialog
-        aria-labelledby="delete-practitioner-title"
-        fullWidth
-        maxWidth="xs"
-        open={Boolean(deleting)}
-        onClose={() => {
-          if (!update.isPending) setDeleting(null);
-        }}
-      >
-        <DialogTitle id="delete-practitioner-title">Delete practitioner account?</DialogTitle>
-        <DialogContent>
-          <Typography>
-            This removes portal access for {deleting?.name}. Their Cliniko profile, placement
-            approvals, and supervision history are retained.
-          </Typography>
-          {update.error && (
-            <Alert severity="error" sx={{ mt: 2 }}>
-              {update.error.message}
-            </Alert>
-          )}
-        </DialogContent>
-        <DialogActions>
-          <Button disabled={update.isPending} onClick={() => setDeleting(null)}>
-            Cancel
-          </Button>
-          <Button
-            color="error"
-            disabled={!deleting || update.isPending}
-            onClick={() => {
-              if (deleting) update.mutate({ action: 'delete', id: deleting.id });
-            }}
-            variant="contained"
-          >
-            Delete account
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {confirming && (
+        <PractitionerAccountConfirmation
+          {...confirming}
+          busy={update.isPending}
+          error={update.error}
+          onClose={() => setConfirming(null)}
+          onConfirm={input => update.mutate(input)}
+        />
+      )}
     </PortalRecordStack>
   );
 };

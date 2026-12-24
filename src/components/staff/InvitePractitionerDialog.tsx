@@ -1,4 +1,9 @@
 import { practitionerPortal, type PractitionerAccount } from '../../services/practitionerPortal';
+import {
+  AdminVerificationFields,
+  emptyAdminCredentials,
+  readyAdminCredentials,
+} from './AdminVerificationFields';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -37,6 +42,7 @@ export const InvitePractitionerDialog = ({
   const [emailOverride, setEmailOverride] = useState<string | null>(null);
   const [invite, setInvite] = useState('');
   const [placementStart, setPlacementStart] = useState<Dayjs | null>(null);
+  const [credentials, setCredentials] = useState(emptyAdminCredentials);
   const options = useQuery({
     queryFn: practitionerPortal.options,
     queryKey: ['private', 'cliniko-practitioners'],
@@ -81,14 +87,17 @@ export const InvitePractitionerDialog = ({
             onSubmit={event => {
               event.preventDefault();
               if (role === 'student' && !placementStart?.isValid()) return;
+              if (!readyAdminCredentials(credentials)) return;
               setInvite('');
               void onInvite({
                 ...Object.fromEntries(new FormData(event.currentTarget)),
+                ...credentials,
                 action: 'invite',
                 ...(role === 'student' && { placementStart: placementStart?.format('YYYY-MM-DD') }),
               })
                 .then(result => setInvite(result.invite ?? ''))
                 .catch(() => {});
+              setCredentials(emptyAdminCredentials);
             }}
           >
             <TextField
@@ -114,6 +123,7 @@ export const InvitePractitionerDialog = ({
               ))}
             </TextField>
             <TextField
+              autoComplete="off"
               label="Verified work email"
               name="email"
               required
@@ -163,12 +173,18 @@ export const InvitePractitionerDialog = ({
                 />
               </Stack>
             )}
+            <AdminVerificationFields
+              busy={busy}
+              credentials={credentials}
+              onChange={setCredentials}
+            />
             <Button
               disabled={
                 !id ||
                 !email.trim() ||
                 invitationEmail.isFetching ||
                 busy ||
+                !readyAdminCredentials(credentials) ||
                 (role === 'student' && !placementStart?.isValid())
               }
               type="submit"
