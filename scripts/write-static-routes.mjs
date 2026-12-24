@@ -1,7 +1,9 @@
 import { pageMetadata } from '../src/routes/searchMetadata.ts';
 import { defaultBusinessDetails } from '../src/services/businessDetails.ts';
+import { writeMaintenancePage } from './write-maintenance-page.mjs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 const dist = new URL('../dist/', import.meta.url);
+await writeMaintenancePage(dist);
 const entry = await readFile(new URL('index.html', dist), 'utf8');
 const routes = JSON.parse(
   await readFile(new URL('../src/routes/site-routes.json', import.meta.url), 'utf8'),

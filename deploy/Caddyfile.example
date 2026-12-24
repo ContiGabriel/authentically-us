@@ -14,9 +14,38 @@ authenticallyus.co.uk {
     @private path /api /api/* /admin /admin/* /practitioner /practitioner/* /sign-in /sign-in/* /book-a-discovery-call /book-a-discovery-call/* /booking-confirmation /booking-confirmation/* /client-portal /client-portal/*
     header @private >Cache-Control "private, no-store"
     @internalHealth path /api/health
-    respond @internalHealth 404
+    @maintenance file {
+        root /opt/authentically-us/maintenance
+        try_files manual deploying
+    }
+    route {
+        respond @internalHealth 404
+        error @maintenance 503
+    }
     reverse_proxy 127.0.0.1:4173 {
         header_up X-Real-IP {client_ip}
+    }
+    handle_errors 502 503 504 {
+        header {
+            Cache-Control "no-store"
+            Retry-After "120"
+            X-Robots-Tag "noindex"
+            X-Content-Type-Options "nosniff"
+            Referrer-Policy "no-referrer"
+            Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; frame-ancestors 'none'; base-uri 'none'"
+        }
+        @api path /api /api/*
+        handle @api {
+            header Content-Type application/json
+            respond `{"error":"The website is temporarily unavailable. Please try again shortly."}` 503
+        }
+        handle {
+            root * /opt/authentically-us/maintenance
+            rewrite * /index.html
+            file_server {
+                status 503
+            }
+        }
     }
 }
 www.authenticallyus.co.uk {

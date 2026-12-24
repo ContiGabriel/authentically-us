@@ -106,7 +106,19 @@ pnpm run deploy
 
 The publishing command runs lint, builds and tests the application, creates the archive, uploads it with its checksum, and runs the deployment over SSH. The server verifies the checksum and production configuration, installs only runtime dependencies, backs up MySQL, applies the additive schema setup, switches to the new release and restarts the Node service. A failed readiness check switches back to the previous release and restarts it. The database is not automatically restored during application rollback; additive schema changes remain available and backups are preserved. The daily backup timer starts automatically after a healthy deployment. The code and assets are installed in `/opt/authentically-us/releases` with `/opt/authentically-us/current` pointing to the active version. Restarting the app ends original-admin in-memory sessions.
 
-If the deployment scripts themselves change, extract `deploy` from the new release and re-run `sudo bash deploy/setup.sh` to install the updated tools and service definitions. Existing configuration is kept.
+Publishing upgrades the original VPS Caddy configuration automatically. If you customised it, merge the maintenance rules from `deploy/Caddyfile.example` into your configuration before publishing. The deploy script checks for an exact match, so include your custom settings in the template too. Validate and reload Caddy before retrying.
+
+### Maintenance
+
+After the first deployment, use these commands from the project directory. Each connects to the VPS over SSH.
+
+```powershell
+pnpm run maintenance on
+pnpm run maintenance status
+pnpm run maintenance off
+```
+
+Caddy serves a standalone page with HTTP 503 during database backup, schema setup and restart. The site reopens after a successful health check or healthy rollback. A manual pause stays in place across releases. If an interrupted deployment leaves the page visible, check the service and use `off` to clear the pause once both health checks pass. The command refuses to reopen the site during a deployment.
 
 ## Verify and operate
 

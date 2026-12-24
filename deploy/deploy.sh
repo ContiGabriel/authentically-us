@@ -24,9 +24,6 @@ rm -- "$release/archive.tar.gz"
 [[ -f "$release/dist/index.html" && -f "$release/server/index.mjs" && -f "$release/pnpm-lock.yaml" ]] || { echo 'The release is incomplete.' >&2; exit 1; }
 runuser -u authentically-us -- node --env-file="$app_env" "$release/deploy/check-config.mjs"
 runuser -u authentically-us -- bash -c 'cd "$1" && pnpm install --prod --frozen-lockfile' sh "$release"
-# Back up before any schema changes. Stop deployment if the backup or migration fails.
-/usr/local/sbin/authentically-us-backup
-runuser -u authentically-us -- node --env-file="$app_env" "$release/scripts/setup-database.mjs"
 if [[ ! -L "$root/current" && -e "$root/current" ]]; then echo 'The current release must be a symbolic link.' >&2; exit 1; fi
 previous=''
 if [[ -L "$root/current" ]]; then previous=$(readlink -f "$root/current" || true); fi
@@ -43,8 +40,43 @@ healthy() {
   done
   return 1
 }
+maintenance="$root/maintenance"
+install -d -m 0755 "$maintenance"
+kit=$(mktemp -d)
+trap 'rm -rf -- "$kit"' EXIT
+for file in dist/maintenance.html deploy/maintenance.sh deploy/deploy.sh deploy/Caddyfile.example; do
+  tar -xOzf "$archive" "$file" > "$kit/${file##*/}"
+done
+install -m 0644 "$kit/maintenance.html" "$maintenance/index.html"
+config=/etc/caddy/Caddyfile
+if ! cmp -s "$config" "$kit/Caddyfile.example"; then
+  # Upgrade only the original, unmodified VPS configuration.
+  original=f8d99ea284ee306774c88c8342dcb36ee93c51c4758980c0bcee992f21612d04
+  if [[ $(sha256sum "$config" | awk '{print $1}') != "$original" ]]; then
+    echo 'Custom Caddy configuration detected. Merge deploy/Caddyfile.example first.' >&2
+    exit 1
+  fi
+  caddy validate --config "$kit/Caddyfile.example" --adapter caddyfile
+  cp -p "$config" "$kit/previous"
+  install -m 0644 "$kit/Caddyfile.example" "$config"
+  if ! systemctl reload caddy; then
+    cp -p "$kit/previous" "$config"
+    systemctl reload caddy
+    exit 1
+  fi
+fi
+install -m 0755 "$kit/maintenance.sh" /usr/local/sbin/authentically-us-maintenance
+install -m 0755 "$kit/deploy.sh" /usr/local/sbin/authentically-us-deploy
+
+touch "$maintenance/deploying"
+# Back up before any schema changes. Resume the old site if preparation fails.
+trap 'if healthy; then rm -f -- "$maintenance/deploying"; fi; rm -rf -- "$kit"' EXIT
+/usr/local/sbin/authentically-us-backup
+runuser -u authentically-us -- node --env-file="$app_env" "$release/scripts/setup-database.mjs"
 switch_release "$release"
+trap 'rm -rf -- "$kit"' EXIT
 if systemctl restart "$service" && healthy; then
+  rm -f -- "$maintenance/deploying"
   printf 'Deployment healthy: %s\n' "$release"
   systemctl enable --now authentically-us-backup.timer
   exit 0
@@ -52,7 +84,12 @@ fi
 echo 'New release failed its health check; rolling back.' >&2
 if [[ -n "$previous" && -d "$previous" ]]; then
   switch_release "$previous"
-  if systemctl restart "$service" && healthy; then echo "Previous release restored: $previous" >&2; else echo 'Previous release did not become healthy. Check the service logs.' >&2; fi
+  if systemctl restart "$service" && healthy; then
+    rm -f -- "$maintenance/deploying"
+    echo "Previous release restored: $previous" >&2
+  else
+    echo 'Previous release did not become healthy. Check the service logs.' >&2
+  fi
 else
   systemctl stop "$service" || true
   rm -f -- "$root/current"

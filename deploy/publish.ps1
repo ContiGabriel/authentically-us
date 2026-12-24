@@ -46,10 +46,10 @@ try {
     $checksum = $archive.FullName + '.sha256'
     $remote = "${User}@${Server}"
 
-    scp @sshOptions $archive.FullName $checksum "${remote}:~/"
+    scp @sshOptions $archive.FullName $checksum deploy/deploy.sh "${remote}:~/"
     if ($LASTEXITCODE -ne 0) { throw 'Release upload failed.' }
 
-    $deploy = "authentically-us-deploy ~/$($archive.Name)"
+    $deploy = "bash ~/deploy.sh ~/$($archive.Name)"
     if ($User -ne 'root') { $deploy = "sudo $deploy" }
     ssh @sshOptions -t $remote $deploy
     if ($LASTEXITCODE -ne 0) { throw 'Server deployment failed. Check the output above.' }
