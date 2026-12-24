@@ -1,4 +1,9 @@
 import { practitionerPortal, type PractitionerAccount } from '../../services/practitionerPortal';
+import {
+  AdminVerificationFields,
+  emptyAdminCredentials,
+  readyAdminCredentials,
+} from './AdminVerificationFields';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -9,6 +14,8 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
+import type { AdminCredentials } from './AdminVerificationFields';
 
 export const PractitionerResetDialog = ({
   account,
@@ -19,9 +26,11 @@ export const PractitionerResetDialog = ({
   authenticator?: boolean;
   onClose: () => void;
 }) => {
+  const [credentials, setCredentials] = useState(emptyAdminCredentials);
   const reset = useMutation({
     gcTime: 0,
-    mutationFn: () => practitionerPortal.issueReset(account.id, authenticator),
+    mutationFn: (verification: AdminCredentials) =>
+      practitionerPortal.issueReset(account.id, authenticator, verification),
   });
   return (
     <Dialog
@@ -51,6 +60,13 @@ export const PractitionerResetDialog = ({
             />
           )}
           {reset.error && <Alert severity="error">{reset.error.message}</Alert>}
+          {!reset.data && (
+            <AdminVerificationFields
+              busy={reset.isPending}
+              credentials={credentials}
+              onChange={setCredentials}
+            />
+          )}
         </Stack>
       </DialogContent>
       <DialogActions>
@@ -58,7 +74,14 @@ export const PractitionerResetDialog = ({
           {reset.data ? 'Done' : 'Cancel'}
         </Button>
         {!reset.data && (
-          <Button disabled={reset.isPending} onClick={() => reset.mutate()} variant="contained">
+          <Button
+            disabled={reset.isPending || !readyAdminCredentials(credentials)}
+            onClick={() => {
+              reset.mutate(credentials);
+              setCredentials(emptyAdminCredentials);
+            }}
+            variant="contained"
+          >
             Generate reset link
           </Button>
         )}

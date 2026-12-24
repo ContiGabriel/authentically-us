@@ -48,6 +48,30 @@ export const Privacy = ({ inDialog = false }: { inDialog?: boolean }) => {
       <p>{t('policies.youCanKeepDrawingsFromYour')}</p>
       <h2>{t('policies.retention')}</h2>
       <p>{t('policies.personalDetailsAndSessionNotesAre')}</p>
+      <h2>{t('cookiePreferences.title')}</h2>
+      <p>{t('cookiePreferences.privacyDetails')}</p>
+      <p>{t('cookiePreferences.externalPrivacyDetails')}</p>
+      <p>
+        <Trans
+          components={{
+            google: (
+              <a
+                href="https://policies.google.com/privacy?hl=en-GB"
+                rel="noopener noreferrer"
+                target="_blank"
+              />
+            ),
+            psychology: (
+              <a
+                href="https://docs.psychologytoday.com/directory/privacy-policy/en/latest"
+                rel="noopener noreferrer"
+                target="_blank"
+              />
+            ),
+          }}
+          i18nKey="cookiePreferences.providerPolicies"
+        />
+      </p>
       <h2>{t('policies.yourChoices')}</h2>
       <p>{t('policies.youCanRequestAccessCorrectionsOr')}</p>
       <h2>{t('policies.exceptionsToConfidentiality')}</h2>

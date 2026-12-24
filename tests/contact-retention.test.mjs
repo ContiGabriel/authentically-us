@@ -1,4 +1,5 @@
 import { createAdminSession, revokeAdminSession } from '../server/admin-session.mjs';
+import { clearAuthLimit, limitAuthentication } from '../server/auth-guards.mjs';
 import { contactRetentionSettings } from '../server/contact-retention-settings.mjs';
 import {
   purgeExpiredContactMessages,
@@ -8,7 +9,7 @@ import {
   validRetentionDays,
 } from '../server/contact-retention.mjs';
 import { database, transaction } from '../server/database.mjs';
-import { practitionerSession } from '../server/practitioner-store.mjs';
+import { practitionerSession, verifyPractitionerAdmin } from '../server/practitioner-store.mjs';
 import { Readable } from 'node:stream';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
@@ -16,6 +17,13 @@ vi.mock('../server/database.mjs', () => ({ database: vi.fn(), transaction: vi.fn
 vi.mock('../server/practitioner-store.mjs', async original => ({
   ...(await original()),
   practitionerSession: vi.fn(),
+  verifyPractitionerAdmin: vi.fn(),
+}));
+vi.mock('../server/auth-guards.mjs', async original => ({
+  ...(await original()),
+  clearAuthLimit: vi.fn().mockResolvedValue(undefined),
+  limitAuthentication: vi.fn().mockResolvedValue({ retryAfter: 0 }),
+  verifyFactor: vi.fn().mockResolvedValue(true),
 }));
 const origin = 'https://practice.example.test';
 const actor = 'practitioner:22';
@@ -51,13 +59,18 @@ const execute = vi.fn(async (sql, params = []) => {
   throw new Error('Unexpected test SQL');
 });
 const route = (input, overrides = {}) => {
-  const req = Object.assign(Readable.from([JSON.stringify(input ?? {})]), {
-    headers: { 'content-type': 'application/json', cookie: 'au_practitioner=' + token, origin },
-    method: input ? 'POST' : 'GET',
-    socket: { remoteAddress: '192.0.2.1' },
-    url: '/api/admin/contact-retention',
-    ...overrides,
-  });
+  const req = Object.assign(
+    Readable.from([
+      JSON.stringify(input ? { factor: '123456', password: 'fixture-password', ...input } : {}),
+    ]),
+    {
+      headers: { 'content-type': 'application/json', cookie: 'au_practitioner=' + token, origin },
+      method: input ? 'POST' : 'GET',
+      socket: { remoteAddress: '192.0.2.1' },
+      url: '/api/admin/contact-retention',
+      ...overrides,
+    },
+  );
   const res = {
     setHeader: vi.fn(),
     writeHead: status => ({ end: raw => ({ body: JSON.parse(raw), status }) }),
@@ -83,6 +96,11 @@ beforeEach(() => {
   vi.mocked(practitionerSession)
     .mockReset()
     .mockResolvedValue({ id: '22', isAdmin: 1, role: 'practitioner' });
+  vi.mocked(verifyPractitionerAdmin).mockReset().mockResolvedValue(true);
+  vi.mocked(limitAuthentication)
+    .mockReset()
+    .mockResolvedValue({ identityBucket: 'fixture', retryAfter: 0 });
+  vi.mocked(clearAuthLimit).mockReset().mockResolvedValue(undefined);
 });
 afterEach(() => vi.useRealTimers());
 
@@ -175,6 +193,14 @@ test('admin retention API checks role, request origin, values and fresh authoris
   ).toMatchObject({ status: 403 });
   expect(await route({ days: 0, revision: 'default' })).toMatchObject({ status: 400 });
   expect(await route({ days: 30 })).toMatchObject({ status: 400 });
+  expect(await route({ days: 30, password: undefined, revision: 'default' })).toMatchObject({
+    status: 400,
+  });
+  vi.mocked(limitAuthentication).mockResolvedValueOnce({ retryAfter: 60 });
+  expect(await route({ days: 1, revision: 'default' })).toMatchObject({ status: 429 });
+  vi.mocked(verifyPractitionerAdmin).mockResolvedValueOnce(false);
+  expect(await route({ days: 1, revision: 'default' })).toMatchObject({ status: 403 });
+  expect(messages).toHaveLength(4);
   expect(await route(null, { method: 'DELETE' })).toMatchObject({ status: 405 });
   vi.mocked(practitionerSession)
     .mockResolvedValueOnce({ id: '22', isAdmin: 1, role: 'practitioner' })
@@ -185,12 +211,14 @@ test('admin retention API checks role, request origin, values and fresh authoris
     body: { days: 30, deleted: 2 },
     status: 200,
   });
+  expect(clearAuthLimit).toHaveBeenCalledWith('fixture');
   expect(await route({ days: 1, revision: 'default' })).toMatchObject({ status: 409 });
 });
 
 test('root administrators can configure retention without a practitioner account', async () => {
   const session = createAdminSession();
   try {
+    vi.mocked(limitAuthentication).mockResolvedValueOnce({ retryAfter: 0 });
     const headers = { 'content-type': 'application/json', cookie: 'au_account=' + session, origin };
     expect(await route({ days: 30, revision: 'default' }, { headers })).toMatchObject({
       body: { days: 30, deleted: 2 },

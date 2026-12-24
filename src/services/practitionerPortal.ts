@@ -117,9 +117,17 @@ export const practitionerPortal = {
     ),
   invitationEmail: (id: string, signal?: AbortSignal) =>
     request<{ email: string | null }>(admin + search({ id, view: 'cliniko-email' }), { signal }),
-  issueReset: (id: string, authenticator: boolean) =>
+  issueReset: (
+    id: string,
+    authenticator: boolean,
+    credentials: { factor: string; password: string },
+  ) =>
     request<{ resetLink: string }>(admin, {
-      body: { action: authenticator ? 'issue-authenticator-reset' : 'issue-password-reset', id },
+      body: {
+        ...credentials,
+        action: authenticator ? 'issue-authenticator-reset' : 'issue-password-reset',
+        id,
+      },
     }),
   options: () =>
     request<{ options: { id: string; name: string }[] }>(admin + search({ view: 'cliniko' })),

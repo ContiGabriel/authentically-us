@@ -1,0 +1,23 @@
+[Unit]
+Description=Authentically Us web application
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=authentically-us
+Group=authentically-us
+WorkingDirectory=/opt/authentically-us/current
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env node --env-file=/etc/authentically-us/app.env server/index.mjs
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=20s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

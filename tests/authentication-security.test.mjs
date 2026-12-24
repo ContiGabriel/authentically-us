@@ -11,7 +11,6 @@ import { closeDatabase, database } from '../server/database.mjs';
 import { mutatePractitioner } from '../server/practitioner/management.mjs';
 import { isPublicFormOrigin } from '../server/public-form-origin.mjs';
 import { createHmac } from 'node:crypto';
-import { Readable } from 'node:stream';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 const token = 'a'.repeat(64);
@@ -88,6 +87,9 @@ describe('Session and request protection', () => {
       }),
     ).toBe(false);
     vi.stubEnv('RAILWAY_ENVIRONMENT_ID', 'fixture');
+    expect(isDirectLocalRequest(direct)).toBe(false);
+    vi.stubEnv('RAILWAY_ENVIRONMENT_ID', undefined);
+    vi.stubEnv('NODE_ENV', 'production');
     expect(isDirectLocalRequest(direct)).toBe(false);
   });
 
@@ -196,10 +198,10 @@ describe('Practitioner management guards', () => {
       admin: true,
       authorise: vi.fn(),
       config: {},
+      input,
       management: true,
       origin: 'https://practice.example.test',
       reply: (status, body) => ({ body, status }),
-      req: Readable.from([JSON.stringify(input)]),
     });
 
   test.each([{ action: 'delete' }, { action: 'suspend' }, { action: 'set-admin', enabled: false }])(
@@ -217,5 +219,19 @@ describe('Practitioner management guards', () => {
       (await run({ action: 'invite', email: 'invalid', id: '456', role: 'student' })).status,
     ).toBe(400);
     expect((await run({ action: 'invite', id: 'invalid' })).status).toBe(400);
+  });
+  test.each([
+    'delete',
+    'suspend',
+    'restore',
+    'set-admin',
+    'issue-password-reset',
+    'issue-authenticator-reset',
+    'invite',
+  ])('requires fresh credentials for %s', async action => {
+    expect(await run({ action, id: '456' })).toMatchObject({
+      body: { error: 'Enter your password and a fresh authenticator code.' },
+      status: 400,
+    });
   });
 });

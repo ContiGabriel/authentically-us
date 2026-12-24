@@ -31,7 +31,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import { test } from 'vitest';
+import { test, vi } from 'vitest';
 
 test('Cliniko practice addresses are normalised to the bookings suffix', () => {
   const canonical = 'https://example.uk3.cliniko.com/bookings';
@@ -57,6 +57,27 @@ const discoveryBooking = {
   setupComplete: true,
 };
 const customBooking = createCustomBookingHandler(async () => discoveryBooking);
+test('Discovery booking limits each client separately behind the trusted proxy', async () => {
+  vi.stubEnv('AUTH_TRUSTED_PROXY_IP', '127.0.0.1');
+  vi.stubEnv('PATIENT_PORTAL_ORIGIN', 'https://practice.example.test');
+  const request = async address => {
+    const req = {
+      headers: { 'x-real-ip': address },
+      method: 'GET',
+      socket: { remoteAddress: '127.0.0.1' },
+      url: '/api/booking/dates?mode=initial&month=invalid',
+    };
+    const res = {
+      setHeader: () => {},
+      writeHead: status => ({ end: () => status }),
+    };
+    return customBooking(req, res, () => assert.fail('Booking route was not handled'));
+  };
+  for (let count = 0; count < 90; count++) assert.equal(await request('198.51.100.10'), 400);
+  assert.equal(await request('198.51.100.10'), 429);
+  assert.equal(await request('198.51.100.11'), 400);
+});
+
 test('Removing the API key clears the stored credential and disables booking', async () => {
   let row;
   const connection = {

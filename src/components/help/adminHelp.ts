@@ -21,7 +21,7 @@ export const adminHelp: HelpTopic[] = [
       'Open Practitioners and select Invite practitioner.',
       'Choose the practitioner from Cliniko. Check the work email fetched from their Cliniko account, or enter their verified work email if it could not be found.',
       'Choose the account type. For a student, enter their placement start date and optional target hours.',
-      'Create the invitation and share the generated link privately with the intended practitioner. It is valid for one hour.',
+      'Enter your own password and a fresh authenticator code. Create the invitation and share the generated link privately with the intended practitioner. It is valid for one hour.',
       'Check the account list for its status. Invite pending becomes Active when the practitioner completes registration.',
     ],
     summary: 'Link a Cliniko practitioner, choose their account type and share an invitation.',
@@ -38,7 +38,7 @@ export const adminHelp: HelpTopic[] = [
       'Open Practitioners and find the account you need to manage. The three-dot menu contains its account actions.',
       'Choose Suspend access to temporarily prevent sign-in, or Restore access to reactivate a suspended account.',
       'For a normal practitioner, use Make admin to grant full administrator access or Remove admin access to revoke that permission.',
-      'Use Delete account only when the person no longer needs portal access. Read the confirmation before proceeding.',
+      'Use Delete account only when the person no longer needs portal access. Each change requires your own password and a fresh authenticator code. Read the confirmation before proceeding.',
     ],
     summary: 'Suspend, restore or delete accounts and grant or remove administrator access.',
     title: 'Manage practitioner access and permissions',
@@ -53,7 +53,7 @@ export const adminHelp: HelpTopic[] = [
     steps: [
       'Open Practitioners, find the active account and open its three-dot menu.',
       'Choose Reset password if the practitioner still has their authenticator, or Reset authenticator if they know their current password.',
-      'Select Generate reset link and share the link privately with the verified account holder.',
+      'Enter your own password and a fresh authenticator code, then select Generate reset link. Share the link privately with the verified account holder.',
       'Ask them to complete the reset within 30 minutes. A newly generated link replaces the previous one.',
     ],
     summary: 'Generate a secure recovery link when a practitioner needs help signing in.',
@@ -84,7 +84,7 @@ export const adminHelp: HelpTopic[] = [
     steps: [
       'Open Settings → Business details in the portal menu.',
       'Edit the relevant fields, including the contact email, telephone, address, opening hours and accessibility contact details.',
-      'Select Save business details and check the saved confirmation.',
+      'Select Save business details, verify with your own password and a fresh authenticator code, and check the saved confirmation.',
       'Review the public website to confirm the updated details are correct. If another administrator saved details while you were editing, reload the latest settings before making changes again.',
     ],
     summary:
@@ -126,7 +126,7 @@ export const adminHelp: HelpTopic[] = [
     steps: [
       'Open Settings → Data retention. Handled contact messages are kept indefinitely unless automatic deletion is enabled.',
       'Enable Automatically delete handled messages and enter the number of days to keep each enquiry after it was marked handled.',
-      'Select Save retention settings and read the confirmation before enabling or shortening the retention period. Existing expired messages are deleted when the policy is saved.',
+      'Select Save retention settings and read the confirmation. Verify with your own password and a fresh authenticator code. Existing expired messages are deleted when the policy is saved.',
       'The website automatically removes expired handled enquiries each hour. Messages awaiting a reply remain available. Turn the switch off and save to stop future automatic deletion.',
     ],
     summary: 'Choose how long completed contact enquiries remain available in the inbox history.',

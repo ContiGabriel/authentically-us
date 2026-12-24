@@ -2,6 +2,7 @@ import { businessDetailsKey, type BusinessSettingsResponse } from '../../queries
 import { ApiError, request } from '../../services/apiClient';
 import { businessDetailLimits, type BusinessDetails } from '../../services/businessDetails';
 import { SettingsSection } from './SettingsSection';
+import { SettingsVerificationDialog } from './SettingsVerificationDialog';
 import AccessibilityNewOutlined from '@mui/icons-material/AccessibilityNewOutlined';
 import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import LocationOnOutlined from '@mui/icons-material/LocationOnOutlined';
@@ -15,6 +16,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
+import type { AdminCredentials } from './AdminVerificationFields';
 
 const url = '/api/admin/business';
 const queryKey = ['private', 'business-settings'] as const;
@@ -28,12 +30,15 @@ const BusinessDetailsForm = ({
 }) => {
   const cache = useQueryClient();
   const [draft, setDraft] = useState(saved.details);
+  const [confirm, setConfirm] = useState(false);
   const save = useMutation({
-    mutationFn: () =>
+    gcTime: 0,
+    mutationFn: (credentials: AdminCredentials) =>
       request<BusinessSettingsResponse>(url, {
-        body: { details: draft, revision: saved.revision },
+        body: { ...credentials, details: draft, revision: saved.revision },
       }),
     onSuccess: async result => {
+      setConfirm(false);
       await cache.cancelQueries({ queryKey: businessDetailsKey });
       cache.setQueryData(queryKey, result);
       cache.setQueryData(businessDetailsKey, result);
@@ -45,7 +50,8 @@ const BusinessDetailsForm = ({
   );
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    save.mutate();
+    save.reset();
+    setConfirm(true);
   };
   const field = (
     key: keyof BusinessDetails,
@@ -169,6 +175,16 @@ const BusinessDetailsForm = ({
           {save.isPending ? 'Saving…' : 'Save business details'}
         </Button>
       </Stack>
+      {confirm && (
+        <SettingsVerificationDialog
+          busy={save.isPending}
+          description="Verify your identity to update the public contact and business details."
+          error={save.error}
+          onClose={() => setConfirm(false)}
+          onConfirm={credentials => save.mutate(credentials)}
+          title="Confirm business details"
+        />
+      )}
     </Stack>
   );
 };

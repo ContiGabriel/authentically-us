@@ -1,7 +1,8 @@
 import { accountToken } from './account-cookie.mjs';
 import { isAdminSession } from './admin-session.mjs';
+import { validAdminCredentials, verifyAdminChange } from './admin-verification.mjs';
 import { auditActor, recordAuditEvent } from './audit-events.mjs';
-import { isDirectLocalRequest } from './auth-guards.mjs';
+import { clearAuthLimit, isDirectLocalRequest, limitAuthentication } from './auth-guards.mjs';
 import { readBusinessDetails, validateBusinessDetails } from './business-details.mjs';
 import { transaction } from './database.mjs';
 import { practitionerSession } from './practitioner-store.mjs';
@@ -23,7 +24,8 @@ export const businessSettings = async (req, res, next) => {
     const token = accountToken(req, true);
     const local = isDirectLocalRequest(req);
     const account = root ? null : await practitionerSession(token, local);
-    if (!root && !account?.isAdmin) return reply(403, { error: 'Admin sign-in required.' });
+    if (!root && !(account?.role === 'practitioner' && account.isAdmin))
+      return reply(403, { error: 'Admin sign-in required.' });
     if (req.method === 'GET') return reply(200, await readBusinessDetails());
     if (req.method !== 'POST') return reply(405, { error: 'Method not allowed.' });
     if (
@@ -39,12 +41,25 @@ export const businessSettings = async (req, res, next) => {
         error:
           'Check the business details, telephone numbers, email addresses and Google review link.',
       });
+    if (!validAdminCredentials(input))
+      return reply(400, { error: 'Enter your password and a fresh authenticator code.' });
+    const limit = await limitAuthentication(req, 'business-settings-save', account?.id ?? 'admin');
+    if (limit.retryAfter) {
+      res.setHeader('Retry-After', limit.retryAfter);
+      return reply(429, { error: 'Too many attempts. Please wait and try again.' });
+    }
     const revision = randomUUID();
     const saved = await transaction(async connection => {
       if (
-        !(root
-          ? isAdminSession(accountToken(req))
-          : (await practitionerSession(token, local, connection))?.isAdmin)
+        !(await verifyAdminChange({
+          accountId: account?.id,
+          adminToken: accountToken(req),
+          connection,
+          input,
+          local,
+          root,
+          token,
+        }))
       )
         return 'forbidden';
       const json = JSON.stringify(details);
@@ -66,11 +81,13 @@ export const businessSettings = async (req, res, next) => {
       });
       return 'saved';
     });
-    if (saved === 'forbidden') return reply(403, { error: 'Admin sign-in required.' });
+    if (saved === 'forbidden')
+      return reply(403, { error: 'Check your password and use a fresh authenticator code.' });
     if (saved === 'changed')
       return reply(409, {
         error: 'Business details have changed. Reload settings before saving again.',
       });
+    if (limit.identityBucket) await clearAuthLimit(limit.identityBucket).catch(() => {});
     return reply(200, { details, revision });
   } catch {
     return reply(503, { error: 'Could not complete the business details request.' });

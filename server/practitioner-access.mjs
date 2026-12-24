@@ -1,7 +1,8 @@
 import { accountToken } from './account-cookie.mjs';
 import { isAdminSession } from './admin-session.mjs';
+import { verifyAdminChange } from './admin-verification.mjs';
 import { linkId } from './appointment-availability.mjs';
-import { isDirectLocalRequest } from './auth-guards.mjs';
+import { clearAuthLimit, isDirectLocalRequest, limitAuthentication } from './auth-guards.mjs';
 import { readClinikoSettings } from './discovery-booking-config.mjs';
 import {
   approvedHours,
@@ -115,21 +116,56 @@ export const practitionerAccess = async (req, res, next) => {
             : 'Only regular practitioners and admins can approve placement hours.',
         });
       if (post) {
+        const input = await readInput(req);
+        let identityBucket;
+        if (
+          management &&
+          typeof input?.password === 'string' &&
+          typeof input?.factor === 'string'
+        ) {
+          const limit = await limitAuthentication(
+            req,
+            'practitioner-management',
+            reviewer?.id ?? 'admin',
+          );
+          if (limit.retryAfter) {
+            res.setHeader('Retry-After', limit.retryAfter);
+            return reply(429, { error: 'Too many attempts. Please wait and try again.' });
+          }
+          identityBucket = limit.identityBucket;
+        }
         const authorise = async (connection, requiresAdmin = true) => {
+          if (management)
+            return verifyAdminChange({
+              accountId: reviewer?.id,
+              adminToken: accountToken(req),
+              connection,
+              input,
+              local,
+              root: rootAdmin,
+              token,
+            });
           if (rootAdmin) return isAdminSession(accountToken(req));
           const current = await practitionerSession(token, local, connection);
-          return current?.role === 'practitioner' && (!requiresAdmin || Boolean(current.isAdmin));
+          return (
+            current?.role === 'practitioner' &&
+            current.id === reviewer?.id &&
+            (!requiresAdmin || Boolean(current.isAdmin))
+          );
         };
-        return await mutatePractitioner({
+        const result = await mutatePractitioner({
           actorId: reviewer?.id,
           admin,
           authorise,
           config,
+          input,
           management,
           origin,
           reply,
-          req,
         });
+        if (identityBucket && res.statusCode >= 200 && res.statusCode < 300)
+          await clearAuthLimit(identityBucket).catch(() => {});
+        return result;
       }
       if (management && url.searchParams.get('view') === 'cliniko')
         return await listPractitionerOptions(reply);

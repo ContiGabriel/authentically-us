@@ -118,13 +118,19 @@ test('retention stays disabled by default and saving a destructive policy requir
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(fetch).toHaveBeenCalledTimes(1);
   await user.click(screen.getByRole('button', { name: 'Save retention settings' }));
-  await user.click(await screen.findByRole('button', { name: 'Confirm and save' }));
+  const confirm = await screen.findByRole('button', { name: 'Confirm and save' });
+  expect((confirm as HTMLButtonElement).disabled).toBe(true);
+  await user.type(screen.getByLabelText('Your password'), 'fixture-password');
+  await user.type(screen.getByLabelText('Authenticator code'), '123456');
+  await user.click(confirm);
   expect(
     await screen.findByText('Retention settings saved. 2 handled messages deleted.'),
   ).toBeTruthy();
   expect(fetch.mock.calls[1][0]).toBe('/api/admin/contact-retention');
   expect(JSON.parse(fetch.mock.calls[1][1]?.body as string)).toEqual({
     days: 30,
+    factor: '123456',
+    password: 'fixture-password',
     revision: 'default',
   });
   cache.clear();

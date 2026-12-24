@@ -6,8 +6,10 @@ import { contactForm } from './contact-form.mjs';
 import { contactRetentionSettings } from './contact-retention-settings.mjs';
 import { startContactRetentionCleanup } from './contact-retention.mjs';
 import { customBooking } from './custom-booking.mjs';
+import { health } from './health.mjs';
 import { practitionerAccess } from './practitioner-access.mjs';
 import { startWorkHoursSync } from './practitioner/work-hours-sync.mjs';
+import { privatePage, securityHeaders } from './security-headers.mjs';
 import { staffAccess } from './staff-access.mjs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -44,7 +46,9 @@ const serve = async (req, res) => {
   try {
     const body = await readFile(new URL('.' + file, dist));
     const cacheControl = file.endsWith('.html')
-      ? 'no-cache'
+      ? privatePage(path)
+        ? 'private, no-store'
+        : 'no-cache'
       : /^\/assets\/[^/]+-[\w-]{8}\.[\w]+$/.test(file)
         ? 'public, max-age=31536000, immutable'
         : 'public, max-age=604800';
@@ -62,6 +66,7 @@ const serve = async (req, res) => {
 const port = Number(process.env.PORT || 4173);
 const host = process.env.HOST || (process.env.RAILWAY_ENVIRONMENT_ID ? '0.0.0.0' : '127.0.0.1');
 const handlers = [
+  health,
   contactForm,
   accountSession,
   clinikoSetup,
@@ -73,12 +78,19 @@ const handlers = [
   staffAccess,
 ];
 createServer((req, res) => {
-  res.setHeader('X-Content-Type-Options', 'nosniff');
+  securityHeaders(req, res);
+  const fail = () => {
+    if (res.headersSent) return res.destroy();
+    res.writeHead(500, { 'Cache-Control': 'no-store' }).end();
+  };
   let index = 0;
   const next = () => {
     const handler = handlers[index++];
-    if (handler) void handler(req, res, next);
-    else void serve(req, res);
+    try {
+      void Promise.resolve(handler ? handler(req, res, next) : serve(req, res)).catch(fail);
+    } catch {
+      fail();
+    }
   };
   next();
 }).listen(port, host, () => {

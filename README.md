@@ -2,6 +2,10 @@
 
 A responsive Vite and React remake of the Authentically Us site based on the supplied design.
 
+## Deploy to a VPS
+
+See the [Ubuntu VPS deployment guide](deploy/README.md) for the production release package, HTTPS, MySQL backups and deployment from Windows.
+
 ## Run locally
 
 Use Node.js 24 or newer and pnpm. The backend uses MySQL.

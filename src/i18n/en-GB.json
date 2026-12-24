@@ -517,6 +517,23 @@
       }
     ]
   },
+  "cookiePreferences": {
+    "allowOptional": "Allow optional content",
+    "description": "We use essential cookies to keep the website secure and remember your display preferences. Google Maps and Psychology Today can use their own cookies. Choose whether to allow these optional services.",
+    "essentialDescription": "Essential sign-in cookies, security features and your chosen display preferences are always available. You can enable or disable each external service below.",
+    "essentialOnly": "Essential only",
+    "externalPrivacyDetails": "Google Maps and the live Psychology Today verification badge are optional. Their providers may receive your IP address and use cookies or similar technologies. You can change your choices at any time under Cookie settings in the website footer. Previously stored third-party cookies can also be cleared in your browser settings.",
+    "loadMap": "Allow and load Google Maps",
+    "manage": "Manage choices",
+    "maps": "Google Maps",
+    "mapsDescription": "Show an interactive map of our practice. Google may use cookies or similar technologies when the map is loaded.",
+    "privacyDetails": "We use secure session cookies to support sign-in. These expire after one hour unless the session is renewed. We store your chosen accessibility, theme and cookie preferences in your browser until you change or clear them. No optional embedded services load until you allow them.",
+    "providerPolicies": "For details about how these services process data and retain cookies, read the <google>Google privacy policy</google> and <psychology>Psychology Today directory privacy policy</psychology>.",
+    "save": "Save choices",
+    "title": "Cookie settings",
+    "verification": "Psychology Today verification",
+    "verificationDescription": "Load the live professional verification badge from Psychology Today, which may use cookies or similar technologies. The profile link remains available without it."
+  },
   "policies": {
     "accessibilityContact": "Accessibility contact",
     "accessibilitySupport": "Contact {{name}} at <email>{{email}}</email> or <phone>{{phone}}</phone> for help or to report an accessibility issue.",
