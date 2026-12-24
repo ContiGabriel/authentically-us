@@ -77,7 +77,7 @@ test('Business details retain defaults, save for admins and reject stale or unau
     credentials = { factor: '123456', password: 'fixture-admin-password' },
   ) =>
     fetch(origin + '/api/admin/business', {
-      body: JSON.stringify({ ...credentials, details, revision }),
+      body: JSON.stringify({ ...credentials, contactNotifications: true, details, revision }),
       headers: { 'content-type': 'application/json', ...headers },
       method: 'POST',
     });
@@ -128,7 +128,9 @@ test('Business details retain defaults, save for admins and reject stale or unau
     assert.equal(first.status, 200);
     const saved = await first.json();
     assert.deepEqual(saved.details, updated);
-    assert.deepEqual(await read(), saved);
+    assert.equal(saved.contactNotifications, true);
+    assert.equal((await read()).contactNotifications, undefined);
+    assert.deepEqual(await read(), { details: saved.details, revision: saved.revision });
     assert.equal((await write(original.details, original.revision)).status, 409);
     const second = await write(original.details, saved.revision);
     assert.equal(second.status, 200);

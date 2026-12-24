@@ -15,15 +15,15 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Dashboard } from '../../services/staffService/interfaces';
+import type { ContactActions, Dashboard } from '../../services/staffService/interfaces';
 
 export const StaffContactInbox = ({
+  actions,
   busy,
-  markHandled,
   messages,
 }: {
+  actions: ContactActions;
   busy: boolean;
-  markHandled: (id: string) => void;
   messages: Dashboard['messages'];
 }) => {
   const { i18n, t } = useTranslation();
@@ -84,7 +84,7 @@ export const StaffContactInbox = ({
             key={`${view}:${page}`}
             busy={busy}
             date={date}
-            markHandled={markHandled}
+            actions={actions}
             messages={rows}
           />
         ) : (

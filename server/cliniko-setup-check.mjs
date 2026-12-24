@@ -139,7 +139,7 @@ export const inspectCliniko = config =>
         );
       }
       if (assigned && enabled && duration) {
-        const today = londonDay.format();
+        const today = londonDay.format(new Date());
         const end = new Date(Date.parse(today) + 6 * 86400000).toISOString().slice(0, 10);
         try {
           const slots = await bookingTimes(

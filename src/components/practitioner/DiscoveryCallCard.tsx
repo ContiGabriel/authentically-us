@@ -106,43 +106,6 @@ export const DiscoveryCallCard = ({
               {row.patient}
             </Typography>
           </Box>
-          {editable && (
-            <IconButton
-              aria-label={`Assignment options for ${row.patient}`}
-              aria-controls={open ? menuId : undefined}
-              aria-expanded={open}
-              aria-haspopup="menu"
-              disabled={busy}
-              onClick={event => setAnchor(event.currentTarget)}
-            >
-              <MoreVert />
-            </IconButton>
-          )}
-          <Menu
-            anchorEl={anchor}
-            open={open && editable}
-            onClose={() => setAnchor(null)}
-            slotProps={{ list: { 'aria-label': 'Assignment options', id: menuId } }}
-          >
-            <MenuItem
-              disabled={!editable || busy}
-              onClick={() => {
-                setAnchor(null);
-                onAssign();
-              }}
-            >
-              Assign practitioner
-            </MenuItem>
-            <MenuItem
-              disabled={!editable || !row.practitioner || busy}
-              onClick={() => {
-                setAnchor(null);
-                onUnassign();
-              }}
-            >
-              Unassign
-            </MenuItem>
-          </Menu>
         </Stack>
         <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.75, mt: 1.5 }}>
           <Chip
@@ -216,7 +179,7 @@ export const DiscoveryCallCard = ({
           </Alert>
         )}
       </Box>
-      {(showDetails || canClaim) && (
+      {(showDetails || editable) && (
         <Stack
           direction="row"
           sx={{
@@ -248,6 +211,44 @@ export const DiscoveryCallCard = ({
               Assign to me
             </Button>
           )}
+          {editable && (
+            <IconButton
+              aria-label={`Assignment options for ${row.patient}`}
+              aria-controls={open ? menuId : undefined}
+              aria-expanded={open}
+              aria-haspopup="menu"
+              sx={{ ml: 'auto' }}
+              disabled={busy}
+              onClick={event => setAnchor(event.currentTarget)}
+            >
+              <MoreVert />
+            </IconButton>
+          )}
+          <Menu
+            anchorEl={anchor}
+            open={open && editable}
+            onClose={() => setAnchor(null)}
+            slotProps={{ list: { 'aria-label': 'Assignment options', id: menuId } }}
+          >
+            <MenuItem
+              disabled={!editable || busy}
+              onClick={() => {
+                setAnchor(null);
+                onAssign();
+              }}
+            >
+              Assign practitioner
+            </MenuItem>
+            <MenuItem
+              disabled={!editable || !row.practitioner || busy}
+              onClick={() => {
+                setAnchor(null);
+                onUnassign();
+              }}
+            >
+              Unassign
+            </MenuItem>
+          </Menu>
         </Stack>
       )}
     </Box>

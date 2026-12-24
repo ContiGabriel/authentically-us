@@ -103,12 +103,16 @@ export const practiceHelp: HelpTopic[] = [
     category: 'management',
     id: 'inbox',
     issues: inboxIssues,
-    keywords: 'message email reply enquiry contact resolved handled unread notification',
+    keywords:
+      'message email reply enquiry contact resolved handled unread notification assign unassign reassign practitioner',
     note: 'The inbox shows unresolved messages in its notification count. Treat all contact information as confidential.',
     roles: reviewers,
     steps: [
       'Open Contact inbox to see enquiries sent through the public contact form.',
-      'Read the message and use the sender’s email link to reply through your email application.',
+      'Select an enquiry and choose Assign to me. To give it to a colleague, open the three-dot menu, choose Assign practitioner and save your selection.',
+      'Use the same menu to reassign an enquiry or choose Unassign to return it to the team. Only the assigned person can mark it as handled.',
+      'When the enquiry is assigned to you, choose Reply by email. Check the recipient, edit the subject, write your message and select Send email. The inbox shows the time of the last successful send.',
+      'Scroll below the original message to read replies sent through the portal. Earlier emails may show only the date sent.',
       'Once the enquiry has been dealt with, select Mark as handled. This updates the shared record for your colleagues.',
       'Open the Handled tab to review completed enquiries, including when they were handled and by whom. Older handled messages may be removed under the practice’s retention setting.',
     ],

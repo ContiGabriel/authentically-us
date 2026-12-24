@@ -1,17 +1,25 @@
 import { businessDetailLimits, defaultBusinessDetails } from '../src/services/businessDetails.ts';
 import { database } from './database.mjs';
 
-export const readBusinessDetails = async (connection = database()) => {
+export const readBusinessSettings = async (connection = database()) => {
   const [[row]] = await connection.execute(
     'SELECT details, revision FROM business_configuration WHERE id=1',
   );
+  const stored = typeof row?.details === 'string' ? JSON.parse(row.details) : row?.details;
+  const { contactNotifications = false, ...details } = stored ?? {};
   return {
+    contactNotifications: contactNotifications === true,
     details: {
       ...defaultBusinessDetails,
-      ...(typeof row?.details === 'string' ? JSON.parse(row.details) : row?.details),
+      ...details,
     },
     revision: row?.revision ?? 'default',
   };
+};
+
+export const readBusinessDetails = async () => {
+  const { details, revision } = await readBusinessSettings();
+  return { details, revision };
 };
 
 const validEmail = value => /^[a-z0-9.!$'+_~%-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(value);

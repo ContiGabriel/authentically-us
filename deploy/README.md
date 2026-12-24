@@ -98,15 +98,27 @@ References: [Cloudflare DNS proxy status](https://developers.cloudflare.com/dns/
 sudo authentically-us-deploy ~/authentically-us-RELEASE.tar.gz
 ```
 
-For future releases, run this command from PowerShell on your development computer with your own SSH username and VPS address:
+For future releases, run this command from the project directory on Windows. It uses Node.js, pnpm and Windows OpenSSH. To check the build and prepare a release locally without uploading it, run `pnpm run deploy --dry-run`.
 
 ```powershell
-.\deploy\publish.ps1 -Server SERVER_IP -User admin
+pnpm run deploy
 ```
 
 The publishing command runs lint, builds and tests the application, creates the archive, uploads it with its checksum, and runs the deployment over SSH. The server verifies the checksum and production configuration, installs only runtime dependencies, backs up MySQL, applies the additive schema setup, switches to the new release and restarts the Node service. A failed readiness check switches back to the previous release and restarts it. The database is not automatically restored during application rollback; additive schema changes remain available and backups are preserved. The daily backup timer starts automatically after a healthy deployment. The code and assets are installed in `/opt/authentically-us/releases` with `/opt/authentically-us/current` pointing to the active version. Restarting the app ends original-admin in-memory sessions.
 
-If the deployment scripts themselves change, extract `deploy` from the new release and re-run `sudo bash deploy/setup.sh` to install the updated tools and service definitions. Existing configuration is kept.
+Publishing upgrades the original VPS Caddy configuration automatically. If you customised it, merge the maintenance rules from `deploy/Caddyfile.example` into your configuration before publishing. The deploy script checks for an exact match, so include your custom settings in the template too. Validate and reload Caddy before retrying.
+
+### Maintenance
+
+After the first deployment, use these commands from the project directory. Each connects to the VPS over SSH.
+
+```powershell
+pnpm run maintenance on
+pnpm run maintenance status
+pnpm run maintenance off
+```
+
+Caddy serves a standalone page with HTTP 503 during database backup, schema setup and restart. The site reopens after a successful health check or healthy rollback. A manual pause stays in place across releases. If an interrupted deployment leaves the page visible, check the service and use `off` to clear the pause once both health checks pass. The command refuses to reopen the site during a deployment.
 
 ## Verify and operate
 
@@ -137,6 +149,14 @@ For an existing production MySQL database, plan a short maintenance window. Take
 For an existing SQLite database, follow the repository README's one-time import process into an empty MySQL schema.
 
 ## Backups and recovery
+
+The VPS runs a database backup at 03:00 UTC daily and before each deployment. To take an extra backup from Windows PowerShell, run this from the project directory. The SSH command uses the verified server identity saved during setup.
+
+```powershell
+ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile=releases/fasthosts_known_hosts root@77.68.5.243 'authentically-us-backup && systemctl list-timers authentically-us-backup.timer'
+```
+
+For routine website updates from the project directory on Windows, run `pnpm run deploy`. This publishes the current local files, including uncommitted changes, to production. Use your current SSH credentials. The temporary setup key was revoked. The publisher uses the saved host key when available, or the normal Windows SSH trust store. The server restarts the app, which signs out the original administrator.
 
 The deploy script backs up the database before each release. The enabled backup timer creates a compressed database dump daily. Dumps are stored with root-only permissions in `/var/backups/authentically-us`. A database dump contains private practice records. Copy encrypted backups to independent storage, keep a securely stored copy of `/etc/authentically-us/app.env` and test restoration against a separate empty database. Fasthosts offers an optional backup service, which is another way to store a copy off the VPS. Review backup retention periodically, including the practice's handled-message retention policy. Do not rely on a copy on the same VPS as your only backup.
 

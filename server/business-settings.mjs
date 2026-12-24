@@ -3,7 +3,11 @@ import { isAdminSession } from './admin-session.mjs';
 import { validAdminCredentials, verifyAdminChange } from './admin-verification.mjs';
 import { auditActor, recordAuditEvent } from './audit-events.mjs';
 import { clearAuthLimit, isDirectLocalRequest, limitAuthentication } from './auth-guards.mjs';
-import { readBusinessDetails, validateBusinessDetails } from './business-details.mjs';
+import {
+  readBusinessDetails,
+  readBusinessSettings,
+  validateBusinessDetails,
+} from './business-details.mjs';
 import { transaction } from './database.mjs';
 import { practitionerSession } from './practitioner-store.mjs';
 import { readInput } from './practitioner/read-input.mjs';
@@ -26,7 +30,7 @@ export const businessSettings = async (req, res, next) => {
     const account = root ? null : await practitionerSession(token, local);
     if (!root && !(account?.role === 'practitioner' && account.isAdmin))
       return reply(403, { error: 'Admin sign-in required.' });
-    if (req.method === 'GET') return reply(200, await readBusinessDetails());
+    if (req.method === 'GET') return reply(200, await readBusinessSettings());
     if (req.method !== 'POST') return reply(405, { error: 'Method not allowed.' });
     if (
       !process.env.PATIENT_PORTAL_ORIGIN ||
@@ -36,6 +40,9 @@ export const businessSettings = async (req, res, next) => {
       return reply(403, { error: 'Open the portal on this site.' });
     const input = await readInput(req, 16000);
     const details = validateBusinessDetails(input?.details);
+    const contactNotifications = input?.contactNotifications;
+    if (contactNotifications !== undefined && typeof contactNotifications !== 'boolean')
+      return reply(400, { error: 'Choose whether to receive enquiry notifications.' });
     if (!details || typeof input.revision !== 'string')
       return reply(400, {
         error:
@@ -62,7 +69,9 @@ export const businessSettings = async (req, res, next) => {
         }))
       )
         return 'forbidden';
-      const json = JSON.stringify(details);
+      const enabled =
+        contactNotifications ?? (await readBusinessSettings(connection)).contactNotifications;
+      const json = JSON.stringify({ ...details, contactNotifications: enabled });
       const [result] =
         input.revision === 'default'
           ? await connection.execute(
@@ -79,7 +88,7 @@ export const businessSettings = async (req, res, next) => {
         actor: auditActor(account?.id),
         target: 'business',
       });
-      return 'saved';
+      return enabled;
     });
     if (saved === 'forbidden')
       return reply(403, { error: 'Check your password and use a fresh authenticator code.' });
@@ -88,7 +97,7 @@ export const businessSettings = async (req, res, next) => {
         error: 'Business details have changed. Reload settings before saving again.',
       });
     if (limit.identityBucket) await clearAuthLimit(limit.identityBucket).catch(() => {});
-    return reply(200, { details, revision });
+    return reply(200, { contactNotifications: saved, details, revision });
   } catch {
     return reply(503, { error: 'Could not complete the business details request.' });
   }

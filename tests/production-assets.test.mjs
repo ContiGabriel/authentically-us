@@ -30,6 +30,9 @@ test('Production serves all website routes and built assets', async () => {
     ]);
     const origin = 'http://127.0.0.1:' + port;
     const assets = new Set();
+    const publicUrls = [];
+    const descriptions = new Set();
+    const titles = new Set();
     for (const path of Object.keys(routes)) {
       const response = await fetch(origin + path);
       assert.equal(response.status, 200, path);
@@ -41,6 +44,18 @@ test('Production serves all website routes and built assets', async () => {
       assert.ok(!response.headers.get('content-security-policy').includes("'unsafe-eval'"));
       const html = await response.text();
       if (
+        !html.includes('<meta name="robots" content="noindex"') &&
+        !response.redirected &&
+        path !== '/book-a-discovery-call'
+      ) {
+        publicUrls.push('https://authenticallyus.co.uk' + path);
+        const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1];
+        const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
+        assert.ok(description && title, path);
+        descriptions.add(description);
+        titles.add(title);
+      }
+      if (
         /^\/(?:admin|practitioner)(?:\/|$)/.test(path) ||
         ['/sign-in', '/booking-confirmation'].includes(path)
       ) {
@@ -49,6 +64,20 @@ test('Production serves all website routes and built assets', async () => {
       }
       for (const match of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) assets.add(match[1]);
     }
+    assert.equal(descriptions.size, publicUrls.length);
+    assert.equal(titles.size, publicUrls.length);
+    const sitemap = await fetch(origin + '/sitemap.xml');
+    assert.equal(sitemap.status, 200);
+    assert.match(sitemap.headers.get('content-type'), /^application\/xml/);
+    const xml = await sitemap.text();
+    assert.deepEqual(
+      [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]),
+      publicUrls,
+    );
+    const robots = await fetch(origin + '/robots.txt');
+    assert.equal(robots.status, 200);
+    assert.match(robots.headers.get('content-type'), /^text\/plain/);
+    assert.match(await robots.text(), /Sitemap: https:\/\/authenticallyus.co.uk\/sitemap.xml/);
     assert.ok([...assets].some(asset => asset.endsWith('.js')));
     for (const asset of await readdir(new URL('../dist/assets/', import.meta.url))) {
       assets.add('/assets/' + asset);

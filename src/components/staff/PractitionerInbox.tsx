@@ -32,7 +32,11 @@ export const PractitionerInbox = () => {
           />
           <StaffContactInbox
             busy={action.isPending}
-            markHandled={id => action.mutate({ action: 'handle-message', fields: { id } })}
+            actions={{
+              accountId: inbox.data.accountId,
+              practitioners: inbox.data.practitioners,
+              send: action.mutate,
+            }}
             messages={inbox.data.messages}
           />
         </>

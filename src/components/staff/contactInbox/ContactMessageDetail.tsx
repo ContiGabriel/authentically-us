@@ -1,41 +1,43 @@
 import { nameInitials } from '../../../services/nameInitials';
 import { portalSplitScrollSx, portalSplitWide } from '../../../theme/portalSplitStyles';
 import { brand } from '../../../theme/tokens';
+import { ContactAssignment } from './ContactAssignment';
+import { ContactReply } from './ContactReply';
+import { ContactReplyHistory } from './ContactReplyHistory';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
-import EmailOutlined from '@mui/icons-material/EmailOutlined';
+import PersonAddAlt1Outlined from '@mui/icons-material/PersonAddAlt1Outlined';
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
-import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 import type {
   ContactMessage,
+  ContactActions,
   HandledContactMessage,
 } from '../../../services/staffService/interfaces';
 import type { RefObject } from 'react';
 
 export const ContactMessageDetail = ({
+  actions,
   busy,
   date,
   headingRef,
-  markHandled,
   message,
   onBack,
 }: {
+  actions: ContactActions;
   busy: boolean;
   date: Intl.DateTimeFormat;
   headingRef: RefObject<HTMLHeadingElement | null>;
-  markHandled: (id: string) => void;
   message: ContactMessage | HandledContactMessage;
   onBack: () => void;
 }) => {
   const { t } = useTranslation();
   const handled = 'handled' in message;
-  const emailLink = `mailto:${encodeURIComponent(message.email).replace('%40', '@')}`;
   return (
     <Box
       component="article"
@@ -85,8 +87,7 @@ export const ContactMessageDetail = ({
             >
               {message.name}
             </Typography>
-            <Link
-              href={emailLink}
+            <Typography
               sx={{
                 color: brand.action,
                 display: 'inline-block',
@@ -95,7 +96,7 @@ export const ContactMessageDetail = ({
               }}
             >
               {message.email}
-            </Link>
+            </Typography>
           </Box>
         </Stack>
         <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 0.75, mt: 1.5 }}>
@@ -113,7 +114,29 @@ export const ContactMessageDetail = ({
           >
             {t('staffPortal.receivedMessage', { date: date.format(new Date(message.received)) })}
           </Typography>
+          {(!handled || message.assigneeName) && (
+            <Chip
+              color={!handled && message.assignee === actions.accountId ? 'primary' : 'default'}
+              label={
+                !handled && message.assignee === actions.accountId
+                  ? t('staffPortal.assignedToYou')
+                  : message.assigneeName
+                    ? t('staffPortal.assignedTo', { name: message.assigneeName })
+                    : t('staffPortal.unassigned')
+              }
+              size="small"
+              sx={{
+                '& .MuiChip-label': { overflowWrap: 'anywhere', whiteSpace: 'normal' },
+                height: 'auto',
+              }}
+            />
+          )}
         </Stack>
+        {message.repliedAt && (
+          <Typography variant="body2" sx={{ color: brand.muted, mt: 0.75 }}>
+            {t('staffPortal.replySentAt', { date: date.format(new Date(message.repliedAt)) })}
+          </Typography>
+        )}
         {handled && (
           <Typography
             variant="body2"
@@ -147,6 +170,7 @@ export const ContactMessageDetail = ({
         >
           {message.message}
         </Typography>
+        {message.repliedAt && <ContactReplyHistory id={message.id} date={date} />}
       </Box>
       {!handled && (
         <Stack
@@ -159,24 +183,47 @@ export const ContactMessageDetail = ({
             p: { sm: 2, xs: 1.75 },
           }}
         >
-          <Button
-            component="a"
-            href={emailLink}
-            startIcon={<EmailOutlined />}
-            sx={{ textTransform: 'none' }}
-            variant="outlined"
-          >
-            {t('staffPortal.replyByEmail')}
-          </Button>
-          <Button
-            disabled={busy}
-            onClick={() => markHandled(message.id)}
-            startIcon={<CheckCircleOutlined />}
-            sx={{ textTransform: 'none' }}
-            variant="contained"
-          >
-            {t('staffPortal.markAsHandled')}
-          </Button>
+          {!message.assignee && (
+            <Button
+              disabled={busy}
+              onClick={() =>
+                actions.send({
+                  action: 'claim-message',
+                  fields: { id: message.id, revision: message.revision ?? '' },
+                })
+              }
+              startIcon={<PersonAddAlt1Outlined />}
+              sx={{ textTransform: 'none' }}
+              variant="contained"
+            >
+              {t('staffPortal.assignToMe')}
+            </Button>
+          )}
+          {message.assignee === actions.accountId && (
+            <ContactReply key={`reply-${message.revision}`} busy={busy} message={message} />
+          )}
+          {message.assignee === actions.accountId && (
+            <Button
+              disabled={busy}
+              onClick={() =>
+                actions.send({
+                  action: 'handle-message',
+                  fields: { id: message.id, revision: message.revision ?? '' },
+                })
+              }
+              startIcon={<CheckCircleOutlined />}
+              sx={{ textTransform: 'none' }}
+              variant="contained"
+            >
+              {t('staffPortal.markAsHandled')}
+            </Button>
+          )}
+          <ContactAssignment
+            key={message.revision}
+            actions={actions}
+            busy={busy}
+            message={message}
+          />
         </Stack>
       )}
     </Box>

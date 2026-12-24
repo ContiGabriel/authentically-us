@@ -2,7 +2,11 @@ import { request } from '../services/apiClient';
 import { defaultBusinessDetails, type BusinessDetails } from '../services/businessDetails';
 import { useQuery } from '@tanstack/react-query';
 
-export type BusinessSettingsResponse = { details: BusinessDetails; revision: string };
+export type BusinessSettingsResponse = {
+  contactNotifications?: boolean;
+  details: BusinessDetails;
+  revision: string;
+};
 export const businessDetailsKey = ['business-details'] as const;
 
 export const useBusinessDetails = () => {

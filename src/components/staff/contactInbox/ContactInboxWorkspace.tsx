@@ -4,18 +4,19 @@ import { ContactMessageList } from './ContactMessageList';
 import { useEffect, useRef, useState } from 'react';
 import type {
   ContactMessage,
+  ContactActions,
   HandledContactMessage,
 } from '../../../services/staffService/interfaces';
 
 export const ContactInboxWorkspace = ({
+  actions,
   busy,
   date,
-  markHandled,
   messages,
 }: {
+  actions: ContactActions;
   busy: boolean;
   date: Intl.DateTimeFormat;
-  markHandled: (id: string) => void;
   messages: readonly (ContactMessage | HandledContactMessage)[];
 }) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -49,7 +50,7 @@ export const ContactInboxWorkspace = ({
           busy={busy}
           date={date}
           headingRef={headingRef}
-          markHandled={markHandled}
+          actions={actions}
           message={selected}
           onBack={() => {
             setSelectedId(null);

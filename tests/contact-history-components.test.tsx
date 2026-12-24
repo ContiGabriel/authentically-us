@@ -12,13 +12,17 @@ afterEach(cleanup);
 const queryClient = () =>
   new QueryClient({ defaultOptions: { mutations: { retry: false }, queries: { retry: false } } });
 const pending = {
+  assignee: null,
+  assigneeName: null,
   email: 'new@example.test',
   id: 'pending',
   message: 'A new message',
   name: 'New Enquiry',
   received: '2026-12-01T10:00:00Z',
+  revision: null,
 };
 const handled = {
+  assigneeName: null,
   email: 'handled@example.test',
   handled: '2026-12-02T10:00:00Z',
   handledBy: 'Example Practitioner',
@@ -29,52 +33,117 @@ const handled = {
 };
 const secondPending = {
   ...pending,
+  assignee: 'me',
+  assigneeName: 'My name',
   id: 'second',
   message: 'Another new message',
   name: 'Second Enquiry',
+  revision: 'assigned',
 };
 
 test('shows pending messages separately from handled history and supports history pagination', async () => {
   const user = userEvent.setup();
   const cache = queryClient();
-  const markHandled = vi.fn();
+  const send = vi.fn();
+  const replies = vi.spyOn(staffService, 'getContactReplies').mockResolvedValue({
+    replies: [
+      {
+        body: 'Thank you for writing.',
+        id: 'reply',
+        sender: 'My name',
+        sent: '2026-12-01T11:00:00Z',
+        subject: 'Your enquiry',
+      },
+    ],
+  });
   const load = vi
     .spyOn(staffService, 'getHandledMessages')
     .mockImplementation(async page =>
       page === 1
-        ? { hasNext: true, messages: [handled] }
+        ? { hasNext: true, messages: [{ ...handled, repliedAt: '2026-12-01T11:00:00Z' }] }
         : { hasNext: false, messages: [{ ...handled, id: 'older', name: 'Older Enquiry' }] },
     );
   render(
     <QueryClientProvider client={cache}>
       <StaffContactInbox
         busy={false}
-        markHandled={markHandled}
+        actions={{ accountId: 'me', practitioners: [{ id: 'other', name: 'Colleague' }], send }}
         messages={[pending, secondPending]}
       />
     </QueryClientProvider>,
   );
   expect(screen.getByRole('button', { name: /Open message from New Enquiry/ })).toBeTruthy();
   expect(load).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: /Open message from Second Enquiry/ }));
+  await user.click(screen.getByRole('button', { name: /Open message from New Enquiry/ }));
+  expect(screen.queryByRole('button', { name: 'Reply by email' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Assign to me' }));
+  expect(send).toHaveBeenCalledWith({
+    action: 'claim-message',
+    fields: { id: 'pending', revision: '' },
+  });
+  await user.click(screen.getByRole('button', { name: 'Assignment options for New Enquiry' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Assign practitioner' }));
+  await user.click(screen.getByRole('combobox', { name: 'Choose a practitioner' }));
+  await user.click(screen.getByRole('option', { name: 'Colleague' }));
+  await user.click(screen.getByRole('button', { name: 'Save assignment' }));
+  expect(send).toHaveBeenCalledWith({
+    action: 'assign-message',
+    fields: { id: 'pending', practitioner: 'other', revision: '' },
+  });
+  await user.click(await screen.findByRole('button', { name: 'Back to messages' }));
+  await user.click(await screen.findByRole('button', { name: /Open message from Second Enquiry/ }));
   const details = screen.getByRole('article', { name: 'Message details' });
   expect(within(details).getByText('Another new message')).toBeTruthy();
-  expect(within(details).getByRole('link', { name: 'Reply by email' }).getAttribute('href')).toBe(
-    'mailto:new@example.test',
+  const email = vi.spyOn(staffService, 'send').mockResolvedValue({ ok: true });
+  await user.click(within(details).getByRole('button', { name: 'Reply by email' }));
+  expect(screen.getByText('To new@example.test')).toBeTruthy();
+  await user.clear(screen.getByRole('textbox', { name: /Subject/ }));
+  await user.type(screen.getByRole('textbox', { name: /Subject/ }), 'Your question');
+  await user.type(screen.getByRole('textbox', { name: /Message/ }), 'Thank you for writing.');
+  await user.click(screen.getByRole('button', { name: 'Send email' }));
+  await waitFor(() =>
+    expect(email.mock.calls[0]?.[0]).toEqual({
+      action: 'reply-message',
+      fields: {
+        id: 'second',
+        requestId: expect.any(String),
+        revision: 'assigned',
+        subject: 'Your question',
+        text: 'Thank you for writing.',
+      },
+    }),
   );
+  email.mockRestore();
+  await screen.findByRole('button', { name: 'Mark as handled' });
   await user.click(within(details).getByRole('button', { name: 'Mark as handled' }));
-  expect(markHandled).toHaveBeenCalledWith('second');
-  await user.click(within(details).getByRole('button', { name: 'Back to messages' }));
+  expect(send).toHaveBeenCalledWith({
+    action: 'handle-message',
+    fields: { id: 'second', revision: 'assigned' },
+  });
+  await user.click(
+    within(details).getByRole('button', { name: 'Assignment options for Second Enquiry' }),
+  );
+  await user.click(screen.getByRole('menuitem', { name: 'Unassign' }));
+  expect(send).toHaveBeenCalledWith({
+    action: 'unassign-message',
+    fields: { id: 'second', revision: 'assigned' },
+  });
+  await user.click(await within(details).findByRole('button', { name: 'Back to messages' }));
   expect(screen.getByRole('button', { name: /Open message from New Enquiry/ })).toBeTruthy();
   await user.click(screen.getByRole('tab', { name: 'Handled' }));
   await user.click(
     await screen.findByRole('button', { name: /Open message from Handled Enquiry/ }),
   );
   const historyDetails = screen.getByRole('article', { name: 'Message details' });
+  expect(await within(historyDetails).findByText('Thank you for writing.')).toBeTruthy();
+  expect(within(historyDetails).getByText('Your enquiry')).toBeTruthy();
+  expect(replies).toHaveBeenCalledWith('handled', expect.any(AbortSignal));
+  replies.mockRestore();
   expect(within(historyDetails).getByText(/Example Practitioner/)).toBeTruthy();
   expect(within(historyDetails).getByText(/Handled 2 Dec 2026/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: /Open message from New Enquiry/ })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Mark as handled' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Assignment options/ })).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Next' }));
   expect(
     await screen.findByRole('button', { name: /Open message from Older Enquiry/ }),

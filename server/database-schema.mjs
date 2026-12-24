@@ -12,6 +12,7 @@ const tableDefinitions = {
     'id TINYINT PRIMARY KEY, settings JSON NOT NULL, encrypted_key TEXT NOT NULL, revision CHAR(36) NOT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
   contact_messages:
     'id CHAR(36) PRIMARY KEY, name VARCHAR(100) NOT NULL, email VARCHAR(254) NOT NULL, message TEXT NOT NULL, received VARCHAR(40) NOT NULL, handled VARCHAR(40)',
+  contact_notifications: 'id CHAR(36) PRIMARY KEY, due BIGINT UNSIGNED NOT NULL, INDEX (due)',
   contact_retention_configuration:
     'id TINYINT PRIMARY KEY, retention_days INT UNSIGNED, revision CHAR(36) NOT NULL',
   discovery_booking_replacements:
@@ -39,7 +40,14 @@ const tableDefinitions = {
 };
 
 const adminAccessTable = 'practitioner_admin_access';
-export const portalTables = [...Object.keys(tableDefinitions), adminAccessTable];
+const contactAssignmentsTable = 'contact_assignments';
+const contactRepliesTable = 'contact_replies';
+export const portalTables = [
+  ...Object.keys(tableDefinitions),
+  adminAccessTable,
+  contactAssignmentsTable,
+  contactRepliesTable,
+];
 
 export const initialiseDatabase = async () => {
   for (const [table, columns] of Object.entries(tableDefinitions)) {
@@ -49,5 +57,21 @@ export const initialiseDatabase = async () => {
   }
   await database().query(`CREATE TABLE IF NOT EXISTS ${adminAccessTable} (
     practitioner VARCHAR(20) PRIMARY KEY
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin`);
+  await database().query(`CREATE TABLE IF NOT EXISTS ${contactAssignmentsTable} (
+    id CHAR(36) PRIMARY KEY,
+    practitioner VARCHAR(20),
+    revision CHAR(36) NOT NULL,
+    FOREIGN KEY (id) REFERENCES contact_messages(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin`);
+  await database().query(`CREATE TABLE IF NOT EXISTS ${contactRepliesTable} (
+    id CHAR(36) PRIMARY KEY,
+    message_id CHAR(36) NOT NULL,
+    sender VARCHAR(220) NOT NULL,
+    subject VARCHAR(150) NOT NULL,
+    body TEXT NOT NULL,
+    sent CHAR(24) NOT NULL,
+    INDEX (message_id, sent, id),
+    FOREIGN KEY (message_id) REFERENCES contact_messages(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin`);
 };

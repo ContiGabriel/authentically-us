@@ -1,4 +1,4 @@
-import { recordAuditEvent } from './audit-events.mjs';
+import { readBusinessSettings } from './business-details.mjs';
 import { database, transaction } from './database.mjs';
 
 const now = () => new Date().toISOString();
@@ -20,14 +20,37 @@ const insertIfNew = async (sql, params, connection) => {
 };
 
 export const storeContactMessage = ({ email, id, message, name }) =>
-  insertIfNew(
-    'INSERT INTO contact_messages (id, name, email, message, received) VALUES (?, ?, ?, ?, ?)',
-    [id, name, email, message, now()],
-  );
+  transaction(async connection => {
+    const inserted = await insertIfNew(
+      'INSERT INTO contact_messages (id, name, email, message, received) VALUES (?, ?, ?, ?, ?)',
+      [id, name, email, message, now()],
+      connection,
+    );
+    if (inserted && (await readBusinessSettings(connection)).contactNotifications) {
+      await execute(
+        'INSERT INTO contact_notifications (id, due) VALUES (?, ?)',
+        [id, Date.now()],
+        connection,
+      );
+    }
+    return inserted;
+  });
+
+const lastReply = `(SELECT MAX(ev.occurred_at) FROM portal_audit_events ev
+  WHERE ev.target_id=m.id AND ev.action='contact-reply-sent') AS repliedAt`;
+
+const assignmentJoin = `
+  LEFT JOIN contact_assignments c ON c.id=m.id
+  LEFT JOIN practitioner_portal_accounts owner ON owner.id=c.practitioner
+    AND owner.role='practitioner' AND owner.disabled=FALSE AND owner.password IS NOT NULL`;
 
 export const pendingContactMessages = () =>
   execute(
-    'SELECT id, name, email, message, received FROM contact_messages WHERE handled IS NULL ORDER BY received, id LIMIT 50',
+    `SELECT m.id, m.name, m.email, m.message, m.received, c.revision, ${lastReply},
+       IF(c.practitioner='original-admin', c.practitioner, owner.id) AS assignee,
+       IF(c.practitioner='original-admin', 'Administrator', owner.name) AS assigneeName
+     FROM contact_messages m ${assignmentJoin}
+     WHERE m.handled IS NULL ORDER BY m.received, m.id LIMIT 50`,
   );
 
 export const pendingContactCount = async () =>
@@ -36,29 +59,19 @@ export const pendingContactCount = async () =>
 export const handledContactMessages = async page => {
   const pageSize = 25;
   const rows = await execute(
-    `SELECT m.id, m.name, m.email, m.message, m.received, m.handled,
+    `SELECT m.id, m.name, m.email, m.message, m.received, m.handled, ${lastReply},
+       IF(c.practitioner='original-admin', 'Administrator', owner.name) AS assigneeName,
        CASE WHEN a.actor='original-admin' THEN 'Administrator'
             WHEN a.actor LIKE 'practitioner:%' THEN COALESCE(p.name, 'Former practitioner')
             ELSE NULL END AS handledBy
      FROM contact_messages m
+     LEFT JOIN contact_assignments c ON c.id=m.id
+     LEFT JOIN practitioner_portal_accounts owner ON owner.id=c.practitioner
      LEFT JOIN portal_audit_events a ON a.id=(SELECT MAX(ev.id) FROM portal_audit_events ev
-       WHERE ev.target_id=m.id AND ev.action='handle-contact-message')
+       WHERE ev.target_id=m.id AND ev.action IN ('handle-contact-message', 'handle-message'))
      LEFT JOIN practitioner_portal_accounts p ON a.actor=CONCAT('practitioner:', p.id)
      WHERE m.handled IS NOT NULL ORDER BY m.handled DESC, m.id DESC LIMIT ? OFFSET ?`,
     [pageSize + 1, (page - 1) * pageSize],
   );
   return { hasNext: rows.length > pageSize, messages: rows.slice(0, pageSize) };
 };
-
-export const markContactHandled = (id, actor, authorise) =>
-  transaction(async connection => {
-    if (!(await authorise(connection))) return false;
-    const result = await execute(
-      'UPDATE contact_messages SET handled = ? WHERE id = ? AND handled IS NULL',
-      [now(), id],
-      connection,
-    );
-    if (result.affectedRows)
-      await recordAuditEvent(connection, { action: 'handle-contact-message', actor, target: id });
-    return true;
-  });
