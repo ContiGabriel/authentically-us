@@ -1,8 +1,8 @@
 import { readBusinessSettings } from './business-details.mjs';
+import { contactEmail } from './contact-email-template.mjs';
+import { contactSender, contactTransport } from './contact-mail.mjs';
 import { database } from './database.mjs';
-import nodemailer from 'nodemailer';
 
-const sender = 'admin@authenticallyus.org';
 const retryDelay = 5 * 60_000;
 
 export const deliverContactNotification = async transport => {
@@ -27,10 +27,14 @@ export const deliverContactNotification = async transport => {
     const { contactNotifications, details } = await readBusinessSettings();
     if (contactNotifications)
       await transport.sendMail({
-        from: sender,
+        from: contactSender,
         messageId: `<contact-${job.id}@authenticallyus.org>`,
         subject: 'Authentically Us – New enquiry',
-        text: `You have a new enquiry. Sign in to view it in Contact inbox.\n\n${new URL('/sign-in', process.env.PATIENT_PORTAL_ORIGIN)}`,
+        ...contactEmail({
+          details,
+          message: 'You have a new enquiry. Sign in to view it in Contact inbox.',
+          signIn: new URL('/sign-in', process.env.PATIENT_PORTAL_ORIGIN).href,
+        }),
         to: details.email,
       });
   }
@@ -38,16 +42,9 @@ export const deliverContactNotification = async transport => {
 };
 
 export const startContactNotifications = () => {
-  const transport = nodemailer.createTransport({
-    connectionTimeout: 15_000,
-    host: 'smtp-relay.gmail.com',
-    port: 587,
-    requireTLS: true,
-    socketTimeout: 30_000,
-  });
   const run = async () => {
     try {
-      await deliverContactNotification(transport);
+      await deliverContactNotification(contactTransport);
     } catch {
       console.error('Contact notification failed. Delivery will be retried.');
     } finally {

@@ -1,12 +1,13 @@
 import { deliverContactNotification } from '../server/contact-notifications.mjs';
 import { database } from '../server/database.mjs';
+import { defaultBusinessDetails } from '../src/services/businessDetails.ts';
 import { expect, test, vi } from 'vitest';
 
 vi.mock('../server/database.mjs', () => ({ database: vi.fn() }));
 vi.mock('../server/business-details.mjs', () => ({
   readBusinessSettings: async () => ({
     contactNotifications: true,
-    details: { email: 'inbox@example.org' },
+    details: { ...defaultBusinessDetails, email: 'inbox@example.org' },
   }),
 }));
 
@@ -24,6 +25,7 @@ test('sends a private notification to the current contact address', async () => 
     expect(sendMail).toHaveBeenCalledWith(
       expect.objectContaining({
         from: 'admin@authenticallyus.org',
+        html: expect.stringContaining('https://example.org/sign-in'),
         text: expect.stringContaining('https://example.org/sign-in'),
         to: 'inbox@example.org',
       }),

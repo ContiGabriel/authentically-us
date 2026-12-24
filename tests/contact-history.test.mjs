@@ -62,7 +62,7 @@ test('history includes only handled enquiries with audit attribution and page na
   });
   const [sql, params] = execute.mock.calls[0];
   expect(sql).toContain('WHERE m.handled IS NOT NULL');
-  expect(sql).toContain("ev.action='handle-contact-message'");
+  expect(sql).toContain("ev.action IN ('handle-contact-message', 'handle-message')");
   expect(sql).toContain('ORDER BY m.handled DESC, m.id DESC');
   expect(params).toEqual([26, 25]);
 });

@@ -282,13 +282,13 @@ export const discoveryIssues: HelpIssue[] = [
 export const inboxIssues: HelpIssue[] = [
   {
     id: 'email-link',
-    keywords: 'mailto reply email default mail app browser no email client',
+    keywords: 'reply email send failed delivery subject google workspace relay',
     steps: [
-      'The contact address opens your device’s configured email application. If none opens, copy the address into your approved practice email application.',
-      'Send the reply through the practice email account. The portal does not send the email when you select Mark as handled.',
+      'Check that the enquiry is assigned to you and is still awaiting a reply. Enter both a subject and a message.',
+      'If the relay rejects the email, ask the administrator to check Google Workspace. If delivery is uncertain, check with the practice before sending again.',
       'Mark the message as handled after it has been dealt with and coordinate with colleagues to avoid duplicate replies.',
     ],
-    title: 'Clicking the email address does not open an email',
+    title: 'Reply by email is missing or the email could not be sent',
   },
   {
     id: 'missing-message',
@@ -304,7 +304,8 @@ export const inboxIssues: HelpIssue[] = [
     id: 'inbox-action-failed',
     keywords: 'invalid message ID staff sign-in required staff access is required network error',
     steps: [
-      'Refresh the inbox and confirm the message is still unresolved. If a colleague has handled it, no further action is needed.',
+      'Check the assignment in the message details. If the enquiry is unassigned, choose Assign to me. If a colleague owns it, agree who will reply before changing the assignment.',
+      'Refresh the inbox if the assignment changed while you were reading. If a colleague has handled it, no further action is needed.',
       'If prompted, sign in again with an authorised practitioner or administrator account.',
       'If the issue persists, contact the administrator with the error wording and time. Avoid including the client’s message in general support emails.',
     ],

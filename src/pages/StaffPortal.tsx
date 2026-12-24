@@ -257,7 +257,11 @@ export const StaffPortal = () => {
             />
             <StaffContactInbox
               busy={busy}
-              markHandled={id => void send('handle-message', { id })}
+              actions={{
+                accountId: dashboard.accountId,
+                practitioners: dashboard.practitioners,
+                send: request => void send(request.action, request.fields),
+              }}
               messages={dashboard.messages}
             />
           </>

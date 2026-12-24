@@ -95,6 +95,22 @@ export const ContactMessageList = ({
               >
                 {date.format(new Date(message.received))}
               </Typography>
+              {(!('handled' in message) || message.assigneeName) && (
+                <Typography
+                  component="span"
+                  variant="caption"
+                  sx={{
+                    color: brand.teal,
+                    display: 'block',
+                    fontWeight: 650,
+                    overflowWrap: 'anywhere',
+                  }}
+                >
+                  {message.assigneeName
+                    ? t('staffPortal.assignedTo', { name: message.assigneeName })
+                    : t('staffPortal.unassigned')}
+                </Typography>
+              )}
               <Typography
                 component="span"
                 variant="body2"
