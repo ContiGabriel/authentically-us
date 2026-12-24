@@ -12,6 +12,22 @@ param(
 $ErrorActionPreference = 'Stop'
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
+    $nodeVersion = & node --version 2>$null
+    if ($LASTEXITCODE -ne 0 -and $env:NVM_HOME) {
+        $installed = Get-ChildItem (Join-Path $env:NVM_HOME 'installs') -Directory -Filter 'v26.*' |
+            Where-Object { Test-Path (Join-Path $_.FullName 'node.exe') } |
+            Sort-Object { [version]$_.Name.TrimStart('v') } -Descending | Select-Object -First 1
+        if ($installed) {
+            $env:Path = "$($installed.FullName);$env:Path"
+            $nodeVersion = & node --version
+        }
+    }
+    if ($LASTEXITCODE -ne 0 -or !$nodeVersion) { throw 'Install or activate Node.js 26 LTS before publishing.' }
+
+    $sshOptions = @('-o', 'StrictHostKeyChecking=yes')
+    if ($Server -eq '77.68.5.243' -and (Test-Path 'releases/fasthosts_known_hosts')) {
+        $sshOptions += @('-o', 'UserKnownHostsFile=releases/fasthosts_known_hosts')
+    }
     pnpm lint:check
     if ($LASTEXITCODE -ne 0) { throw 'Lint failed. Deployment stopped.' }
     pnpm audit --prod --audit-level=high
@@ -30,10 +46,12 @@ try {
     $checksum = $archive.FullName + '.sha256'
     $remote = "${User}@${Server}"
 
-    scp $archive.FullName $checksum "${remote}:~/"
+    scp @sshOptions $archive.FullName $checksum "${remote}:~/"
     if ($LASTEXITCODE -ne 0) { throw 'Release upload failed.' }
 
-    ssh -t $remote "sudo authentically-us-deploy ~/$($archive.Name)"
+    $deploy = "authentically-us-deploy ~/$($archive.Name)"
+    if ($User -ne 'root') { $deploy = "sudo $deploy" }
+    ssh @sshOptions -t $remote $deploy
     if ($LASTEXITCODE -ne 0) { throw 'Server deployment failed. Check the output above.' }
 } finally {
     Pop-Location

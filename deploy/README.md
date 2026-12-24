@@ -138,6 +138,14 @@ For an existing SQLite database, follow the repository README's one-time import 
 
 ## Backups and recovery
 
+The VPS runs a database backup at 03:00 UTC daily and before each deployment. To take an extra backup from Windows PowerShell, run this from the project directory. The SSH command uses the verified server identity saved during setup.
+
+```powershell
+ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile=releases/fasthosts_known_hosts root@77.68.5.243 'authentically-us-backup && systemctl list-timers authentically-us-backup.timer'
+```
+
+For routine website updates from the same directory, use `./deploy/publish.ps1 -Server 77.68.5.243 -User root`. Use your current SSH credentials. The temporary setup key was revoked. The publisher uses the saved host key when available, or the normal Windows SSH trust store. The server restarts the app, which signs out the original administrator.
+
 The deploy script backs up the database before each release. The enabled backup timer creates a compressed database dump daily. Dumps are stored with root-only permissions in `/var/backups/authentically-us`. A database dump contains private practice records. Copy encrypted backups to independent storage, keep a securely stored copy of `/etc/authentically-us/app.env` and test restoration against a separate empty database. Fasthosts offers an optional backup service, which is another way to store a copy off the VPS. Review backup retention periodically, including the practice's handled-message retention policy. Do not rely on a copy on the same VPS as your only backup.
 
 To manually roll back application code, identify a known healthy release under `/opt/authentically-us/releases`, stop the service, atomically replace the `current` symlink with that release, and restart. Restore a database backup only as part of a deliberate recovery after assessing which newer records would be lost. The automatic rollback in the deploy script leaves MySQL intact.

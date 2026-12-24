@@ -2,7 +2,7 @@
 set -euo pipefail
 umask 022
 if [[ $EUID -ne 0 ]]; then echo 'Run deployment using sudo.' >&2; exit 1; fi
-export PATH=/usr/local/bin:/usr/bin:/bin
+export PATH=/usr/local/bin:/usr/sbin:/usr/bin:/bin
 if [[ $# -ne 1 ]]; then echo 'Usage: authentically-us-deploy /path/to/release.tar.gz' >&2; exit 1; fi
 archive=$(realpath -- "$1")
 [[ -f "$archive" && -f "$archive.sha256" ]] || { echo 'The release archive and its .sha256 file are required.' >&2; exit 1; }
