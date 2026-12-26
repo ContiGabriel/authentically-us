@@ -688,6 +688,20 @@
     "heading": "Get in touch",
     "intro": "Ask about counselling, practical support or visiting our practice."
   },
+  "practicalSupport": {
+    "start": "Where to start",
+    "invitation": "Tell us about one thing you’d like to make easier. We can talk through what might help."
+  },
+  "workplace": {
+    "consultancy": "Consultancy",
+    "consultancyText": "Explore how your workplace or service could better support neurodivergent people, from everyday communication to reasonable adjustments.",
+    "training": "Training",
+    "trainingText": "Help your team recognise barriers at work and practise ways to make meetings, instructions and feedback clearer.",
+    "talks": "Talks",
+    "talksText": "Introduce your audience to neurodivergence and explore what inclusion can look like in everyday working life.",
+    "start": "What would help your team?",
+    "invitation": "Tell us who you’re working with and what you’d like to change. We can discuss which format would suit your group."
+  },
   "therapy": {
     "sessions": "50-minute sessions",
     "location": "Meet online or in person at our Worcester practice. Get in touch to talk through your options.",

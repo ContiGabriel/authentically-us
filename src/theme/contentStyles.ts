@@ -115,12 +115,15 @@ export const FounderCard = styled(DetailCard)({
   },
 }) as typeof Box;
 
-export const TopicList = styled('ul')({
-  padding: 0,
-  listStyle: 'none',
-  maxWidth: '52rem',
-  '& li': { borderTop: `1px solid ${brand.contentDivider}`, padding: '.95rem 0' },
-  '& p': { marginTop: '.35rem' },
+export const SupportCardGrid = styled('div')({
+  display: 'grid',
+  gap: '1rem',
+  marginTop: '1.5rem',
+  gridTemplateColumns: 'minmax(0, 1fr)',
+  '@media (min-width: 700px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
+  '@media (min-width: 1100px)': { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' },
+  '& h2': { fontSize: 'clamp(1.45rem, 2vw, 1.85rem)', lineHeight: 1.2 },
+  '& p': { lineHeight: 1.6 },
 });
 
 export const DetailActions = styled(Box)({
