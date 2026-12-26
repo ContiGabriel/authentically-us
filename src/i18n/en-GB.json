@@ -396,9 +396,8 @@
     "mindfulness": "Mindfulness",
     "ourCounsellorsDrawOnYourExperience": "Our counsellors draw on your experience and the approaches that suit you. Sessions can explore the relationship between mind and body as well as what is happening in your day-to-day life.",
     "ourMission": "Our mission",
-    "ourNeuroAffirmingTherapistsWelcomeAdults": "Our neuro-affirming therapists welcome adults of all genders. We provide 50-minute sessions online or in person at our Worcester office. A free discovery call is available by phone or video. Check the booking portal for the current appointment length.",
+    "ourNeuroAffirmingTherapistsWelcomeAdults": "We welcome adults of all genders. You can explore what’s happening in your life at your own pace, with a counsellor who understands neurodivergence.",
     "pageNotFound": "Page not found",
-    "perSession": "per session",
     "personCentredTherapy": "Person-centred therapy",
     "polyvagalAndSomaticApproaches": "Polyvagal and somatic approaches",
     "recogniseWhatYouNeedAndPractise": "Recognise what you need and practise communicating it openly.",
@@ -410,8 +409,6 @@
     "sleepHygieneWindDownGuide": "Sleep Hygiene & Wind Down Guide",
     "somaticResetGuide": "Somatic Reset Guide",
     "somaticYogaExercises": "Somatic yoga exercises",
-    "sessionFees": "Session fees",
-    "sessionFeesIntro": "Explore our reduced-cost, private and pay-it-forward counselling options.",
     "supportHubIntro": "Explore counselling and practical support for neurodivergent adults, alongside guidance for workplaces and organisations.",
     "weOfferReducedCostTraumaInformed": "We offer reduced-cost, trauma-informed counselling to help close gaps in support. We also work with employers, public services and community organisations through training, talks and consultancy on practical neuro-inclusion.",
     "weWorkWithWorkplacesServicesAnd": "We work with workplaces, services and individuals to improve neuro-inclusion through consultancy, training and talks.",
@@ -690,6 +687,13 @@
     "directions": "Get directions",
     "heading": "Get in touch",
     "intro": "Ask about counselling, practical support or visiting our practice."
+  },
+  "therapy": {
+    "sessions": "50-minute sessions",
+    "location": "Meet online or in person at our Worcester practice. Get in touch to talk through your options.",
+    "understanding": "Understanding yourself",
+    "patterns": "Exploring patterns",
+    "body": "Mind and body"
   },
   "testimonials": {
     "readAll": "Read some of our client testimonials",

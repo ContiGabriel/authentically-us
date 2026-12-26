@@ -115,17 +115,6 @@ export const FounderCard = styled(DetailCard)({
   },
 }) as typeof Box;
 
-export const FeesGrid = styled(DetailBlock)({
-  display: 'grid',
-  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-  gap: '1rem',
-  '@media (max-width: 660px)': { gridTemplateColumns: '1fr' },
-});
-
-export const Fee = styled('p')({
-  '& strong': { fontSize: '2.5em', fontWeight: '760', lineHeight: '.9', color: brand.teal },
-});
-
 export const TopicList = styled('ul')({
   padding: 0,
   listStyle: 'none',
@@ -134,7 +123,6 @@ export const TopicList = styled('ul')({
   '& p': { marginTop: '.35rem' },
 });
 
-export const ApproachList = styled('ul')({ paddingLeft: '1.25rem', lineHeight: '1.7' });
 export const DetailActions = styled(Box)({
   display: 'flex',
   flexWrap: 'wrap',

@@ -1,7 +1,6 @@
 import { routePaths } from '../../routes/routePaths';
 import { DetailIntro, PageLinkGrid } from '../../theme/contentStyles';
 import ArrowForward from '@mui/icons-material/ArrowForward';
-import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined';
 import PsychologyOutlined from '@mui/icons-material/PsychologyOutlined';
 import SpaOutlined from '@mui/icons-material/SpaOutlined';
 import WorkOutlined from '@mui/icons-material/WorkOutlined';
@@ -30,14 +29,6 @@ const supportLinks = [
     text: 'home.neuroInclusiveGuidanceForIndividualsTeams',
     title: 'siteLayout.workplaceWellbeing',
   },
-  {
-    hash: 'fees',
-    icon: PaymentsOutlined,
-    id: 'fees',
-    path: routePaths.therapy,
-    text: 'detailPages.sessionFeesIntro',
-    title: 'detailPages.sessionFees',
-  },
 ];
 
 export const SupportHub = () => {
@@ -45,10 +36,15 @@ export const SupportHub = () => {
   return (
     <>
       <DetailIntro>{t('detailPages.supportHubIntro')}</DetailIntro>
-      <PageLinkGrid>
-        {supportLinks.map(({ hash, icon: Icon, id, path, text, title }) => (
+      <PageLinkGrid
+        sx={{
+          gridTemplateColumns: { md: 'repeat(3, minmax(0, 1fr))', xs: '1fr' },
+          maxWidth: 'none',
+        }}
+      >
+        {supportLinks.map(({ icon: Icon, id, path, text, title }) => (
           <li id={id} key={id}>
-            <Link hash={hash} to={path}>
+            <Link to={path}>
               <span aria-hidden="true" className="page-link-icon">
                 <Icon />
               </span>
