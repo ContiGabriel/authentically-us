@@ -2,6 +2,7 @@ import { useBusinessDetails } from '../../queries/businessQueries';
 import { routePaths } from '../../routes/routePaths';
 import { pageMetadata } from '../../routes/searchMetadata';
 import routes from '../../routes/site-routes.json';
+import { useAccessibilityPreferences } from '../../theme/AccessibilityPreferences';
 import {
   photoPageFlow,
   portalPageFlow,
@@ -38,6 +39,7 @@ const SkipLink = styled('a')({
 export const SiteLayout = () => {
   const { t } = useTranslation();
   const { name } = useBusinessDetails();
+  const { paused } = useAccessibilityPreferences();
   const [receipt, setReceipt] = useState<BookingReceiptDetails | null>(null);
 
   const location = useRouterState({ select: state => state.location });
@@ -75,10 +77,18 @@ export const SiteLayout = () => {
   }, [path, location.hash, t, name]);
 
   useEffect(() => {
-    if (previousPathRef.current !== path && !location.hash)
-      mainRef.current?.focus({ preventScroll: true });
+    const changed = previousPathRef.current !== path;
     previousPathRef.current = path;
-  }, [path, location.hash]);
+    const main = mainRef.current;
+    if (!changed || location.hash || !main) return;
+    main.focus({ preventScroll: true });
+    if (paused || portal || signIn) return;
+    const transition = main.animate?.([{ opacity: 0.55 }, { opacity: 1 }], {
+      duration: 240,
+      easing: 'ease-out',
+    });
+    return () => transition?.cancel();
+  }, [path, location.hash, paused, portal, signIn]);
 
   return (
     <CookiePreferencesProvider showBanner={!portal && !signIn}>
