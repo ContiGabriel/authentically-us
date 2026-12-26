@@ -64,6 +64,21 @@ const pages: Record<string, { description: string; title: string }> = {
       'Build a short money check-in, track upcoming bills and make a plan for irregular income.',
     title: 'Managing money with a simple weekly routine',
   },
+  '/resources/neurodivergence-and-hormones': {
+    description:
+      'Explore neurodivergence through puberty, pregnancy and menopause, and learn about PMDD and endometriosis.',
+    title: 'Neurodivergence and hormonal changes',
+  },
+  '/resources/neurodivergence-and-masculinity': {
+    description:
+      'Explore how expectations of men can affect masking, asking for help and expressing emotions, with practical ways to challenge learned rules.',
+    title: 'Neurodivergence and masculinity',
+  },
+  '/resources/neurodivergent-partner': {
+    description:
+      'Explore practical ways to share everyday responsibilities, communicate during overload and support each other in a relationship.',
+    title: 'Living with a neurodivergent partner',
+  },
   '/resources/parent-wellbeing': {
     description:
       'Five simple rules for neurodivergent parents of teens. Protect your energy, pause difficult conversations and reconnect after an argument.',

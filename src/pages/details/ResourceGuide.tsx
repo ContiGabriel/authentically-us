@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 type GuideContent = {
   intro: string;
   note?: string;
+  reading?: { label: string; url: string }[];
   sections: {
     description: string;
     steps: ResourceStep[];
@@ -48,6 +49,20 @@ export const ResourceGuide = ({ path }: { path: ResourceGuidePath }) => {
             </DetailCard>
           ))}
         </Stack>
+        {guide.reading && (
+          <section>
+            <h2>{t('resourceGuides.furtherReading')}</h2>
+            <Stack component="ul" spacing={1} sx={{ pl: 2.5 }}>
+              {guide.reading.map(({ label, url }) => (
+                <li key={url}>
+                  <a href={url} target="_blank" rel="noopener noreferrer">
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </Stack>
+          </section>
+        )}
         <ResourceGuideNavigation path={path} />
       </Stack>
     </>

@@ -86,6 +86,9 @@ export const publicPagePhotos: Readonly<Partial<Record<string, string>>> = {
   '/resources/gamifying-tasks': 'guide-tasks',
   '/resources/communication-skills': 'guide-communication',
   '/resources/parent-wellbeing': 'guide-parent',
+  '/resources/neurodivergent-partner': 'guide-partner',
+  '/resources/neurodivergence-and-masculinity': 'guide-masculinity',
+  '/resources/neurodivergence-and-hormones': 'guide-hormones',
 };
 
 export const portalWorkspaceMedia = '@media (min-width: 1200px) and (min-height: 540px)';

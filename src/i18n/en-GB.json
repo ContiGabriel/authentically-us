@@ -1,10 +1,190 @@
 {
   "resourceGuides": {
     "allResources": "All resources",
+    "groups": {
+      "rest": "Rest and grounding",
+      "everyday": "Everyday tasks and money",
+      "family": "Communication and family",
+      "identity": "Identity and life changes"
+    },
     "backToResources": "Back to all resources",
     "guideNavigation": "Guide navigation",
     "nextGuide": "Next guide",
     "previousGuide": "Previous guide",
+    "furtherReading": "Further reading",
+    "partner": {
+      "menuLabel": "Supporting your partner",
+      "title": "Living with a neurodivergent partner",
+      "intro": "What feels supportive to one person can feel intrusive to another. Whether one or both of you are neurodivergent, start by asking what helps and sharing what you need too.",
+      "sections": [
+        {
+          "title": "Ask before stepping in",
+          "description": "Choose a quiet moment to talk about what happens when either of you feels overloaded.",
+          "steps": [
+            {
+              "label": "Offer a choice",
+              "text": "Try “Would you like me to listen, help with one thing or give you some space?” Give your partner time to answer."
+            },
+            {
+              "label": "Agree on a signal",
+              "text": "A word, gesture or text can mean “I need a break”. Decide together how you’ll let each other know when you’re ready to reconnect."
+            },
+            {
+              "label": "Check the surroundings",
+              "text": "If the kitchen feels overwhelming, ask whether turning off the radio, dimming the lights or moving to another room would help."
+            },
+            {
+              "label": "Check your assumptions",
+              "text": "If your partner goes quiet, try “I’m finding it hard to tell what you need. Would it help to write it down?”"
+            }
+          ]
+        },
+        {
+          "title": "Share the work of daily life",
+          "description": "Think about everything involved in a task, including noticing it, planning it and remembering it.",
+          "steps": [
+            {
+              "label": "Pick one sticking point",
+              "text": "If dinner is stressful, agree who chooses the meal, checks ingredients and cooks. Decide what happens on a low-energy day."
+            },
+            {
+              "label": "Choose tools together",
+              "text": "A shared list or reminder can help if you both want it. Ask before setting reminders for your partner."
+            },
+            {
+              "label": "Make room for both of you",
+              "text": "Try “I can do the shopping today, but I need a quiet evening. Can we plan tomorrow’s jobs together?”"
+            },
+            {
+              "label": "Keep time for connection",
+              "text": "Find something you both enjoy, such as a walk, listening to music or doing separate things in the same room."
+            }
+          ]
+        }
+      ]
+    },
+    "masculinity": {
+      "menuLabel": "Neurodivergence and masculinity",
+      "intro": "What did you learn about being a man? Messages about strength, independence and success can shape how you respond to your own needs. You may recognise some of these expectations, or none of them.",
+      "sections": [
+        {
+          "title": "Notice the rules you learned",
+          "description": "A schema is a pattern of beliefs you develop through experience. A rule that helped you fit in at school or work can become exhausting to follow as an adult.",
+          "steps": [
+            {
+              "label": "I should cope alone",
+              "text": "You might work late to hide difficulties with planning. Try asking for a written list of priorities before taking on another task."
+            },
+            {
+              "label": "I must stay in control",
+              "text": "If you’ve learned to hide distress, you might only notice it when you snap or shut down. Look for earlier signs, like a tight jaw or difficulty following conversation."
+            },
+            {
+              "label": "My value depends on what I achieve",
+              "text": "Notice when a missed deadline turns into a judgement about your worth. What would you say to a friend in the same situation?"
+            },
+            {
+              "label": "I have to fit in",
+              "text": "You might mask by forcing eye contact or hiding how much noise bothers you. Where could you feel safer asking for a quieter space?"
+            }
+          ]
+        },
+        {
+          "title": "Try a different response",
+          "description": "Choose one expectation to question. Keep the qualities you value, such as reliability or courage, and find a way to express them that respects your needs.",
+          "steps": [
+            {
+              "label": "Name the pressure",
+              "text": "Write down the rule and where you first heard it. Does it still fit the life you want?"
+            },
+            {
+              "label": "Ask for something specific",
+              "text": "Try “I’m struggling to get started. Could you sit with me while I make a plan?”"
+            },
+            {
+              "label": "Find words for how you feel",
+              "text": "Start with a sensation if feelings are hard to name. “My shoulders are tense and I need a few minutes” is enough."
+            },
+            {
+              "label": "Review what happened",
+              "text": "What felt easier or harder? Choose one person you trust to talk to about what you noticed."
+            }
+          ]
+        }
+      ]
+    },
+    "hormones": {
+      "menuLabel": "Neurodivergence and hormones",
+      "intro": "Some people notice changes in concentration, sleep, mood or sensory comfort during hormonal transitions. Research into ADHD and hormones is still developing. Experiences vary, and pain, stress and changes in routine can also affect everyday life.",
+      "sections": [
+        {
+          "title": "Puberty, pregnancy and menopause",
+          "description": "Look for changes from your own usual pattern. You can ask for support even if you’re unsure what’s causing them.",
+          "steps": [
+            {
+              "label": "Puberty",
+              "text": "Body changes, new sensations and changing routines can feel intense. A predictable plan for periods, access to comfortable products and a trusted adult to talk to can help."
+            },
+            {
+              "label": "Pregnancy",
+              "text": "Fatigue, nausea and disrupted routines can make planning harder. Ask your midwife for written appointment notes or a quieter waiting space. Discuss medication with your prescriber before changing it."
+            },
+            {
+              "label": "Perimenopause and menopause",
+              "text": "Sleep disruption, hot flushes and difficulties with memory or concentration can affect daily tasks. Try a shared calendar or written prompts and discuss new symptoms with your GP."
+            },
+            {
+              "label": "Notice patterns",
+              "text": "Keep a short record of sleep, pain, mood, focus and any changes in your cycle. Note what helped and what became difficult."
+            }
+          ]
+        },
+        {
+          "title": "PMDD and endometriosis",
+          "description": "Studies have found associations between ADHD and endometriosis, and between premenstrual difficulties and ADHD or autism. These findings do not establish cause or predict what will happen to you.",
+          "steps": [
+            {
+              "label": "Premenstrual dysphoric disorder (PMDD)",
+              "text": "PMDD can cause severe mood changes and physical symptoms before a period. Symptoms usually ease after bleeding starts. If you notice this pattern, ask your GP about it. A diary across two cycles can help."
+            },
+            {
+              "label": "Endometriosis",
+              "text": "Tissue similar to the womb lining grows elsewhere in the body. Pelvic pain, painful periods and fatigue can disrupt sleep and concentration. Speak to your GP if pain affects your daily life."
+            },
+            {
+              "label": "Prepare for an appointment",
+              "text": "Bring one example of how symptoms affect you, such as missing work or struggling to eat. Ask for a written summary of the next steps."
+            },
+            {
+              "label": "Get help when you need it",
+              "text": "You don’t need to finish a diary before asking for help. If you feel unable to keep yourself safe, seek urgent help. In an emergency, call 999."
+            }
+          ]
+        }
+      ],
+      "reading": [
+        {
+          "label": "Endometriosis UK – What is endometriosis?",
+          "url": "https://www.endometriosis-uk.org/what-is-endometriosis"
+        },
+        {
+          "label": "International Association for Premenstrual Disorders – Understanding PMDD",
+          "url": "https://www.iapmd.org/what-are-pmds"
+        },
+        {
+          "label": "Research review – ADHD and sex hormones",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12145478/"
+        },
+        {
+          "label": "Research – Premenstrual symptoms, autism and ADHD in adolescence",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/40699321/"
+        },
+        {
+          "label": "Research – Endometriosis and co-occurring conditions",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/32112731/"
+        }
+      ]
+    },
     "parent": {
       "menuLabel": "Parent wellbeing",
       "title": "Looking after yourself as a neurodivergent parent",

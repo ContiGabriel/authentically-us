@@ -19,6 +19,15 @@ export const resourceGuides = {
   '/resources/managing-money': {
     content: 'resourceGuides.money',
   },
+  '/resources/neurodivergence-and-hormones': {
+    content: 'resourceGuides.hormones',
+  },
+  '/resources/neurodivergence-and-masculinity': {
+    content: 'resourceGuides.masculinity',
+  },
+  '/resources/neurodivergent-partner': {
+    content: 'resourceGuides.partner',
+  },
   '/resources/parent-wellbeing': {
     content: 'resourceGuides.parent',
   },
@@ -34,4 +43,35 @@ export type ResourceGuidePath = keyof typeof resourceGuides;
 
 export const isResourceGuidePath = (path: string): path is ResourceGuidePath =>
   Object.hasOwn(resourceGuides, path);
-export const resourceGuidePaths = Object.keys(routeTitles).filter(isResourceGuidePath);
+export const resourceGroups = [
+  {
+    key: 'rest',
+    paths: [
+      '/resources/sleep-hygiene-and-wind-down',
+      '/resources/daily-grounding-techniques',
+      '/resources/breathwork-basics',
+      '/resources/somatic-reset',
+    ],
+  },
+  {
+    key: 'everyday',
+    paths: ['/resources/managing-money', '/resources/body-doubling', '/resources/gamifying-tasks'],
+  },
+  {
+    key: 'family',
+    paths: [
+      '/resources/communication-skills',
+      '/resources/neurodivergent-partner',
+      '/resources/parent-wellbeing',
+    ],
+  },
+  {
+    key: 'identity',
+    paths: [
+      '/resources/neurodivergence-and-masculinity',
+      '/resources/neurodivergence-and-hormones',
+    ],
+  },
+] satisfies { key: string; paths: (ResourceGuidePath & keyof typeof routeTitles)[] }[];
+
+export const resourceGuidePaths = resourceGroups.flatMap(group => group.paths);

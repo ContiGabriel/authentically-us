@@ -1,6 +1,6 @@
 import { useChangeSessionMutation, useSessionQuery } from '../../queries/accountQueries';
 import { useBookingConfigQuery } from '../../queries/bookingQueries';
-import { resourceGuidePaths, resourceGuides } from '../../routes/resourceGuides';
+import { isResourceGuidePath } from '../../routes/resourceGuides';
 import { routePaths } from '../../routes/routePaths';
 import { brand } from '../../theme/tokens';
 import { AccountAttentionBadge, AccountDropdown, AccountTrigger } from './accountMenuStyles';
@@ -15,6 +15,7 @@ import {
   compactHeaderMedia,
 } from './headerStyles';
 import { BookingNavLink, Dropdown, NavGroup, NavLink, NavTrigger } from './menuStyles';
+import { ResourceMenu } from './ResourceMenu';
 import { useAccountAttention } from './useAccountAttention';
 import AccessibilityNewOutlined from '@mui/icons-material/AccessibilityNewOutlined';
 import Close from '@mui/icons-material/Close';
@@ -58,18 +59,13 @@ export const SiteHeader = ({ hash, path }: { hash: string; path: string }) => {
     [t('siteLayout.practicalSupport'), routePaths.practicalSupport],
     [t('siteLayout.workplaceWellbeing'), routePaths.workplaceWellbeing],
   ];
-  const resourceLinks: [string, string][] = [
-    [t('resourceGuides.allResources'), routePaths.resources],
-    ...resourceGuidePaths.map((guide): [string, string] => [
-      t(resourceGuides[guide].content + '.menuLabel'),
-      guide,
-    ]),
-  ];
-  const activeGroup = Object.entries({
-    about: aboutLinks,
-    resources: resourceLinks,
-    support: supportLinks,
-  }).find(([, links]) => links.some(([, href]) => href === currentHref))?.[0];
+  const activeGroup =
+    path === routePaths.resources || isResourceGuidePath(path)
+      ? 'resources'
+      : Object.entries({
+          about: aboutLinks,
+          support: supportLinks,
+        }).find(([, links]) => links.some(([, href]) => href === currentHref))?.[0];
 
   useEffect(() => {
     const updateScroll = () => setScrolled(window.scrollY > 8);
@@ -126,7 +122,7 @@ export const SiteHeader = ({ hash, path }: { hash: string; path: string }) => {
       </BookingNavLink>
     );
 
-  const navGroup = (name: string, label: string, links: [string, string][]) => (
+  const navGroup = (name: string, label: string, links?: [string, string][]) => (
     <NavGroup>
       <NavTrigger
         aria-controls={`${name}-links`}
@@ -138,21 +134,23 @@ export const SiteHeader = ({ hash, path }: { hash: string; path: string }) => {
         {label} <ExpandMore aria-hidden="true" sx={{ fontSize: 15 }} />
       </NavTrigger>
       <Dropdown hidden={dropdown !== name} id={`${name}-links`}>
-        {links.map(([label, href]) => {
-          const [to, hash] = href.split('#');
-          return (
-            <Link
-              activeOptions={{ exact: true, includeHash: true }}
-              aria-current={href === currentHref ? 'page' : undefined}
-              hash={hash}
-              key={href}
-              onClick={closeNav}
-              to={to}
-            >
-              {label}
-            </Link>
-          );
-        })}
+        {links
+          ? links.map(([label, href]) => {
+              const [to, hash] = href.split('#');
+              return (
+                <Link
+                  activeOptions={{ exact: true, includeHash: true }}
+                  aria-current={href === currentHref ? 'page' : undefined}
+                  hash={hash}
+                  key={href}
+                  onClick={closeNav}
+                  to={to}
+                >
+                  {label}
+                </Link>
+              );
+            })
+          : dropdown === name && <ResourceMenu path={path} onSelect={closeNav} />}
       </Dropdown>
     </NavGroup>
   );
@@ -200,7 +198,7 @@ export const SiteHeader = ({ hash, path }: { hash: string; path: string }) => {
           </NavLink>
           {navGroup('about', t('siteLayout.about'), aboutLinks)}
           {navGroup('support', t('siteLayout.ourSupport'), supportLinks)}
-          {navGroup('resources', t('siteLayout.resources'), resourceLinks)}
+          {navGroup('resources', t('siteLayout.resources'))}
           <NavLink
             aria-current={path === routePaths.contact ? 'page' : undefined}
             onClick={closeNav}

@@ -3,9 +3,11 @@ import '../src/i18n';
 import { HelpPageButton } from '../src/components/help/HelpPageButton';
 import { PortalFrame } from '../src/components/layout/PortalFrame';
 import { PsychologyTodaySeal } from '../src/components/layout/PsychologyTodaySeal';
+import { ResourceMenu } from '../src/components/layout/ResourceMenu';
 import { SiteLayout } from '../src/components/layout/SiteLayout';
 import { PracticeLocationMap } from '../src/components/PracticeLocationMap';
 import { CookiePreferencesContext } from '../src/components/privacy/CookiePreferencesContext';
+import { resourceGuidePaths } from '../src/routes/resourceGuides';
 import { routePaths } from '../src/routes/routePaths';
 import { defaultBusinessDetails } from '../src/services/businessDetails';
 import { theme } from '../src/theme';
@@ -38,6 +40,38 @@ beforeEach(() => {
   }));
 });
 afterEach(cleanup);
+
+test.each([false, true])('resource menu groups and active guide (compact: %s)', async compact => {
+  const user = userEvent.setup();
+  const matchMedia = window.matchMedia;
+  window.matchMedia = query => ({ ...matchMedia(query), matches: compact });
+  const path = '/resources/parent-wellbeing';
+  const root = createRootRoute({
+    component: () => <ResourceMenu path={path} onSelect={vi.fn()} />,
+  });
+  const router = createRouter({
+    history: createMemoryHistory({ initialEntries: [path] }),
+    routeTree: root.addChildren(
+      resourceGuidePaths.map(guide => createRoute({ getParentRoute: () => root, path: guide })),
+    ),
+  });
+  render(<RouterProvider router={router} />);
+  expect(
+    (await screen.findByRole('link', { name: 'Parent wellbeing' })).getAttribute('aria-current'),
+  ).toBe('page');
+  expect(screen.getByRole('link', { name: 'All resources' })).toBeTruthy();
+  if (!compact) {
+    expect(screen.getAllByRole('group')).toHaveLength(4);
+    expect(screen.getAllByRole('link')).toHaveLength(13);
+    return;
+  }
+  expect(
+    screen.getByRole('button', { name: 'Communication and family' }).getAttribute('aria-expanded'),
+  ).toBe('true');
+  await user.click(screen.getByRole('button', { name: 'Everyday tasks and money' }));
+  expect(screen.getByRole('link', { name: 'Managing money' })).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Parent wellbeing' })).toBeNull();
+});
 
 test('keeps portal help available during navigation to the public site and resets it on return', async () => {
   let finishHome: () => void = () => undefined;
