@@ -1,8 +1,7 @@
 import { useChangeSessionMutation, useSessionQuery } from '../../queries/accountQueries';
 import { useBookingConfigQuery } from '../../queries/bookingQueries';
-import { resourceGuidePaths } from '../../routes/resourceGuides';
+import { resourceGuidePaths, resourceGuides } from '../../routes/resourceGuides';
 import { routePaths } from '../../routes/routePaths';
-import routeTitles from '../../routes/site-routes.json';
 import { brand } from '../../theme/tokens';
 import { AccountAttentionBadge, AccountDropdown, AccountTrigger } from './accountMenuStyles';
 import { Brand } from './Brand';
@@ -61,7 +60,10 @@ export const SiteHeader = ({ hash, path }: { hash: string; path: string }) => {
   ];
   const resourceLinks: [string, string][] = [
     [t('resourceGuides.allResources'), routePaths.resources],
-    ...resourceGuidePaths.map((guide): [string, string] => [t(routeTitles[guide]), guide]),
+    ...resourceGuidePaths.map((guide): [string, string] => [
+      t(resourceGuides[guide].content + '.menuLabel'),
+      guide,
+    ]),
   ];
   const activeGroup = Object.entries({
     about: aboutLinks,

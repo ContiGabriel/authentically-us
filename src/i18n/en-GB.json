@@ -5,7 +5,178 @@
     "guideNavigation": "Guide navigation",
     "nextGuide": "Next guide",
     "previousGuide": "Previous guide",
+    "money": {
+      "menuLabel": "Managing money",
+      "intro": "If bills and balances feel overwhelming, start with one short check-in. You can use paper, a notes app or a calendar you already look at.",
+      "sections": [
+        {
+          "title": "See what’s due next",
+          "description": "Pick a time when you have enough energy to look at the next few days.",
+          "steps": [
+            {
+              "label": "Choose a cue",
+              "text": "Try checking after breakfast on Sunday or when you get paid. Set a reminder that says exactly what to do."
+            },
+            {
+              "label": "Look ahead",
+              "text": "Write down the bills due before your next income, with the date and amount for each."
+            },
+            {
+              "label": "Check the balance",
+              "text": "Compare what’s available now with the bills and essentials you still need to cover, such as food and transport."
+            },
+            {
+              "label": "Pick one action",
+              "text": "Set a reminder for a payment, check a bill you don’t recognise or contact a provider if you’re worried about paying."
+            }
+          ],
+          "tip": "If your income varies, mark expected payments separately from money that has already arrived."
+        },
+        {
+          "title": "Make a purchase easier to pause",
+          "description": "Give yourself time to decide when a purchase feels urgent.",
+          "steps": [
+            {
+              "label": "Save the idea",
+              "text": "Add the item and its price to a list. Close the shop page and choose a time to revisit it."
+            },
+            {
+              "label": "Decide later",
+              "text": "When you return, ask whether you still want it and whether it fits alongside the costs you’ve listed."
+            }
+          ]
+        }
+      ]
+    },
+    "buddy": {
+      "menuLabel": "Working with a buddy",
+      "intro": "Body doubling means doing a task while someone else is present. You can work on different things, in the same room or on a call.",
+      "sections": [
+        {
+          "title": "Set up a short session",
+          "description": "Ask someone you trust to try a short, low-pressure session with you.",
+          "steps": [
+            {
+              "label": "Make a specific invitation",
+              "text": "Try asking, “Could we sit together for 15 minutes while I sort my post? You can do your own thing.”"
+            },
+            {
+              "label": "Agree on the atmosphere",
+              "text": "Would quiet company help, or would you like a check-in halfway through? On a call, agree whether cameras stay off."
+            },
+            {
+              "label": "Choose a first move",
+              "text": "Say what you’ll start with, such as opening one envelope. Keep private information out of view."
+            },
+            {
+              "label": "Finish together",
+              "text": "When the time is up, say what you managed and decide whether to stop, take a break or continue."
+            }
+          ]
+        },
+        {
+          "title": "Adjust the arrangement",
+          "description": "Notice how you feel when someone else is present.",
+          "steps": [
+            {
+              "label": "If you feel watched",
+              "text": "Try sitting side by side or exchanging a short message at the beginning and end instead of staying on a call."
+            },
+            {
+              "label": "If you get distracted",
+              "text": "Agree on a quiet stretch and save conversation for the break."
+            }
+          ]
+        }
+      ]
+    },
+    "tasks": {
+      "menuLabel": "Turning tasks into games",
+      "intro": "A small game can make the first step more inviting. Try it with a task you keep putting off, and change the rules if they get in the way.",
+      "sections": [
+        {
+          "title": "Turn a chore into a challenge",
+          "description": "For example, try a short round of clearing the kitchen rather than tackling the whole room.",
+          "steps": [
+            {
+              "label": "Choose a tiny goal",
+              "text": "Pick five things to put away or one surface to clear. Make the finish line easy to see."
+            },
+            {
+              "label": "Make progress visible",
+              "text": "Draw five circles and colour one in for each item, or move a token from one side of the table to the other."
+            },
+            {
+              "label": "Add a playful rule",
+              "text": "Try putting away everything blue first, or see how much you can do during one favourite song."
+            },
+            {
+              "label": "Celebrate the finish",
+              "text": "Take a break, enjoy a favourite track or share a photo of your progress with a friend."
+            }
+          ],
+          "tip": "If a timer makes you anxious, count items instead. You can stop after one round."
+        },
+        {
+          "title": "Make starting easier next time",
+          "description": "Leave a small clue about where to begin when you return.",
+          "steps": [
+            {
+              "label": "Save your place",
+              "text": "Leave a note with one action, such as “Put the clean mugs away.”"
+            },
+            {
+              "label": "Change the game",
+              "text": "If the same challenge gets boring, swap the music, try a different order or invite a buddy."
+            }
+          ]
+        }
+      ]
+    },
+    "communication": {
+      "menuLabel": "Communicating your needs",
+      "intro": "Clear communication can mean speaking, writing, using a communication aid or taking time to respond. Choose the format that works for you.",
+      "sections": [
+        {
+          "title": "Ask for what you need",
+          "description": "Try describing what’s difficult and making one specific request. You can adapt these examples to your own words.",
+          "steps": [
+            {
+              "label": "Ask for clarity",
+              "text": "“When you say soon, do you mean today or by the end of the week?”"
+            },
+            {
+              "label": "Request a different format",
+              "text": "“I find it easier to follow written instructions. Could you send me the steps by email?”"
+            },
+            {
+              "label": "Give yourself time",
+              "text": "“I need a little time to think. Can I get back to you tomorrow?”"
+            },
+            {
+              "label": "Set a boundary",
+              "text": "“I can talk for ten minutes today. If we need longer, let’s arrange another time.”"
+            }
+          ]
+        },
+        {
+          "title": "Check what you both understood",
+          "description": "A brief recap gives everyone a chance to correct a misunderstanding.",
+          "steps": [
+            {
+              "label": "Repeat the agreement",
+              "text": "“I’ll send the draft on Tuesday and you’ll review it on Wednesday. Is that what we agreed?”"
+            },
+            {
+              "label": "Repair a misunderstanding",
+              "text": "“I think we understood that differently. Can we go back to the part about the deadline?”"
+            }
+          ]
+        }
+      ]
+    },
     "sleep": {
+      "menuLabel": "Sleep and winding down",
       "intro": "Two simple routines to help you move from the demands of the day to a quieter evening.",
       "sections": [
         {
@@ -44,6 +215,7 @@
       ]
     },
     "grounding": {
+      "menuLabel": "Daily grounding",
       "intro": "When your thoughts are racing, use physical contact or your senses to bring your attention back to where you are.",
       "sections": [
         {
@@ -95,6 +267,7 @@
       ]
     },
     "breathwork": {
+      "menuLabel": "Breathwork basics",
       "intro": "Try one of these patterns when you want to slow down and pay attention to your breath.",
       "note": "Use a pace that feels comfortable. Shorten the counts or skip the holds if you prefer. If you feel dizzy, light-headed or uncomfortable, stop and breathe normally.",
       "sections": [
@@ -121,6 +294,7 @@
       ]
     },
     "somatic": {
+      "menuLabel": "Somatic reset",
       "intro": "Use everyday sensations, such as the temperature of water or the feeling of your feet on the floor, to practise noticing what’s happening in your body.",
       "sections": [
         {
@@ -387,7 +561,7 @@
     "exploreReasonableAdjustmentsAndWaysTo": "Explore reasonable adjustments and ways to communicate what you need to employers, educators and peers.",
     "findStrategiesForEverydayDemandsBurnout": "Find strategies for everyday demands, burnout and brain fog that fit the way you think.",
     "founderAndDirector": "Founder and Director ·",
-    "freeGuidesWorkbooksAndTemplatesFor": "Free practical guides for neurodivergent adults. Explore wind-down routines, grounding exercises, gentle breathing and ways to notice how your body feels.",
+    "freeGuidesWorkbooksAndTemplatesFor": "Free practical guides for neurodivergent adults. Explore ways to manage money, get started on tasks, communicate your needs and make time to wind down.",
     "fromLivedExperienceToCounselling": "From lived experience to counselling",
     "internalFamilySystemsIfs": "Internal Family Systems (IFS)",
     "lifeAfterDiagnosisOrSelfDiscovery": "Life after diagnosis or self-discovery",
@@ -437,7 +611,7 @@
     "heroPracticalSupportAlt": "Hands arranging planning cards beside a notebook.",
     "aSpaceWhereYouCanBe": "A space where you can be yourself",
     "aboutAuthenticallyUs": "About Authentically Us",
-    "browseTheFreeGuidesOnWinding": "Browse the free guides on winding down for sleep, grounding, breathwork and reconnecting with your body.",
+    "browseTheFreeGuidesOnWinding": "Explore free guides on managing money, working with a buddy, getting tasks done, communication, sleep and grounding.",
     "byNeurodivergentCounsellors": "by neurodivergent counsellors",
     "coFoundersCarolynLeyAndSarah": "Co-founders Carolyn Ley and Sarah Conti bring their lived experience and professional counselling training to their work.",
     "exploreOurSupport": "Explore Our Support",

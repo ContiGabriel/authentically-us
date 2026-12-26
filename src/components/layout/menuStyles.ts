@@ -88,6 +88,14 @@ export const Dropdown = styled('div')({
     padding: '.25rem .4rem',
     position: 'static',
   },
+  '@media (min-width: 1281px)': {
+    '&#resources-links': {
+      maxHeight: 'calc(100dvh - 8rem)',
+      overflowY: 'auto',
+      whiteSpace: 'nowrap',
+      width: 'max-content',
+    },
+  },
   '&[hidden]': { display: 'none' },
   '& a': {
     ...linkStyle,

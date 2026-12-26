@@ -81,6 +81,10 @@ export const publicPagePhotos: Readonly<Partial<Record<string, string>>> = {
   '/resources/daily-grounding-techniques': 'guide-grounding-wide',
   '/resources/sleep-hygiene-and-wind-down': 'guide-sleep',
   '/resources/somatic-reset': 'guide-somatic',
+  '/resources/managing-money': 'guide-money',
+  '/resources/body-doubling': 'guide-buddy',
+  '/resources/gamifying-tasks': 'guide-tasks',
+  '/resources/communication-skills': 'guide-communication',
 };
 
 export const portalWorkspaceMedia = '@media (min-width: 1200px) and (min-height: 540px)';

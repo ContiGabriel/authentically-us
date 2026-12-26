@@ -31,18 +31,38 @@ const pages: Record<string, { description: string; title: string }> = {
   },
   '/resources': {
     description:
-      'Browse four free guides with practical exercises for winding down before sleep, grounding, breathing and noticing sensations in your body.',
+      'Free guides for neurodivergent adults on managing money, working with a buddy, getting tasks done, communication, sleep and grounding.',
     title: 'Free wellbeing guides for neurodivergent adults',
+  },
+  '/resources/body-doubling': {
+    description:
+      'Try body doubling with a friend or colleague. Plan a short session, agree on boundaries and check in afterwards.',
+    title: 'Body doubling and working with a buddy',
   },
   '/resources/breathwork-basics': {
     description:
       'Follow step-by-step instructions for box breathing and 4–7–8 breathing. Adjust the counts and pauses to suit your comfort.',
     title: 'Breathwork basics and breathing exercises',
   },
+  '/resources/communication-skills': {
+    description:
+      'Practise asking for clarity, setting boundaries and checking what you agreed with practical conversation examples.',
+    title: 'Communicating your needs clearly',
+  },
   '/resources/daily-grounding-techniques': {
     description:
       'Practise grounding by noticing your feet on the floor and using your senses to bring your attention back to the present moment.',
     title: 'Daily grounding techniques using your senses',
+  },
+  '/resources/gamifying-tasks': {
+    description:
+      'Turn a task into a short game using visible progress, small challenges and rewards that work for you.',
+    title: 'Gamifying everyday tasks',
+  },
+  '/resources/managing-money': {
+    description:
+      'Build a short money check-in, track upcoming bills and make a plan for irregular income.',
+    title: 'Managing money with a simple weekly routine',
   },
   '/resources/sleep-hygiene-and-wind-down': {
     description:
