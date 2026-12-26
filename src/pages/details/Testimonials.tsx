@@ -12,7 +12,7 @@ import Typography from '@mui/material/Typography';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
-const feedback = [
+export const feedback = [
   { Icon: SpaOutlined, quote: 'ease', service: 'psychotherapy' },
   { Icon: ExploreOutlined, quote: 'space', service: 'adhd' },
   { Icon: ChatBubbleOutlined, quote: 'trust', service: 'psychotherapy' },

@@ -1,5 +1,6 @@
-import { HomeIntro } from '../theme/homeStyles';
+import { HomeClosing, HomeIntro } from '../theme/homeStyles';
 import { About } from './home/About';
+import { ClientStories } from './home/ClientStories';
 import { Hero } from './home/Hero';
 import { Pillars } from './home/Pillars';
 import { Resources } from './home/Resources';
@@ -15,6 +16,9 @@ export const Home = () => (
       <Support />
     </HomeIntro>
     <About />
-    <Resources />
+    <ClientStories />
+    <HomeClosing>
+      <Resources />
+    </HomeClosing>
   </>
 );

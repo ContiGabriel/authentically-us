@@ -368,18 +368,33 @@ export const TextLink = styled(Link)({
   '&:hover': { color: brand.linkHover },
 });
 
+const aboutWave = {
+  content: '""',
+  height: 'clamp(2.5rem, 5.5vw, 6rem)',
+  insetInline: 0,
+  pointerEvents: 'none',
+  position: 'absolute',
+  clipPath: 'polygon(0 0, 100% 0, 100% 65%, 75% 35%, 50% 55%, 25% 85%, 0 40%)',
+  '@supports (clip-path: shape(from 0 0, line to 100% 100%, close))': {
+    clipPath:
+      'shape(from 0 0, line to 100% 0, line to 100% 65%, curve to 50% 55% with 82% 12% / 68% 22%, curve to 0 40% with 30% 94% / 16% 94%, close)',
+  },
+} as const;
+
 export const AboutSection = styled('section')({
   background: brand.paper,
   position: 'relative',
   '&::before': {
+    ...aboutWave,
     background: brand.paper,
-    borderRadius: '58% 42% 0 0 / 100% 75% 0 0',
     bottom: 'calc(100% - 1px)',
-    content: '""',
-    height: 'clamp(1rem, 3vw, 3rem)',
-    insetInline: 0,
-    pointerEvents: 'none',
-    position: 'absolute',
+    transform: 'rotate(180deg)',
+  },
+  '&::after': {
+    ...aboutWave,
+    background: brand.tint,
+    bottom: '-1px',
+    transform: 'scaleY(-1)',
   },
 });
 
@@ -389,7 +404,21 @@ export const AboutCard = styled(DetailCard)({
 });
 
 export const HomeClosing = styled('div')({
-  background: `linear-gradient(155deg, ${brand.paper}, ${brand.tint} 62%, ${brand.welcomeLeftWave})`,
+  background: `linear-gradient(155deg, ${brand.tint}, ${brand.sage} 62%, ${brand.welcomeLeftWave})`,
+  '&::before': {
+    background: brand.tint,
+    top: '-1px',
+    clipPath: 'polygon(0 0, 100% 0, 100% 35%, 75% 70%, 50% 45%, 25% 30%, 0 90%)',
+    '@supports (clip-path: shape(from 0 0, line to 100% 100%, close))': {
+      clipPath:
+        'shape(from 0 0, line to 100% 0, line to 100% 35%, curve to 50% 45% with 82% 96% / 66% 74%, curve to 0 90% with 30% 8% / 18% 25%, close)',
+    },
+    content: '""',
+    height: 'clamp(2rem, 5vw, 5rem)',
+    insetInline: 0,
+    position: 'absolute',
+    pointerEvents: 'none',
+  },
   paddingBottom: 'clamp(1.75rem, 5vw, 5rem)',
   position: 'relative',
   '&::after': footerCurve,
