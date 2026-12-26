@@ -2,10 +2,15 @@ import { helpDockMedia, usePortalHelp } from './PortalHelpContext';
 import HelpOutlined from '@mui/icons-material/HelpOutlined';
 import Button from '@mui/material/Button';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { useEffect } from 'react';
 
 export const HelpPageButton = ({ topic }: { topic: string }) => {
   const { setTopic, topic: activeTopic } = usePortalHelp();
   const docked = useMediaQuery(helpDockMedia);
+  // Follow portal navigation without interrupting searches or related guides on this page.
+  useEffect(() => {
+    setTopic(current => (current === null ? null : topic));
+  }, [setTopic, topic]);
   return (
     <Button
       aria-controls={activeTopic !== null ? 'portal-help-panel' : undefined}

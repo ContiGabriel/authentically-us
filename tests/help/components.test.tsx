@@ -11,6 +11,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  Link,
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
@@ -37,14 +38,15 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const fixtureRouter = (role: HelpRole) => {
-  const Fixture = () => {
+  const Fixture = ({ topic }: { topic: string }) => {
     const [draft, setDraft] = useState('');
     return (
       <>
         <h1>Example portal page</h1>
         <label htmlFor="draft">Working draft</label>
         <input id="draft" value={draft} onChange={event => setDraft(event.target.value)} />
-        <HelpPageButton topic={role === 'student' ? 'placement' : 'supervision'} />
+        <Link to="/practitioner/inbox">Contact inbox</Link>
+        <HelpPageButton topic={topic} />
         <ContextualHelpPanel docked destinations={{}} path="/practitioner/help" role={role} />
       </>
     );
@@ -57,9 +59,14 @@ const fixtureRouter = (role: HelpRole) => {
     ),
   });
   const portal = createRoute({
-    component: Fixture,
+    component: () => <Fixture topic={role === 'student' ? 'placement' : 'supervision'} />,
     getParentRoute: () => root,
     path: '/practitioner',
+  });
+  const inbox = createRoute({
+    component: () => <Fixture topic="inbox" />,
+    getParentRoute: () => root,
+    path: '/practitioner/inbox',
   });
   const help = createRoute({
     component: () => <h1>Full help centre</h1>,
@@ -68,11 +75,24 @@ const fixtureRouter = (role: HelpRole) => {
   });
   return createRouter({
     history: createMemoryHistory({ initialEntries: ['/practitioner'] }),
-    routeTree: root.addChildren([portal, help]),
+    routeTree: root.addChildren([portal, inbox, help]),
   });
 };
 
 describe('Contextual help panel', () => {
+  test('follows navigation only while the panel is open', async () => {
+    const user = userEvent.setup();
+    const router = fixtureRouter('practitioner');
+    render(<RouterProvider router={router} />);
+    await user.click(await screen.findByRole('button', { name: 'Help with this page' }));
+    await user.click(screen.getByRole('link', { name: 'Contact inbox' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Respond to contact messages' }),
+    ).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Close help panel' }));
+    await router.navigate({ to: '/practitioner' });
+    expect(screen.queryByRole('complementary', { name: 'Help' })).toBeNull();
+  });
   test('searches a pasted error and opens the exact answer without changing the working page or draft', async () => {
     const user = userEvent.setup();
     const router = fixtureRouter('practitioner');
