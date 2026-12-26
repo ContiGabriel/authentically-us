@@ -34,6 +34,7 @@ export const routePaths = {
   resources: '/resources',
   signIn: '/sign-in',
   terms: '/terms',
+  testimonials: '/testimonials',
   therapy: '/therapy',
   whatWeDo: '/what-we-do',
   whereWeAre: '/where-we-are',

@@ -10,7 +10,7 @@ const badgeFrame = {
   display: 'flex',
   justifyContent: 'center',
   maxWidth: '100%',
-  width: 284,
+  width: { md: 264, sm: 250, xs: 244 },
 } as const;
 
 const badgePanel = {
@@ -36,9 +36,9 @@ export const FooterAccreditations = () => {
         alignItems: 'center',
         display: 'flex',
         flexWrap: 'wrap',
-        gap: 2,
+        gap: { sm: 2.5, xs: 1 },
         justifyContent: 'center',
-        mt: 4,
+        mt: { md: 5, xs: 3 },
       }}
     >
       <Box sx={badgePanel}>

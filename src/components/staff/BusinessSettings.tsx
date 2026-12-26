@@ -160,17 +160,14 @@ const BusinessDetailsForm = ({
       </SettingsSection>
       <SettingsSection
         icon={StarBorderOutlined}
-        title="Google reviews"
-        description="Manage the review link in the website footer."
+        title="Social media and reviews"
+        description="Enter full HTTPS links for the website footer. Leave a field blank to hide its link."
       >
-        {field(
-          'reviewUrl',
-          'Google review URL (optional)',
-          'url',
-          true,
-          false,
-          'Leave blank to hide the review link.',
-        )}
+        <Box sx={columns}>
+          {field('facebookUrl', 'Facebook page URL (optional)', 'url', true)}
+          {field('instagramUrl', 'Instagram profile URL (optional)', 'url', true)}
+        </Box>
+        {field('reviewUrl', 'Google review URL (optional)', 'url', true)}
       </SettingsSection>
       {save.error && <Alert severity="error">{save.error.message}</Alert>}
       <Stack

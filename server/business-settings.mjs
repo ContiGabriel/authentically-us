@@ -45,8 +45,7 @@ export const businessSettings = async (req, res, next) => {
       return reply(400, { error: 'Choose whether to receive enquiry notifications.' });
     if (!details || typeof input.revision !== 'string')
       return reply(400, {
-        error:
-          'Check the business details, telephone numbers, email addresses and Google review link.',
+        error: 'Check the business details, telephone numbers, email addresses and website links.',
       });
     if (!validAdminCredentials(input))
       return reply(400, { error: 'Enter your password and a fresh authenticator code.' });

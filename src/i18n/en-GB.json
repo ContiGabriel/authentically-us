@@ -269,6 +269,8 @@
   },
   "siteLayout": {
     "websiteCredit": "Website design and development © {{year}}",
+    "footerContactDetails": "Contact details",
+    "footerConnect": "Connect with us",
     "about": "About",
     "accessibilityStatement": "Accessibility Statement",
     "adminReportsPreview": "Admin reports preview",
@@ -665,6 +667,7 @@
     "therapy": "Therapy",
     "whatWeDo": "Our Support",
     "whereWeAre": "Where we are",
+    "testimonials": "Client testimonials",
     "whoWeAre": "Who We Are"
   },
   "clientSpace": {
@@ -687,6 +690,26 @@
     "directions": "Get directions",
     "heading": "Get in touch",
     "intro": "Ask about counselling, practical support or visiting our practice."
+  },
+  "testimonials": {
+    "headings": {
+      "ease": "Speaking freely",
+      "space": "A quieter mind",
+      "trust": "Opening up",
+      "tools": "Finding confidence",
+      "grief": "Living with grief",
+      "insight": "A fresh perspective"
+    },
+    "intro": "Clients share what it felt like to work with their therapist and what changed for them.",
+    "founders": "Meet our founders",
+    "ease": "One client described how their therapist put them at ease. They could speak freely without fear of judgement.",
+    "space": "Over six sessions, one client found a quiet place to talk through racing thoughts. Their therapist helped them see a way forward and offered practical tools for shifting their perspective.",
+    "trust": "After years of keeping painful experiences to themselves, one client found they could talk openly with their therapist and explore questions they had struggled to answer alone.",
+    "tools": "One client valued the practical techniques their therapist shared and the confidence they showed in the client’s ability to work through difficult situations.",
+    "grief": "A client seeking help with grief and anxiety felt at ease within minutes of meeting their therapist. Feeling listened to helped them cope.",
+    "insight": "One client recommended their therapist for the insight and feedback they offered in sessions.",
+    "psychotherapy": "Psychotherapy",
+    "adhd": "ADHD-focused psychotherapy"
   },
   "whereWeAre": {
     "arrivalGuide": "Photos and arrival directions",

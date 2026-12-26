@@ -59,6 +59,10 @@ const pages: Record<string, { description: string; title: string }> = {
       'Read the terms for Authentically Us CIC services, including appointment fees, payment options, cancellations and confidentiality.',
     title: 'Terms and conditions for appointments and services',
   },
+  '/testimonials': {
+    description: 'Read client feedback about psychotherapy and ADHD-focused therapy.',
+    title: 'Client testimonials',
+  },
   '/therapy': {
     description:
       'Find out how our neurodivergent counsellors work with autistic and ADHD adults and people exploring their identity. Sessions are available in Worcester and online.',

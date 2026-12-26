@@ -2,6 +2,7 @@
   "/": "routes.home",
   "/who-we-are": "routes.whoWeAre",
   "/where-we-are": "routes.whereWeAre",
+  "/testimonials": "routes.testimonials",
   "/what-we-do": "routes.whatWeDo",
   "/therapy": "routes.therapy",
   "/practical-support": "siteLayout.practicalSupport",

@@ -88,6 +88,8 @@ test('Business details retain defaults, save for admins and reject stale or unau
     const updated = {
       ...original.details,
       email: 'office@example.test',
+      facebookUrl: 'https://www.facebook.com/example',
+      instagramUrl: 'https://www.instagram.com/example/',
       openingHours: 'Monday 09:00-17:00\nFriday 09:00-15:00',
       phone: '01234 567890',
       reviewUrl: '',

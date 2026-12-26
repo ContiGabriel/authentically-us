@@ -152,6 +152,8 @@ describe('Business details and links', () => {
     { name: 'a'.repeat(101) },
     { addressLine1: 'one\ntwo' },
     { reviewUrl: 'http://g.page/example' },
+    { facebookUrl: 'https://facebook.com.example.org/page' },
+    { instagramUrl: 'https://facebook.com/page' },
     { reviewUrl: 'https://g.page.evil.example/review' },
     { reviewUrl: 'https://user@g.page/review' },
     { reviewUrl: 'https://g.page:444/review' },
