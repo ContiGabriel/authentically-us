@@ -336,6 +336,8 @@ export const ContentSection = styled('section')({ ...shell, ...contentSection })
 
 export const SupportGrid = styled('div')({
   ...split,
+  '@media (min-width: 900px)': { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' },
+  '@media (max-width: 899px)': { gridTemplateColumns: '1fr' },
   marginTop: '1.6rem',
   '& > article': {
     background: brand.surface,

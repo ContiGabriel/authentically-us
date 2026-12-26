@@ -416,6 +416,22 @@
     "workAndEducation": "Work and education"
   },
   "home": {
+    "discoveryGuide": {
+      "title": "What to expect from a discovery call",
+      "intro": "A free conversation to see whether our support feels right for you.",
+      "share": {
+        "title": "Tell us what matters",
+        "text": "Start with what brought you here or one thing you’d like help with. Share only what feels comfortable."
+      },
+      "ask": {
+        "title": "Ask questions",
+        "text": "You might want to know how sessions work, what adjustments we can make or whether to meet online or in Worcester."
+      },
+      "decide": {
+        "title": "Take your time",
+        "text": "We’ll talk through your options. You can decide whether to book a session or take some time to think."
+      }
+    },
     "heroCommunityAlt": "Three adults chatting over tea in a community space.",
     "heroCounsellingAlt": "Two adults having a one-to-one conversation in a counselling room.",
     "heroPracticalSupportAlt": "Hands arranging planning cards beside a notebook.",
@@ -424,29 +440,22 @@
     "browseTheFreeGuidesOnWinding": "Browse the free guides on winding down for sleep, grounding, breathwork and reconnecting with your body.",
     "byNeurodivergentCounsellors": "by neurodivergent counsellors",
     "coFoundersCarolynLeyAndSarah": "Co-founders Carolyn Ley and Sarah Conti bring their lived experience and professional counselling training to their work.",
-    "exploreCounsellingAndPracticalSupportOnline": "Explore counselling and practical support, online or in person in Worcester.",
     "exploreOurSupport": "Explore Our Support",
     "exploreTheResourceHub": "Explore the Resource Hub",
-    "exploreWhatADiagnosisOrSelf": "Explore what a diagnosis or self-discovery means for you, practise communicating your needs, and find ways to manage daily demands.",
     "forNeurodivergentAdults": "For neurodivergent adults,",
     "meetCarolynAndSarah": "Meet Carolyn and Sarah",
     "neuroAffirmingCounsellingAndPracticalSupport": "Neuro-affirming counselling and practical support for adults. A space to be heard and understood.",
     "neuroAffirmingPersonCentredSupportFor": "Neuro-affirming, person-centred support for your mental wellbeing.",
-    "neuroAffirmingTherapy": "Neuro-affirming therapy",
     "neuroInclusiveGuidanceForIndividualsTeams": "Neuro-inclusive guidance for individuals, teams and employers.",
-    "practicalSupport": "Practical support",
     "practicalSupport2": "Practical Support",
-    "readAboutTheTherapyApproaches": "Read about the therapy approaches",
     "readTheFoundersStories": "Read the founders' stories",
     "resourcesForEverydayLife": "Resources for everyday life",
     "supportForYourMentalHealth": "Support for your mental health,",
-    "supportThatFitsYou": "Support that fits you",
     "therapyCounselling": "Therapy & Counselling",
     "toolsAndStrategiesForEverydayLife": "Tools and strategies for everyday life, at home, work and beyond.",
     "way": "way.",
     "weReACommunityInterestCompany": "We're a community interest company founded by two neurodivergent counsellors. We support autistic and ADHD adults of all genders, including people who are exploring whether they might be neurodivergent.",
     "whetherYouReSeekingSupportAfter": "Whether you're seeking support after a diagnosis, exploring your identity or simply want to feel more understood, you're in the right place.",
-    "workWithAQualifiedCounsellorTo": "Work with our team to explore your experiences, needs and identity at your own pace. Ongoing and reduced-cost sessions are available.",
     "workplaceWellbeing": "Workplace Wellbeing",
     "your": "your"
   },
