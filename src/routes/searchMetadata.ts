@@ -64,6 +64,11 @@ const pages: Record<string, { description: string; title: string }> = {
       'Build a short money check-in, track upcoming bills and make a plan for irregular income.',
     title: 'Managing money with a simple weekly routine',
   },
+  '/resources/parent-wellbeing': {
+    description:
+      'Five simple rules for neurodivergent parents of teens. Protect your energy, pause difficult conversations and reconnect after an argument.',
+    title: 'Looking after yourself as a neurodivergent parent',
+  },
   '/resources/sleep-hygiene-and-wind-down': {
     description:
       'Try two evening routines to help you wind down before bed. Write down tomorrow’s tasks and create a quieter, dimmer space for sleep.',

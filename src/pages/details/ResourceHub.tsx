@@ -5,6 +5,7 @@ import AccountBalanceWalletOutlined from '@mui/icons-material/AccountBalanceWall
 import AirOutlined from '@mui/icons-material/AirOutlined';
 import ArrowForward from '@mui/icons-material/ArrowForward';
 import BedtimeOutlined from '@mui/icons-material/BedtimeOutlined';
+import FamilyRestroomOutlined from '@mui/icons-material/FamilyRestroomOutlined';
 import ForumOutlined from '@mui/icons-material/ForumOutlined';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import SelfImprovementOutlined from '@mui/icons-material/SelfImprovementOutlined';
@@ -20,6 +21,7 @@ const guideIcons = {
   '/resources/daily-grounding-techniques': SelfImprovementOutlined,
   '/resources/gamifying-tasks': SportsEsportsOutlined,
   '/resources/managing-money': AccountBalanceWalletOutlined,
+  '/resources/parent-wellbeing': FamilyRestroomOutlined,
   '/resources/sleep-hygiene-and-wind-down': BedtimeOutlined,
   '/resources/somatic-reset': WaterDropOutlined,
 };

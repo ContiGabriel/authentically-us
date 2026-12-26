@@ -19,6 +19,9 @@ export const resourceGuides = {
   '/resources/managing-money': {
     content: 'resourceGuides.money',
   },
+  '/resources/parent-wellbeing': {
+    content: 'resourceGuides.parent',
+  },
   '/resources/sleep-hygiene-and-wind-down': {
     content: 'resourceGuides.sleep',
   },

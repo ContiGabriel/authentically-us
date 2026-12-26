@@ -16,6 +16,7 @@
   "/resources/body-doubling": "resourceGuides.buddy.menuLabel",
   "/resources/gamifying-tasks": "resourceGuides.tasks.menuLabel",
   "/resources/communication-skills": "resourceGuides.communication.menuLabel",
+  "/resources/parent-wellbeing": "resourceGuides.parent.title",
   "/contact": "routes.contact",
   "/book-a-discovery-call": "routes.discoveryCall",
   "/booking-confirmation": "customBooking.appointmentBooked",

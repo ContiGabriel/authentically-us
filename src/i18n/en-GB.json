@@ -5,6 +5,40 @@
     "guideNavigation": "Guide navigation",
     "nextGuide": "Next guide",
     "previousGuide": "Previous guide",
+    "parent": {
+      "menuLabel": "Parent wellbeing",
+      "title": "Looking after yourself as a neurodivergent parent",
+      "intro": "When you and your teen both need quiet, space or time to process, a small disagreement can feel enormous. Puberty and hormonal changes can add to the strain. Your needs count too.",
+      "sections": [
+        {
+          "title": "Five simple rules for life with teens",
+          "description": "Try one rule on a difficult day. You can agree on the words together when you’re both feeling calmer.",
+          "steps": [
+            {
+              "label": "Check your own limits first",
+              "text": "Notice your early signs of overload. Are you clenching your jaw or finding every sound too loud? Try a drink, a snack or a few quiet minutes before tackling a tricky topic."
+            },
+            {
+              "label": "Pause and say when you’ll return",
+              "text": "Try “I’m getting overwhelmed and I want to hear you. Can we take ten minutes and come back to this at half past six?” Use the break to rest rather than rehearse the argument."
+            },
+            {
+              "label": "Make it easier to talk",
+              "text": "Turn down background noise and ask one question at a time. Try “Would you rather talk now, text me or chat on a walk?” Give your teen time to answer."
+            },
+            {
+              "label": "Protect a little time for yourself",
+              "text": "Choose one regular break, even if it’s five minutes after school. Let your household know when you’ll be available again. If someone offers help, ask for one specific thing, like taking over dinner."
+            },
+            {
+              "label": "Reconnect without taking all the blame",
+              "text": "If you raised your voice, try “I’m sorry I shouted. I still want to understand what happened.” Listen first, then agree on one small change you can each try next time."
+            }
+          ],
+          "tip": "If you’re running on empty, tell someone you trust what’s happening. You deserve support in your own right."
+        }
+      ]
+    },
     "money": {
       "menuLabel": "Managing money",
       "intro": "If bills and balances feel overwhelming, start with one short check-in. You can use paper, a notes app or a calendar you already look at.",

@@ -85,6 +85,7 @@ export const publicPagePhotos: Readonly<Partial<Record<string, string>>> = {
   '/resources/body-doubling': 'guide-buddy',
   '/resources/gamifying-tasks': 'guide-tasks',
   '/resources/communication-skills': 'guide-communication',
+  '/resources/parent-wellbeing': 'guide-parent',
 };
 
 export const portalWorkspaceMedia = '@media (min-width: 1200px) and (min-height: 540px)';
