@@ -99,6 +99,20 @@ export const FounderCard = styled(DetailCard)({
     borderRadius: '1rem',
     marginBottom: '1rem',
   },
+  '@media (max-width: 660px)': {
+    '& img': {
+      display: 'block',
+      width: 'min(10rem, 48%)',
+    },
+    '&::before': {
+      aspectRatio: '3 / 4',
+      height: 'auto',
+      maxHeight: '15.5rem',
+      top: 0,
+      width: '57%',
+      maskImage: 'radial-gradient(ellipse at 50% 42%, black 38%, transparent 74%)',
+    },
+  },
 }) as typeof Box;
 
 export const FeesGrid = styled(DetailBlock)({

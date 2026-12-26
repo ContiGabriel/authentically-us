@@ -54,8 +54,10 @@ export const Who = () => {
                   '&::before': {
                     backgroundImage: `url('/images/team/${watercolour}.jpg')`,
                     ...(flipWatercolour && {
+                      '@media (min-width: 661px)': {
+                        maskImage: 'radial-gradient(ellipse at 28% 25%, black 18%, transparent 70%)',
+                      },
                       backgroundPosition: 'left top',
-                      maskImage: 'radial-gradient(ellipse at 28% 25%, black 18%, transparent 70%)',
                       transform: 'scaleX(-1)',
                     }),
                   },
