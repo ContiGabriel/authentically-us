@@ -29,7 +29,6 @@ export const ClientStories = () => {
           sx={{
             '& figcaption': { color: brand.muted, fontSize: '.95rem', mt: 1.5 },
             '& figure': { alignSelf: 'start' },
-            '& h3': { color: brand.teal, fontFamily: brand.serif },
             '& p': { lineHeight: 1.65 },
 
             ...(reducedMotion && {
